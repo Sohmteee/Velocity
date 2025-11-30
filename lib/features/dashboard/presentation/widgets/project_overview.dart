@@ -225,7 +225,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                       'No remote',
                                   style: TextStyle(
                                     color: context.semanticColors.primary,
-                                    decoration: TextDecoration.underline,
+                                    // decoration: TextDecoration.underline,
                                     fontSize: 13.sp,
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -239,7 +239,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                       ? timeago.format(createdDate)
                                       : 'Unknown',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: context.semanticColors.textPrimary,
                                     fontSize: 13.sp,
                                   ),
                                 ),
@@ -252,7 +252,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                       ? timeago.format(lastFetchDate)
                                       : 'Never',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: context.semanticColors.textPrimary,
                                     fontSize: 13.sp,
                                   ),
                                 ),

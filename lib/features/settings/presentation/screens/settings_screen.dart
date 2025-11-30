@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 import 'package:gitpilot/features/settings/domain/models/settings_model.dart';
@@ -50,7 +51,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Text(
                   'Settings',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: context.semanticColors.textPrimary,
                     fontSize: 24.sp, // Reduced font size
                     fontWeight: FontWeight.w900,
                   ),
@@ -166,23 +167,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           // Search Bar
           Container(
             width: 300.w,
-            height: 36.h,
+            height: 38.h,
             decoration: BoxDecoration(
               color: context.semanticColors.cardBackground,
               borderRadius: BorderRadius.circular(8.r),
+              border: Border.all(color: context.semanticColors.border),
             ),
             child: TextField(
-              style: TextStyle(color: Colors.white, fontSize: 13.sp),
+              style: TextStyle(
+                color: context.semanticColors.textPrimary,
+                fontSize: 13.sp,
+              ),
               decoration: InputDecoration(
                 hintText: 'Search settings...',
                 hintStyle: TextStyle(
                   color: context.semanticColors.textSecondary,
                   fontSize: 13.sp,
                 ),
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: context.semanticColors.textSecondary,
-                  size: 18.sp,
+                prefixIcon: Padding(
+                  padding: EdgeInsets.all(10.w),
+                  child: SvgPicture.asset(
+                    'assets/svg/search.svg',
+                    colorFilter: ColorFilter.mode(
+                      context.semanticColors.textSecondary,
+                      BlendMode.srcIn,
+                    ),
+                    width: 18.sp,
+                    height: 18.sp,
+                  ),
                 ),
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.only(bottom: 12.h),
@@ -218,7 +230,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           title: Text(
             title,
             style: TextStyle(
-              color: Colors.white,
+              color: context.semanticColors.textPrimary,
               fontSize: 14.sp, // Reduced font size
               fontWeight: FontWeight.bold,
             ),
@@ -248,7 +260,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Text(
               title,
               style: TextStyle(
-                color: Colors.white,
+                color: context.semanticColors.textPrimary,
                 fontSize: 13.sp, // Reduced font size
                 fontWeight: FontWeight.w500,
               ),
@@ -283,7 +295,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 size: 16.sp,
               ),
               style: TextStyle(
-                color: Colors.white,
+                color: context.semanticColors.textPrimary,
                 fontSize: 13.sp,
               ), // Reduced font size
               onChanged: onChanged,
@@ -313,7 +325,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Text(
               title,
               style: TextStyle(
-                color: Colors.white,
+                color: context.semanticColors.textPrimary,
                 fontSize: 13.sp, // Reduced font size
                 fontWeight: FontWeight.w500,
               ),
@@ -352,7 +364,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Text(
               title,
               style: TextStyle(
-                color: Colors.white,
+                color: context.semanticColors.textPrimary,
                 fontSize: 13.sp, // Reduced font size
                 fontWeight: FontWeight.w500,
               ),
@@ -375,7 +387,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               controller: controller,
               onChanged: onChanged,
               obscureText: isPassword && !isPasswordVisible,
-              style: TextStyle(color: Colors.white, fontSize: 13.sp),
+              style: TextStyle(
+                color: context.semanticColors.textPrimary,
+                fontSize: 13.sp,
+              ),
               decoration: InputDecoration(
                 hintText: placeholder,
                 hintStyle: TextStyle(

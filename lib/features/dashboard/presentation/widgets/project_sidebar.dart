@@ -66,12 +66,6 @@ class ProjectSidebar extends StatelessWidget {
             'All Projects',
             'assets/svg/folder-open.svg',
           ),
-          _buildNavItem(
-            context,
-            2,
-            'Integrations',
-            'assets/svg/code-simple.svg',
-          ),
 
           const Spacer(),
 
@@ -87,7 +81,7 @@ class ProjectSidebar extends StatelessWidget {
                     horizontal: 24.w,
                     vertical: 16.h,
                   ),
-                  decoration: selectedIndex == 3
+                  decoration: selectedIndex == 2
                       ? BoxDecoration(
                           border: Border(
                             left: BorderSide(
@@ -112,7 +106,7 @@ class ProjectSidebar extends StatelessWidget {
                         width: 20.sp,
                         height: 20.sp,
                         colorFilter: ColorFilter.mode(
-                          selectedIndex == 3
+                          selectedIndex == 2
                               ? context.semanticColors.primary
                               : context.semanticColors.textSecondary,
                           BlendMode.srcIn,
@@ -122,11 +116,11 @@ class ProjectSidebar extends StatelessWidget {
                       Text(
                         'Settings',
                         style: TextStyle(
-                          color: selectedIndex == 3
+                          color: selectedIndex == 2
                               ? context.semanticColors.primary
                               : context.semanticColors.textSecondary,
                           fontSize: 14.sp,
-                          fontWeight: selectedIndex == 3
+                          fontWeight: selectedIndex == 2
                               ? FontWeight.w600
                               : FontWeight.w500,
                         ),

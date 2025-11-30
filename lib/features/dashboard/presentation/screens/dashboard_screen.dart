@@ -43,7 +43,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           _pickProjectFolder();
         },
         const SingleActivator(LogicalKeyboardKey.comma, control: true): () {
-          ref.read(dashboardIndexProvider.notifier).setIndex(3);
+          ref.read(dashboardIndexProvider.notifier).setIndex(2);
           ref.read(activeTabPathProvider.notifier).set(null);
         },
       },
@@ -65,7 +65,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   }
                 },
                 onSettings: () {
-                  ref.read(dashboardIndexProvider.notifier).setIndex(3);
+                  ref.read(dashboardIndexProvider.notifier).setIndex(2);
                   ref.read(activeTabPathProvider.notifier).set(null);
                 },
               ),
@@ -140,6 +140,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           },
           onNewProject: _pickProjectFolder,
           onFileDropped: _addProject,
+          onViewAll: () {
+            ref.read(dashboardIndexProvider.notifier).setIndex(1);
+          },
         );
       case 1: // All Projects
         return HomeDashboard(
@@ -149,15 +152,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           },
           onNewProject: _pickProjectFolder,
           onFileDropped: _addProject,
+          onViewAll: null,
         );
-      case 2: // Integrations
-        return Center(
-          child: Text(
-            'Integrations Coming Soon',
-            style: TextStyle(color: context.semanticColors.textPrimary),
-          ),
-        );
-      case 3: // Settings
+      case 2: // Settings
         return const SettingsScreen();
       default:
         return const SizedBox.shrink();

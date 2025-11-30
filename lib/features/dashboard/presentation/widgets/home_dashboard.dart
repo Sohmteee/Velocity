@@ -16,6 +16,7 @@ class HomeDashboard extends StatefulWidget {
   final Function(Project) onProjectSelected;
   final VoidCallback onNewProject;
   final Function(String) onFileDropped;
+  final VoidCallback? onViewAll;
 
   const HomeDashboard({
     super.key,
@@ -23,6 +24,7 @@ class HomeDashboard extends StatefulWidget {
     required this.onProjectSelected,
     required this.onNewProject,
     required this.onFileDropped,
+    this.onViewAll,
   });
 
   @override
@@ -254,6 +256,11 @@ class _HomeDashboardState extends State<HomeDashboard> {
   }
 
   Widget _buildRecentWorkSection() {
+    final showViewAll = widget.onViewAll != null;
+    final displayProjects = showViewAll
+        ? widget.recentProjects.take(3).toList()
+        : widget.recentProjects;
+
     return Column(
       children: [
         Row(
@@ -267,21 +274,22 @@ class _HomeDashboardState extends State<HomeDashboard> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            TextButton(
-              onPressed: () {},
-              child: Text(
-                'View All',
-                style: TextStyle(
-                  color: context.semanticColors.primary,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w500,
+            if (showViewAll)
+              TextButton(
+                onPressed: widget.onViewAll,
+                child: Text(
+                  'View All',
+                  style: TextStyle(
+                    color: context.semanticColors.primary,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
         16.sH,
-        if (widget.recentProjects.isEmpty)
+        if (displayProjects.isEmpty)
           Container(
             padding: EdgeInsets.all(32.w),
             alignment: Alignment.center,
@@ -302,13 +310,12 @@ class _HomeDashboardState extends State<HomeDashboard> {
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: widget.recentProjects.length,
+            itemCount: displayProjects.length,
             separatorBuilder: (context, index) => 12.sH,
             itemBuilder: (context, index) {
               return RecentProjectItem(
-                project: widget.recentProjects[index],
-                onTap: () =>
-                    widget.onProjectSelected(widget.recentProjects[index]),
+                project: displayProjects[index],
+                onTap: () => widget.onProjectSelected(displayProjects[index]),
               );
             },
           ),
