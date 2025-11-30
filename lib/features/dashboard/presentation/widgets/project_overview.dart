@@ -66,13 +66,13 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       );
 
       // Combine loading states or handle individually. For simplicity, we'll show loading if any critical data is loading.
-      if (recentCommitsAsync.isLoading || statusAsync.isLoading) {
-        return Center(
-          child: CircularProgressIndicator(
-            color: context.semanticColors.primary,
-          ),
-        );
-      }
+      // if (recentCommitsAsync.isLoading || statusAsync.isLoading) {
+      //   return Center(
+      //     child: CircularProgressIndicator(
+      //       color: context.semanticColors.primary,
+      //     ),
+      //   );
+      // }
 
       final recentCommits = recentCommitsAsync.value ?? [];
       final status = statusAsync.value ?? [];
@@ -132,30 +132,47 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       children: [
                         // Unstashed Files / Changes - Expanded to fill remaining space
                         Expanded(
+                          color: context.semanticColors.primary,
                           child: Column(
                             children: [
-                              if (hasStaged)
+                              if (statusAsync.isLoading &&
+                                  !hasStaged &&
+                                  !hasUnstaged)
                                 Expanded(
                                   child: _buildCard(
-                                    title: 'Staged Changes (${staged.length})',
-                                    child: _buildStatusList(staged),
-                                  ),
-                                ),
-                              if (hasStaged && hasUnstaged) 16.sH,
-                              if (hasUnstaged || isClean)
-                                Expanded(
-                                  child: _buildCard(
-                                    title: 'Changes (${unstaged.length})',
-                                    headerAction: Row(
-                                      children: [
-                                        // Actions...
-                                      ],
+                                    title: 'Changes',
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                        color: context.semanticColors.primary,
+                                      ),
                                     ),
-                                    child: isClean
-                                        ? _buildCleanState()
-                                        : _buildStatusList(unstaged),
                                   ),
-                                ),
+                                )
+                              else ...[
+                                if (hasStaged)
+                                  Expanded(
+                                    child: _buildCard(
+                                      title:
+                                          'Staged Changes (${staged.length})',
+                                      child: _buildStatusList(staged),
+                                    ),
+                                  ),
+                                if (hasStaged && hasUnstaged) 16.sH,
+                                if (hasUnstaged || isClean)
+                                  Expanded(
+                                    child: _buildCard(
+                                      title: 'Changes (${unstaged.length})',
+                                      headerAction: Row(
+                                        children: [
+                                          // Actions...
+                                        ],
+                                      ),
+                                      child: isClean
+                                          ? _buildCleanState()
+                                          : _buildStatusList(unstaged),
+                                    ),
+                                  ),
+                              ],
                             ],
                           ),
                         ),
@@ -165,24 +182,32 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           height: 280.h,
                           child: _buildCard(
                             title: 'Recent Commits',
-                            child: recentCommits.isEmpty
-                                ? const Center(
-                                    child: Text(
-                                      'No commits yet',
-                                      style: TextStyle(color: Colors.white24),
+                            child: recentCommitsAsync.isLoading &&
+                                    recentCommits.isEmpty
+                                ? Center(
+                                    child: CircularProgressIndicator(
+                                      color: context.semanticColors.primary,
                                     ),
                                   )
-                                : ListView.separated(
-                                    itemCount: recentCommits.length,
-                                    separatorBuilder: (context, index) =>
-                                        SizedBox(height: 12.h),
-                                    itemBuilder: (context, index) {
-                                      final commit = recentCommits[index];
-                                      return _buildCommitItem(commit);
-                                    },
-                                  ),
+                                : recentCommits.isEmpty
+                                    ? const Center(
+                                        child: Text(
+                                          'No commits yet',
+                                          style: TextStyle(color: Colors.white24),
+                                        ),
+                                      )
+                                    : ListView.separated(
+                                        itemCount: recentCommits.length,
+                                        separatorBuilder: (context, index) =>
+                                            SizedBox(height: 12.h),
+                                        itemBuilder: (context, index) {
+                                          final commit = recentCommits[index];
+                                          return _buildCommitItem(commit);
+                                        },
+                                      ),
                           ),
                         ),
+
                       ],
                     ),
                   ),
@@ -291,7 +316,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             ),
           ],
         ),
-      );
+      )
     } catch (e, stack) {
       developer.log('Error building ProjectOverview: $e', stackTrace: stack);
       return Center(
