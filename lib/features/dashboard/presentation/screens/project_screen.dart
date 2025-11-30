@@ -175,6 +175,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       developer.log(result);
       developer.log(pushResult);
 
+      // Delay to ensure git operations and FS updates are propagated
+      await Future.delayed(const Duration(milliseconds: 2000));
+
       // Refresh
       ref.invalidate(projectStatusProvider(widget.project.path));
       ref.invalidate(recentCommitsProvider(widget.project.path));
