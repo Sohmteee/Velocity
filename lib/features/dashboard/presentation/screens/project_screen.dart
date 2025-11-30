@@ -144,6 +144,12 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   }
 
   Future<void> _performAutoCommit() async {
+    if (_isAutoCommitting) {
+      // ignore: avoid_print
+      print('ProjectScreen: Auto-commit already in progress, skipping.');
+      return;
+    }
+
     setState(() => _isAutoCommitting = true);
     try {
       // Ensure settings are loaded
