@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gitpilot/features/settings/presentation/providers/settings_provider.dart';
 import 'package:local_notifier/local_notifier.dart';
@@ -22,8 +23,7 @@ class NudgeService {
     // So if we are here, a change HAS come.
 
     if (_isSnoozed[path] == true) {
-      // ignore: avoid_print
-      print(
+      debugPrint(
         'NudgeService: Project $path was snoozed. Resetting snooze and starting timer.',
       );
       _isSnoozed[path] = false;
@@ -34,8 +34,9 @@ class NudgeService {
 
     // If timer is already running, do nothing (we count from the FIRST change)
     if (_activeTimers.containsKey(path)) {
-      // ignore: avoid_print
-      print('NudgeService: Timer already running for $path. Ignoring change.');
+      debugPrint(
+        'NudgeService: Timer already running for $path. Ignoring change.',
+      );
       return;
     }
 
@@ -56,14 +57,12 @@ class NudgeService {
     final settings = _ref.read(settingsProvider);
     final intervalStr = settings.nudgeInterval;
 
-    // ignore: avoid_print
-    print(
+    debugPrint(
       'NudgeService: Attempting to start timer. Interval setting: "$intervalStr"',
     );
 
     if (intervalStr == 'Off') {
-      // ignore: avoid_print
-      print('NudgeService: Nudge is Off.');
+      debugPrint('NudgeService: Nudge is Off.');
       return;
     }
 
@@ -75,17 +74,16 @@ class NudgeService {
     }
 
     if (minutes <= 0) {
-      // ignore: avoid_print
-      print('NudgeService: Invalid interval minutes: $minutes');
+      debugPrint('NudgeService: Invalid interval minutes: $minutes');
       return;
     }
 
-    // ignore: avoid_print
-    print('NudgeService: Starting Nudge Timer for $path: $minutes minutes');
+    debugPrint(
+      'NudgeService: Starting Nudge Timer for $path: $minutes minutes',
+    );
 
     _activeTimers[path] = Timer(Duration(minutes: minutes), () {
-      // ignore: avoid_print
-      print('NudgeService: Timer Fired for $path');
+      debugPrint('NudgeService: Timer Fired for $path');
       _triggerNotification(path);
       _activeTimers.remove(path);
     });
@@ -98,13 +96,11 @@ class NudgeService {
 
   Future<void> _triggerNotification(String path) async {
     try {
-      // ignore: avoid_print
-      print('NudgeService: _triggerNotification called for $path');
+      debugPrint('NudgeService: _triggerNotification called for $path');
 
       // Sanitize path for identifier (remove special chars)
       final sanitizedPath = path.replaceAll(RegExp(r'[^\w]+'), '_');
-      // ignore: avoid_print
-      print('NudgeService: Sanitized identifier: nudge_$sanitizedPath');
+      debugPrint('NudgeService: Sanitized identifier: nudge_$sanitizedPath');
 
       final notification = LocalNotification(
         identifier: 'nudge_$sanitizedPath',
@@ -121,10 +117,8 @@ class NudgeService {
       _activeNotifications[path] = notification;
 
       notification.onClick = () {
-        // ignore: avoid_print
-        print('NudgeService: DEBUG: Notification onClick fired!');
-        // ignore: avoid_print
-        print('NudgeService: Notification body clicked');
+        debugPrint('NudgeService: DEBUG: Notification onClick fired!');
+        debugPrint('NudgeService: Notification body clicked');
         windowManager.show();
         windowManager.focus();
         // Treat body click as "Yes" if they click the notification itself
@@ -133,40 +127,34 @@ class NudgeService {
       };
 
       notification.onClickAction = (actionIndex) {
-        // ignore: avoid_print
-        print(
+        debugPrint(
           'NudgeService: DEBUG: Notification onClickAction fired! Index: $actionIndex',
         );
-        // ignore: avoid_print
-        print('NudgeService: Notification action clicked. Index: $actionIndex');
+        debugPrint(
+          'NudgeService: Notification action clicked. Index: $actionIndex',
+        );
         if (actionIndex == 0) {
           // Yes, Commit
-          // ignore: avoid_print
-          print('NudgeService: Handling "Yes, Commit" action');
+          debugPrint('NudgeService: Handling "Yes, Commit" action');
           _handleCommitAction(path);
         } else if (actionIndex == 1) {
           // Snooze
-          // ignore: avoid_print
-          print('NudgeService: Handling "Snooze" action');
+          debugPrint('NudgeService: Handling "Snooze" action');
           snooze(path);
         }
         _activeNotifications.remove(path);
       };
 
-      // ignore: avoid_print
-      print('NudgeService: Calling notification.show()');
+      debugPrint('NudgeService: Calling notification.show()');
       await notification.show();
-      // ignore: avoid_print
-      print('NudgeService: notification.show() completed');
+      debugPrint('NudgeService: notification.show() completed');
     } catch (e, stack) {
-      // ignore: avoid_print
-      print('NudgeService: Error showing notification: $e\n$stack');
+      debugPrint('NudgeService: Error showing notification: $e\n$stack');
     }
   }
 
   Future<void> _handleCommitAction(String path) async {
-    // ignore: avoid_print
-    print('NudgeService: User clicked commit for $path');
+    debugPrint('NudgeService: User clicked commit for $path');
 
     // Bring app to foreground
     await windowManager.show();
@@ -175,7 +163,6 @@ class NudgeService {
     // Signal ProjectScreen to handle the actual commit logic
     _commitRequestController.add(path);
 
-    // ignore: avoid_print 
-    print('NudgeService: Commit request added to stream for $path');
+    debugPrint('NudgeService: Commit request added to stream for $path');
   }
 }

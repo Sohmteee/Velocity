@@ -44,19 +44,16 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
         .read(nudgeServiceProvider)
         .commitRequestStream
         .listen((path) {
-          // ignore: avoid_print
-          print('ProjectScreen: Received commit request for $path');
+          debugPrint('ProjectScreen: Received commit request for $path');
           if (path == widget.project.path && mounted) {
             final settings = ref.read(settingsProvider);
             if (settings.autoCommit) {
-              // ignore: avoid_print
-              print(
+              debugPrint(
                 'ProjectScreen: Auto-commit enabled, performing auto-commit',
               );
               _performAutoCommit();
             } else {
-              // ignore: avoid_print
-              print(
+              debugPrint(
                 'ProjectScreen: Auto-commit disabled, showing manual commit dialog',
               );
               _showManualCommitDialog();
@@ -114,8 +111,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   void _handleFileChange(String path) async {
     // Skip refresh if auto-committing to avoid index.lock contention
     if (_isAutoCommitting) {
-      // ignore: avoid_print
-      print('ProjectScreen: Skipping refresh due to auto-commit in progress');
+      debugPrint(
+        'ProjectScreen: Skipping refresh due to auto-commit in progress',
+      );
       return;
     }
 
@@ -126,27 +124,23 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       });
     }
 
-    // ignore: avoid_print
-    print('ProjectScreen: Handling change for $path');
+    debugPrint('ProjectScreen: Handling change for $path');
 
     // Only notify NudgeService if the change is NOT in .git
     // We want to nudge on working directory changes, not internal git operations
     if (!path.contains('.git') && !path.contains(r'\.git')) {
-      // ignore: avoid_print
-      print('ProjectScreen: Notifying NudgeService for $path');
+      debugPrint('ProjectScreen: Notifying NudgeService for $path');
       if (mounted) {
         ref.read(nudgeServiceProvider).onProjectChange(widget.project.path);
       }
     } else {
-      // ignore: avoid_print
-      print('ProjectScreen: Ignoring .git change for $path');
+      debugPrint('ProjectScreen: Ignoring .git change for $path');
     }
   }
 
   Future<void> _performAutoCommit() async {
     if (_isAutoCommitting) {
-      // ignore: avoid_print
-      print('ProjectScreen: Auto-commit already in progress, skipping.');
+      debugPrint('ProjectScreen: Auto-commit already in progress, skipping.');
       return;
     }
 

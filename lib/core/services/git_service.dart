@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:gitpilot/core/utils/mutex.dart';
 import 'package:process_run/shell.dart';
 
@@ -27,11 +28,9 @@ class GitService {
   Future<String> add(String path) async {
     return _lock.protect(() async {
       try {
-        // ignore: avoid_print
-        print('GitService: Running git add . in $path');
+        debugPrint('GitService: Running git add . in $path');
         var result = await _shell.cd(path).run('git add .');
-        // ignore: avoid_print
-        print('GitService: git add output: ${result.outText}');
+        debugPrint('GitService: git add output: ${result.outText}');
         return result.outText;
       } on ShellException catch (e) {
         throw Exception(
@@ -195,8 +194,7 @@ class GitService {
           .where((map) => map.isNotEmpty)
           .toList();
     } catch (e) {
-      // ignore: avoid_print
-      print('GitService: Error getting recent commits: $e');
+      debugPrint('GitService: Error getting recent commits: $e');
       return [];
     }
   }
@@ -237,8 +235,7 @@ class GitService {
 
       return activity;
     } catch (e) {
-      // ignore: avoid_print
-      print('GitService: Error getting commit activity: $e');
+      debugPrint('GitService: Error getting commit activity: $e');
       return {};
     }
   }
@@ -251,12 +248,10 @@ class GitService {
             .split('\n')
             .where((line) => line.isNotEmpty)
             .toList();
-        // ignore: avoid_print
-        print('Git Status for $path: $status');
+        debugPrint('Git Status for $path: $status');
         return status;
       } catch (e) {
-        // ignore: avoid_print
-        print('Git Status Error: $e');
+        debugPrint('Git Status Error: $e');
         return [];
       }
     });
@@ -278,25 +273,21 @@ class GitService {
       var result = await _shell.cd(path).run('git diff');
       return result.outText;
     } catch (e) {
-      // ignore: avoid_print
-      print('GitService: Error getting diff: $e');
+      debugPrint('GitService: Error getting diff: $e');
       return 'Error: $e';
     }
   }
 
   Future<String> getStagedDiff(String path) async {
     try {
-      // ignore: avoid_print
-      print('GitService: Running git diff --cached in $path');
+      debugPrint('GitService: Running git diff --cached in $path');
       var result = await _shell.cd(path).run('git diff --cached');
-      // ignore: avoid_print
-      print(
+      debugPrint(
         'GitService: git diff --cached output length: ${result.outText.length}',
       );
       return result.outText;
     } catch (e) {
-      // ignore: avoid_print
-      print('GitService: git diff --cached failed: $e');
+      debugPrint('GitService: git diff --cached failed: $e');
       throw Exception('Failed to get staged diff: $e');
     }
   }
@@ -306,8 +297,7 @@ class GitService {
       var result = await _shell.cd(path).run('git diff --stat');
       return result.outText;
     } catch (e) {
-      // ignore: avoid_print
-      print('GitService: Error getting diff stat: $e');
+      debugPrint('GitService: Error getting diff stat: $e');
       return 'Error: $e';
     }
   }
@@ -348,8 +338,7 @@ class GitService {
       }
       return null;
     } catch (e) {
-      // ignore: avoid_print
-      print('GitService: Error getting repo creation date: $e');
+      debugPrint('GitService: Error getting repo creation date: $e');
       return null;
     }
   }
@@ -362,8 +351,7 @@ class GitService {
       }
       return null;
     } catch (e) {
-      // ignore: avoid_print
-      print('GitService: Error getting last fetch date: $e');
+      debugPrint('GitService: Error getting last fetch date: $e');
       return null;
     }
   }
