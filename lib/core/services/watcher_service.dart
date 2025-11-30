@@ -11,8 +11,8 @@ class WatcherService {
 
     final watcher = DirectoryWatcher(path);
     _subscriptions[path] = watcher.events.listen((event) {
-      // Ignore changes in .git directory to prevent infinite loops
-      if (event.path.contains('.git') || event.path.contains(r'\.git')) return;
+      // We allow .git changes to detect commits/pushes/fetches for UI refresh
+      // if (event.path.contains('.git') || event.path.contains(r'\.git')) return;
 
       _hasUncommittedChanges[path] = true;
       onChange(path);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
@@ -75,14 +76,18 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     }
   }
 
+  Timer? _debounceTimer;
+
   void _startWatching() {
     _watcherService.watch(widget.project.path, (path) {
-      // Debounce or handle change
-      _handleFileChange();
+      if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
+      _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+        _handleFileChange(path);
+      });
     });
   }
 
-  void _handleFileChange() async {
+  void _handleFileChange(String path) async {
     // Refresh dashboard data
     if (mounted) {
       setState(() {
@@ -90,8 +95,11 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       });
     }
 
-    // Notify NudgeService
-    ref.read(nudgeServiceProvider).onProjectChange(widget.project.path);
+    // Only notify NudgeService if the change is NOT in .git
+    // We want to nudge on working directory changes, not internal git operations
+    if (!path.contains('.git') && !path.contains(r'\.git')) {
+      ref.read(nudgeServiceProvider).onProjectChange(widget.project.path);
+    }
   }
 
   Future<void> _performAutoCommit() async {
