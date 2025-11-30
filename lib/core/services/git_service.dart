@@ -23,6 +23,8 @@ class GitService {
     try {
       var result = await _shell.cd(path).run('git add .');
       return result.outText;
+    } on ShellException catch (e) {
+      throw Exception('Failed to add files: ${e.result?.errText ?? e.message}');
     } catch (e) {
       throw Exception('Failed to add files: $e');
     }
