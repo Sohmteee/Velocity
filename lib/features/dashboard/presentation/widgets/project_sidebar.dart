@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:gitpilot/core/app_colors.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 
 class ProjectSidebar extends StatelessWidget {
@@ -19,7 +19,7 @@ class ProjectSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 250.w,
-      color: AppColors.sidebarBackground,
+      color: context.semanticColors.sidebarBackground,
       child: Column(
         children: [
           // App Logo/Title
@@ -30,15 +30,15 @@ class ProjectSidebar extends StatelessWidget {
                 Container(
                   width: 32.w,
                   height: 32.w,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
+                  decoration: BoxDecoration(
+                    color: context.semanticColors.primary,
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Text(
                       'GP',
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: context.semanticColors.textPrimary,
                         fontWeight: FontWeight.bold,
                         fontSize: 12.sp,
                       ),
@@ -49,7 +49,7 @@ class ProjectSidebar extends StatelessWidget {
                 Text(
                   'GitPilot',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: context.semanticColors.textPrimary,
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
                   ),
@@ -59,9 +59,19 @@ class ProjectSidebar extends StatelessWidget {
           ),
           32.sH,
           // Navigation Items
-          _buildNavItem(0, 'Home', 'assets/svg/house-blank.svg'),
-          _buildNavItem(1, 'All Projects', 'assets/svg/folder-open.svg'),
-          _buildNavItem(2, 'Integrations', 'assets/svg/code-simple.svg'),
+          _buildNavItem(context, 0, 'Home', 'assets/svg/house-blank.svg'),
+          _buildNavItem(
+            context,
+            1,
+            'All Projects',
+            'assets/svg/folder-open.svg',
+          ),
+          _buildNavItem(
+            context,
+            2,
+            'Integrations',
+            'assets/svg/code-simple.svg',
+          ),
 
           const Spacer(),
 
@@ -81,13 +91,13 @@ class ProjectSidebar extends StatelessWidget {
                       ? BoxDecoration(
                           border: Border(
                             left: BorderSide(
-                              color: AppColors.primary,
+                              color: context.semanticColors.primary,
                               width: 3.w,
                             ),
                           ),
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             colors: [
-                              AppColors.primaryWithOpacity,
+                              context.semanticColors.primaryWithOpacity,
                               Colors.transparent,
                             ],
                             begin: Alignment.centerLeft,
@@ -103,8 +113,8 @@ class ProjectSidebar extends StatelessWidget {
                         height: 20.sp,
                         colorFilter: ColorFilter.mode(
                           selectedIndex == 3
-                              ? AppColors.primary
-                              : AppColors.textSecondary,
+                              ? context.semanticColors.primary
+                              : context.semanticColors.textSecondary,
                           BlendMode.srcIn,
                         ),
                       ),
@@ -113,8 +123,8 @@ class ProjectSidebar extends StatelessWidget {
                         'Settings',
                         style: TextStyle(
                           color: selectedIndex == 3
-                              ? AppColors.primary
-                              : AppColors.textSecondary,
+                              ? context.semanticColors.primary
+                              : context.semanticColors.textSecondary,
                           fontSize: 14.sp,
                           fontWeight: selectedIndex == 3
                               ? FontWeight.w600
@@ -132,7 +142,12 @@ class ProjectSidebar extends StatelessWidget {
     );
   }
 
-  Widget _buildNavItem(int index, String title, String iconPath) {
+  Widget _buildNavItem(
+    BuildContext context,
+    int index,
+    String title,
+    String iconPath,
+  ) {
     final isSelected = selectedIndex == index;
     return Material(
       color: Colors.transparent,
@@ -144,10 +159,16 @@ class ProjectSidebar extends StatelessWidget {
           decoration: isSelected
               ? BoxDecoration(
                   border: Border(
-                    left: BorderSide(color: AppColors.primary, width: 3.w),
+                    left: BorderSide(
+                      color: context.semanticColors.primary,
+                      width: 3.w,
+                    ),
                   ),
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primaryWithOpacity, Colors.transparent],
+                  gradient: LinearGradient(
+                    colors: [
+                      context.semanticColors.primaryWithOpacity,
+                      Colors.transparent,
+                    ],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),
@@ -160,7 +181,9 @@ class ProjectSidebar extends StatelessWidget {
                 width: 20.sp,
                 height: 20.sp,
                 colorFilter: ColorFilter.mode(
-                  isSelected ? AppColors.primary : AppColors.textSecondary,
+                  isSelected
+                      ? context.semanticColors.primary
+                      : context.semanticColors.textSecondary,
                   BlendMode.srcIn,
                 ),
               ),
@@ -169,8 +192,8 @@ class ProjectSidebar extends StatelessWidget {
                 title,
                 style: TextStyle(
                   color: isSelected
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
+                      ? context.semanticColors.primary
+                      : context.semanticColors.textSecondary,
                   fontSize: 14.sp,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 ),

@@ -1,28 +1,41 @@
 import 'dart:ui';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:gitpilot/core/app_colors.dart';
+import 'package:gitpilot/core/providers/git_providers.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:timeago/timeago.dart' as timeago;
 
-class HomeDashboard extends StatelessWidget {
+class HomeDashboard extends StatefulWidget {
   final List<Project> recentProjects;
   final Function(Project) onProjectSelected;
   final VoidCallback onNewProject;
+  final Function(String) onFileDropped;
 
   const HomeDashboard({
     super.key,
     required this.recentProjects,
     required this.onProjectSelected,
     required this.onNewProject,
+    required this.onFileDropped,
   });
+
+  @override
+  State<HomeDashboard> createState() => _HomeDashboardState();
+}
+
+class _HomeDashboardState extends State<HomeDashboard> {
+  bool _isDragging = false;
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: EdgeInsets.all(40.w),
+      padding: 40.padH + 20.padV,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -43,7 +56,7 @@ class HomeDashboard extends StatelessWidget {
           'Welcome to GitPilot',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: context.semanticColors.textPrimary,
             fontSize: 32.sp,
             fontWeight: FontWeight.bold,
             letterSpacing: -0.5,
@@ -54,7 +67,7 @@ class HomeDashboard extends StatelessWidget {
           'Your automated git co-pilot. Get started by adding your first project repository. Zero setup required.',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: AppColors.textSecondary,
+            color: context.semanticColors.textSecondary,
             fontSize: 15.sp,
             height: 1.5,
           ),
@@ -67,15 +80,38 @@ class HomeDashboard extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _buildActionCard(
-            isDashed: true,
-            iconPath: 'assets/svg/file-upload.svg',
-            title: 'Drag & drop a folder or browse files',
-            subtitle: 'Add an existing project from your computer.',
-            buttonText: 'Browse Files',
-            buttonIconPath: 'assets/svg/folder-open.svg',
-            onPressed: onNewProject,
-            isPrimary: true,
+          child: DropTarget(
+            onDragDone: (detail) {
+              setState(() {
+                _isDragging = false;
+              });
+              if (detail.files.isNotEmpty) {
+                widget.onFileDropped(detail.files.first.path);
+              }
+            },
+            onDragEntered: (detail) {
+              setState(() {
+                _isDragging = true;
+              });
+            },
+            onDragExited: (detail) {
+              setState(() {
+                _isDragging = false;
+              });
+            },
+            child: _buildActionCard(
+              isDashed: true,
+              iconPath: 'assets/svg/file-upload.svg',
+              title: _isDragging
+                  ? 'Drop folder here'
+                  : 'Drag & drop a folder or browse files',
+              subtitle: 'Add an existing project from your computer.',
+              buttonText: 'Browse Files',
+              buttonIconPath: 'assets/svg/folder-open.svg',
+              onPressed: widget.onNewProject,
+              isPrimary: true,
+              isActiveDrop: _isDragging,
+            ),
           ),
         ),
         24.sW,
@@ -104,18 +140,25 @@ class HomeDashboard extends StatelessWidget {
     required String buttonIconPath,
     required VoidCallback onPressed,
     required bool isPrimary,
+    bool isActiveDrop = false,
   }) {
     return Container(
       height: 340.h,
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: isActiveDrop
+            ? context.semanticColors.primary.withOpacity(0.1)
+            : context.semanticColors.cardBackground,
         borderRadius: BorderRadius.circular(12.r),
-        border: isDashed ? null : Border.all(color: AppColors.border),
+        border: isActiveDrop
+            ? Border.all(color: context.semanticColors.primary, width: 2)
+            : (isDashed
+                  ? null
+                  : Border.all(color: context.semanticColors.border)),
       ),
       child: CustomPaint(
-        painter: isDashed
+        painter: (isDashed && !isActiveDrop)
             ? _DashedBorderPainter(
-                color: AppColors.borderDashed,
+                color: context.semanticColors.borderDashed,
                 strokeWidth: 2,
                 gap: 8,
               )
@@ -131,14 +174,16 @@ class HomeDashboard extends StatelessWidget {
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
                   color: isPrimary
-                      ? AppColors.primaryWithOpacity
-                      : Colors.white.withValues(alpha: 0.05),
+                      ? context.semanticColors.primaryWithOpacity
+                      : context.semanticColors.sidebarBackground,
                   shape: BoxShape.circle,
                 ),
                 child: SvgPicture.asset(
                   iconPath,
                   colorFilter: ColorFilter.mode(
-                    isPrimary ? AppColors.primary : AppColors.iconPrimary,
+                    isPrimary
+                        ? context.semanticColors.primary
+                        : context.semanticColors.textPrimary,
                     BlendMode.srcIn,
                   ),
                 ),
@@ -148,7 +193,7 @@ class HomeDashboard extends StatelessWidget {
                 title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: AppColors.textPrimary,
+                  color: context.semanticColors.textPrimary,
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w600,
                 ),
@@ -158,7 +203,7 @@ class HomeDashboard extends StatelessWidget {
                 subtitle,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: context.semanticColors.textSecondary,
                   fontSize: 13.sp,
                 ),
               ),
@@ -173,19 +218,24 @@ class HomeDashboard extends StatelessWidget {
                     width: 20.sp,
                     height: 20.sp,
                     colorFilter: ColorFilter.mode(
-                      isPrimary ? Colors.white : AppColors.iconDark,
+                      isPrimary
+                          ? Colors.white
+                          : context.semanticColors.textPrimary,
                       BlendMode.srcIn,
                     ),
                   ),
                   label: Text(buttonText, overflow: TextOverflow.ellipsis),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: isPrimary
-                        ? AppColors.primary
-                        : Colors.white,
+                        ? context.semanticColors.primary
+                        : context.semanticColors.cardBackground,
                     foregroundColor: isPrimary
                         ? Colors.white
-                        : AppColors.textDark,
+                        : context.semanticColors.textPrimary,
                     elevation: 0,
+                    side: isPrimary
+                        ? null
+                        : BorderSide(color: context.semanticColors.border),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8.r),
                     ),
@@ -212,7 +262,7 @@ class HomeDashboard extends StatelessWidget {
             Text(
               'Recent Work',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: context.semanticColors.textPrimary,
                 fontSize: 20.sp,
                 fontWeight: FontWeight.w600,
               ),
@@ -222,7 +272,7 @@ class HomeDashboard extends StatelessWidget {
               child: Text(
                 'View All',
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: context.semanticColors.primary,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w500,
                 ),
@@ -231,47 +281,68 @@ class HomeDashboard extends StatelessWidget {
           ],
         ),
         16.sH,
-        if (recentProjects.isEmpty)
+        if (widget.recentProjects.isEmpty)
           Container(
             padding: EdgeInsets.all(32.w),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.cardBackground,
+              color: context.semanticColors.cardBackground,
               borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+              border: Border.all(color: context.semanticColors.border),
             ),
             child: Text(
               'No recent projects found',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 16.sp),
+              style: TextStyle(
+                color: context.semanticColors.textSecondary,
+                fontSize: 16.sp,
+              ),
             ),
           )
         else
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: recentProjects.length,
+            itemCount: widget.recentProjects.length,
             separatorBuilder: (context, index) => 12.sH,
             itemBuilder: (context, index) {
-              return _buildRecentProjectItem(recentProjects[index]);
+              return RecentProjectItem(
+                project: widget.recentProjects[index],
+                onTap: () =>
+                    widget.onProjectSelected(widget.recentProjects[index]),
+              );
             },
           ),
       ],
     );
   }
+}
 
-  Widget _buildRecentProjectItem(Project project) {
+class RecentProjectItem extends ConsumerWidget {
+  final Project project;
+  final VoidCallback onTap;
+
+  const RecentProjectItem({
+    super.key,
+    required this.project,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recentCommitsAsync = ref.watch(recentCommitsProvider(project.path));
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => onProjectSelected(project),
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12.r),
-        hoverColor: AppColors.hoverBackground,
+        hoverColor: context.semanticColors.hoverBackground,
         child: Container(
           padding: EdgeInsets.all(16.w),
           decoration: BoxDecoration(
-            color: AppColors.cardBackground,
+            color: context.semanticColors.cardBackground,
             borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(color: Colors.transparent),
+            border: Border.all(color: context.semanticColors.border),
           ),
           child: Row(
             children: [
@@ -280,13 +351,13 @@ class HomeDashboard extends StatelessWidget {
                 height: 48.w,
                 padding: EdgeInsets.all(12.w),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryWithOpacity,
+                  color: context.semanticColors.primaryWithOpacity,
                   borderRadius: BorderRadius.circular(8.r),
                 ),
                 child: SvgPicture.asset(
                   'assets/svg/folder-open.svg',
-                  colorFilter: const ColorFilter.mode(
-                    AppColors.primary,
+                  colorFilter: ColorFilter.mode(
+                    context.semanticColors.primary,
                     BlendMode.srcIn,
                   ),
                 ),
@@ -299,7 +370,7 @@ class HomeDashboard extends StatelessWidget {
                     Text(
                       project.name,
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: context.semanticColors.textPrimary,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
                       ),
@@ -308,7 +379,7 @@ class HomeDashboard extends StatelessWidget {
                     Text(
                       project.path,
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: context.semanticColors.textSecondary,
                         fontSize: 12.sp,
                       ),
                       maxLines: 1,
@@ -317,11 +388,39 @@ class HomeDashboard extends StatelessWidget {
                   ],
                 ),
               ),
-              Text(
-                'Last commit: 2 hours ago', // Placeholder
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 14.sp,
+              recentCommitsAsync.when(
+                data: (commits) {
+                  if (commits.isEmpty) {
+                    return Text(
+                      'No commits yet',
+                      style: TextStyle(
+                        color: context.semanticColors.textSecondary,
+                        fontSize: 14.sp,
+                      ),
+                    );
+                  }
+                  final lastCommitDate = DateTime.parse(
+                    commits.first['date'] ?? DateTime.now().toIso8601String(),
+                  );
+                  return Text(
+                    'Last commit: ${timeago.format(lastCommitDate)}',
+                    style: TextStyle(
+                      color: context.semanticColors.textSecondary,
+                      fontSize: 14.sp,
+                    ),
+                  );
+                },
+                loading: () => SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: context.semanticColors.textSecondary,
+                  ),
+                ),
+                error: (_, __) => Text(
+                  'Error loading',
+                  style: TextStyle(color: Colors.red, fontSize: 12.sp),
                 ),
               ),
             ],

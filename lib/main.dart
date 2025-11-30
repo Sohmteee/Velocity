@@ -4,9 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gitpilot/core/app_colors.dart';
 import 'package:gitpilot/core/services/tray_service.dart';
+import 'package:gitpilot/core/theme/app_theme.dart';
 import 'package:gitpilot/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:gitpilot/features/dashboard/presentation/widgets/window_title_bar.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:gitpilot/features/settings/presentation/providers/settings_provider.dart';
 import 'package:local_notifier/local_notifier.dart';
 
 void main() async {
@@ -33,11 +34,27 @@ void main() async {
   });
 }
 
-class GitPilotApp extends StatelessWidget {
+class GitPilotApp extends ConsumerWidget {
   const GitPilotApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+
+    ThemeMode themeMode;
+    switch (settings.themeMode) {
+      case 'Light':
+        themeMode = ThemeMode.light;
+        break;
+      case 'Dark':
+        themeMode = ThemeMode.dark;
+        break;
+      case 'System':
+      default:
+        themeMode = ThemeMode.system;
+        break;
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         return ScreenUtilInit(
@@ -48,18 +65,9 @@ class GitPilotApp extends StatelessWidget {
             return MaterialApp(
               title: 'GitPilot',
               debugShowCheckedModeBanner: false,
-              theme: ThemeData(
-                brightness: Brightness.dark,
-                scaffoldBackgroundColor: AppColors.background,
-                colorScheme: ColorScheme.dark(
-                  primary: AppColors.primary,
-                  surface: AppColors.cardBackground,
-                ),
-                useMaterial3: true,
-                textTheme: GoogleFonts.lexendTextTheme(
-                  Theme.of(context).textTheme,
-                ),
-              ),
+              themeMode: themeMode,
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
               home: WindowBorder(
                 color: AppColors.border,
                 width: 1,

@@ -2,9 +2,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gitpilot/core/app_colors.dart';
 import 'package:gitpilot/core/providers/git_providers.dart';
-import 'package:gitpilot/core/utils/responsive.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
 import 'package:gitpilot/features/dashboard/presentation/screens/project_screen.dart';
 import 'package:gitpilot/features/dashboard/presentation/widgets/home_dashboard.dart';
@@ -51,7 +50,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          backgroundColor: AppColors.background, // Background Dark from design
+          backgroundColor:
+              context.semanticColors.background, // Background Dark from design
           body: Row(
             children: [
               // Sidebar
@@ -75,31 +75,31 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 child: Column(
                   children: [
                     // Header - Only show if NO project is selected (Home/All Projects view)
-                    if (selectedProject == null &&
-                        (selectedIndex == 0 || selectedIndex == 1))
-                      Container(
-                        height: 70.h,
-                        padding: EdgeInsets.symmetric(horizontal: 32.w),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(color: AppColors.border),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            const Spacer(),
-                            CircleAvatar(
-                              backgroundColor: Colors.amber[200],
-                              radius: 18.r,
-                              child: Icon(
-                                Icons.person,
-                                color: Colors.brown,
-                                size: 20.sp,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    // if (selectedProject == null &&
+                    //     (selectedIndex == 0 || selectedIndex == 1))
+                    //   Container(
+                    //     height: 70.h,
+                    //     padding: EdgeInsets.symmetric(horizontal: 32.w),
+                    //     decoration: const BoxDecoration(
+                    //       border: Border(
+                    //         bottom: BorderSide(color: AppColors.border),
+                    //       ),
+                    //     ),
+                    //     child: Row(
+                    //       children: [
+                    //         const Spacer(),
+                    //         CircleAvatar(
+                    //           backgroundColor: Colors.amber[200],
+                    //           radius: 18.r,
+                    //           child: Icon(
+                    //             Icons.person,
+                    //             color: Colors.brown,
+                    //             size: 20.sp,
+                    //           ),
+                    //         ),
+                    //       ],
+                    //     ),
+                    //   ),
 
                     // Content Area
                     Expanded(
@@ -128,28 +128,33 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       return ProjectScreen(project: selectedProject);
     }
 
+    final sortedProjectsAsync = ref.watch(sortedProjectsProvider);
+    final recentProjects = sortedProjectsAsync.value ?? tabs.reversed.toList();
+
     switch (selectedIndex) {
       case 0: // Home
         return HomeDashboard(
-          recentProjects: tabs, // Use open tabs as recent projects for now
+          recentProjects: recentProjects,
           onProjectSelected: (project) {
             _openProject(project);
           },
           onNewProject: _pickProjectFolder,
+          onFileDropped: _addProject,
         );
       case 1: // All Projects
         return HomeDashboard(
-          recentProjects: tabs,
+          recentProjects: recentProjects,
           onProjectSelected: (project) {
             _openProject(project);
           },
           onNewProject: _pickProjectFolder,
+          onFileDropped: _addProject,
         );
       case 2: // Integrations
-        return const Center(
+        return Center(
           child: Text(
             'Integrations Coming Soon',
-            style: TextStyle(color: AppColors.textPrimary),
+            style: TextStyle(color: context.semanticColors.textPrimary),
           ),
         );
       case 3: // Settings

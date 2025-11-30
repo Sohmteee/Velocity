@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 
 class NewProjectScreen extends StatefulWidget {
@@ -22,7 +23,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1E1E1E),
+      backgroundColor: context.semanticColors.background,
       body: Stack(
         children: [
           // Back Button (if applicable)
@@ -34,7 +35,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                 onPressed: widget.onCancel,
                 icon: Icon(
                   Icons.arrow_back,
-                  color: Colors.white70,
+                  color: context.semanticColors.textSecondary,
                   size: 24.sp,
                 ),
                 tooltip: 'Back to Project',
@@ -48,7 +49,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                 Text(
                   'Add New Project',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: context.semanticColors.textPrimary,
                     fontSize: 32.sp,
                     fontWeight: FontWeight.bold,
                   ),
@@ -56,7 +57,10 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                 16.sH,
                 Text(
                   'Select a folder to start tracking with GitPilot',
-                  style: TextStyle(color: Colors.white54, fontSize: 16.sp),
+                  style: TextStyle(
+                    color: context.semanticColors.textSecondary,
+                    fontSize: 16.sp,
+                  ),
                 ),
                 48.sH,
                 MouseRegion(
@@ -70,49 +74,25 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                       height: 250.h,
                       decoration: BoxDecoration(
                         color: _isHovering
-                            ? const Color(0xFF37373D)
-                            : const Color(0xFF252526),
+                            ? context.semanticColors.hoverBackground
+                            : context.semanticColors.cardBackground,
                         borderRadius: BorderRadius.circular(16.r),
                         border: Border.all(
                           color: _isHovering
-                              ? Colors.blueAccent
-                              : Colors.white10,
+                              ? context.semanticColors.primary
+                              : context.semanticColors.border,
                           width: 2,
                         ),
                         boxShadow: _isHovering
                             ? [
                                 BoxShadow(
-                                  color: Colors.blueAccent.withValues(
-                                    alpha: 0.2,
-                                  ),
+                                  color: context.semanticColors.primary
+                                      .withValues(alpha: 0.2),
                                   blurRadius: 20,
                                   offset: const Offset(0, 4),
                                 ),
                               ]
                             : [],
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.create_new_folder_outlined,
-                            size: 64.sp,
-                            color: _isHovering
-                                ? Colors.blueAccent
-                                : Colors.white24,
-                          ),
-                          24.sH,
-                          Text(
-                            'Browse Folder',
-                            style: TextStyle(
-                              color: _isHovering
-                                  ? Colors.white
-                                  : Colors.white70,
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   ),

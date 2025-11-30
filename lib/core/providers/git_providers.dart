@@ -70,9 +70,33 @@ final syncStatusProvider = FutureProvider.family<Map<String, int>, String>((
 
 final commitActivityProvider =
     FutureProvider.family<Map<DateTime, int>, String>((ref, path) async {
+      // Watch recentCommitsProvider to auto-refresh when commits change
+      ref.watch(recentCommitsProvider(path));
       final gitService = ref.watch(gitServiceProvider);
       return await gitService.getCommitActivity(path);
     });
+
+final sortedProjectsProvider = FutureProvider<List<Project>>((ref) async {
+  final projects = ref.watch(projectTabsProvider);
+  final futures = projects.map((project) async {
+    try {
+      final commits = await ref.watch(
+        recentCommitsProvider(project.path).future,
+      );
+      final date = commits.isNotEmpty && commits.first['date'] != null
+          ? DateTime.parse(commits.first['date']!)
+          : DateTime.fromMillisecondsSinceEpoch(0);
+      return MapEntry(project, date);
+    } catch (_) {
+      return MapEntry(project, DateTime.fromMillisecondsSinceEpoch(0));
+    }
+  });
+
+  final results = await Future.wait(futures);
+  final sorted = results.toList()..sort((a, b) => b.value.compareTo(a.value));
+
+  return sorted.map((e) => e.key).toList();
+});
 
 // Tab Management
 class ProjectTabsNotifier extends Notifier<List<Project>> {
@@ -99,10 +123,10 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
   }
 
   void addTab(Project project) {
-    if (!state.any((p) => p.path == project.path)) {
-      state = [...state, project];
-      _saveTabs();
-    }
+    // Remove if exists to bump to end
+    state = state.where((p) => p.path != project.path).toList();
+    state = [...state, project];
+    _saveTabs();
   }
 
   void closeTab(String path) {

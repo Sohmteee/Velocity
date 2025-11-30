@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 
 class DragDropArea extends StatelessWidget {
@@ -14,9 +15,9 @@ class DragDropArea extends StatelessWidget {
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: const Color(0xFF2D2D30),
+          color: context.semanticColors.cardBackground,
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: Colors.white10, width: 2),
+          border: Border.all(color: context.semanticColors.border, width: 2),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -24,20 +25,20 @@ class DragDropArea extends StatelessWidget {
             Container(
               padding: 24.padAll,
               decoration: BoxDecoration(
-                color: Colors.blueAccent.withValues(alpha: 0.1),
+                color: context.semanticColors.primaryWithOpacity,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.cloud_upload_outlined,
                 size: 48.sp,
-                color: Colors.blueAccent,
+                color: context.semanticColors.primary,
               ),
             ),
             24.sH,
             Text(
               'Drag & Drop Folder',
               style: TextStyle(
-                color: Colors.white,
+                color: context.semanticColors.textPrimary,
                 fontSize: 18.sp,
                 fontWeight: FontWeight.w600,
               ),
@@ -45,7 +46,10 @@ class DragDropArea extends StatelessWidget {
             8.sH,
             Text(
               'or click to browse',
-              style: TextStyle(color: Colors.white54, fontSize: 14.sp),
+              style: TextStyle(
+                color: context.semanticColors.textSecondary,
+                fontSize: 14.sp,
+              ),
             ),
           ],
         ),

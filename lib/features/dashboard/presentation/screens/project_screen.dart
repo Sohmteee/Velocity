@@ -2,10 +2,10 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gitpilot/core/app_colors.dart';
 import 'package:gitpilot/core/providers/git_providers.dart';
 import 'package:gitpilot/core/services/git_service.dart';
 import 'package:gitpilot/core/services/watcher_service.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
 import 'package:gitpilot/features/dashboard/presentation/screens/connect_repo_screen.dart';
@@ -186,18 +186,24 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF0F172A).withOpacity(0.9),
+        backgroundColor: context.semanticColors.cardBackground.withOpacity(0.9),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12.r),
-          side: BorderSide(color: Colors.white.withOpacity(0.1)),
+          side: BorderSide(color: context.semanticColors.border),
         ),
         title: Text(
           'Gemini API Key Missing',
-          style: TextStyle(color: Colors.white, fontSize: 18.sp),
+          style: TextStyle(
+            color: context.semanticColors.textPrimary,
+            fontSize: 18.sp,
+          ),
         ),
         content: Text(
           'To use Smart Push with AI-generated commit messages, you need to provide a Gemini API key.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 14.sp),
+          style: TextStyle(
+            color: context.semanticColors.textSecondary,
+            fontSize: 14.sp,
+          ),
         ),
         actions: [
           TextButton(
@@ -219,9 +225,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                 }
               }
             },
-            child: const Text(
+            child: Text(
               'I don\'t have a key',
-              style: TextStyle(color: AppColors.primary),
+              style: TextStyle(color: context.semanticColors.primary),
             ),
           ),
           ElevatedButton(
@@ -236,7 +242,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                   .set(null); // Clear active project
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: context.semanticColors.primary,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8.r),
@@ -315,10 +321,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF0F172A).withOpacity(0.9),
+        backgroundColor: context.semanticColors.cardBackground.withOpacity(0.9),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12.r),
-          side: BorderSide(color: Colors.white.withOpacity(0.1)),
+          side: BorderSide(color: context.semanticColors.border),
         ),
         title: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -328,7 +334,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               style: TextStyle(color: Colors.white, fontSize: 18.sp),
             ),
             IconButton(
-              icon: const Icon(Icons.close, color: AppColors.textSecondary),
+              icon: Icon(
+                Icons.close,
+                color: context.semanticColors.textSecondary,
+              ),
               onPressed: () => Navigator.pop(context),
             ),
           ],
@@ -342,7 +351,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               Text(
                 'AI Generated Commit Message',
                 style: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: context.semanticColors.textSecondary,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w500,
                 ),
@@ -351,16 +360,18 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               TextField(
                 controller: messageController,
                 maxLines: 5,
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: Colors.white, fontSize: 13.sp),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: const Color(0xFF1E293B),
+                  fillColor: context.semanticColors.hoverBackground,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8.r),
                     borderSide: BorderSide.none,
                   ),
                   hintText: 'Enter commit message...',
-                  hintStyle: const TextStyle(color: AppColors.textSecondary),
+                  hintStyle: TextStyle(
+                    color: context.semanticColors.textSecondary,
+                  ),
                 ),
               ),
             ],
@@ -369,9 +380,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
+            child: Text(
               'Cancel',
-              style: TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.semanticColors.textSecondary),
             ),
           ),
           ElevatedButton.icon(
@@ -380,7 +391,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               await _performManualCommit(messageController.text);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: context.semanticColors.primary,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8.r),
@@ -408,6 +419,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       ref.invalidate(projectStatusProvider(widget.project.path));
       ref.invalidate(recentCommitsProvider(widget.project.path));
       ref.invalidate(syncStatusProvider(widget.project.path));
+      ref.invalidate(commitActivityProvider(widget.project.path));
 
       setState(() {
         _dashboardRefreshKey++;
@@ -417,11 +429,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: const Color(0xFF0F172A).withOpacity(0.9),
+            backgroundColor: context.semanticColors.cardBackground.withOpacity(
+              0.9,
+            ),
             title: const Text('Error', style: TextStyle(color: Colors.red)),
             content: Text(
               _cleanErrorMessage(e.toString()),
-              style: const TextStyle(color: Colors.white),
+              style: TextStyle(color: context.semanticColors.textPrimary),
             ),
             actions: [
               TextButton(
@@ -448,9 +462,11 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Container(
-        color: AppColors.background,
-        child: const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+        color: context.semanticColors.background,
+        child: Center(
+          child: CircularProgressIndicator(
+            color: context.semanticColors.primary,
+          ),
         ),
       );
     }

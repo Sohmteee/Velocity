@@ -1,6 +1,6 @@
 import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter/material.dart';
-import 'package:gitpilot/core/app_colors.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 
 class WindowTitleBar extends StatelessWidget {
   const WindowTitleBar({super.key});
@@ -9,7 +9,7 @@ class WindowTitleBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 32,
-      color: AppColors.background,
+      color: context.semanticColors.background,
       child: Row(
         children: [
           Expanded(child: MoveWindow()),
@@ -26,17 +26,17 @@ class WindowButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final buttonColors = WindowButtonColors(
-      iconNormal: AppColors.textSecondary,
-      mouseOver: AppColors.hoverBackground,
-      mouseDown: AppColors.primaryWithOpacity,
-      iconMouseOver: AppColors.textPrimary,
-      iconMouseDown: AppColors.textPrimary,
+      iconNormal: context.semanticColors.textSecondary,
+      mouseOver: context.semanticColors.hoverBackground,
+      mouseDown: context.semanticColors.primaryWithOpacity,
+      iconMouseOver: context.semanticColors.textPrimary,
+      iconMouseDown: context.semanticColors.textPrimary,
     );
 
     final closeButtonColors = WindowButtonColors(
       mouseOver: const Color(0xFFD32F2F),
       mouseDown: const Color(0xFFB71C1C),
-      iconNormal: AppColors.textSecondary,
+      iconNormal: context.semanticColors.textSecondary,
       iconMouseOver: Colors.white,
     );
 

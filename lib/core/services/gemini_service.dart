@@ -27,7 +27,9 @@ $diff
       final response = await model
           .generateContent(content)
           .timeout(const Duration(seconds: 10));
-      return response.text ?? 'Update files';
+      final text = response.text ?? 'Update files';
+      // Strip markdown code block syntax if present
+      return text.replaceAll(RegExp(r'^```.*$', multiLine: true), '').trim();
     } catch (e) {
       throw Exception('Failed to generate commit message: $e');
     }

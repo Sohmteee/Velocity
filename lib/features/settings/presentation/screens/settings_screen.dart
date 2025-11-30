@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gitpilot/core/app_colors.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 import 'package:gitpilot/features/settings/domain/models/settings_model.dart';
 import 'package:gitpilot/features/settings/presentation/providers/settings_provider.dart';
@@ -15,6 +16,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // State variables for toggles and inputs
   final TextEditingController _apiKeyController = TextEditingController();
+  bool _isApiKeyVisible = false;
 
   @override
   void dispose() {
@@ -57,7 +59,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Text(
                   'Your changes are saved automatically.',
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: context.semanticColors.textSecondary,
                     fontSize: 14.sp,
                   ),
                 ),
@@ -88,7 +90,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onChanged: (val) =>
                           settingsNotifier.setOpenLastProject(val),
                     ),
-                    Divider(color: AppColors.border, height: 32.h),
+                    Divider(color: context.semanticColors.border, height: 32.h),
                     _buildToggleRow(
                       title: 'Auto commit',
                       subtitle:
@@ -106,8 +108,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       title: 'Gemini API Key',
                       subtitle: 'Enter your personal Gemini API key.',
                       controller: _apiKeyController,
-                      placeholder: '••••••••••••••••••••',
+                      placeholder: '••••••••••••••••••••••••••••••',
                       isPassword: true,
+                      isPasswordVisible: _isApiKeyVisible,
+                      onVisibilityToggle: () {
+                        setState(() {
+                          _isApiKeyVisible = !_isApiKeyVisible;
+                        });
+                      },
                       onChanged: (val) => settingsNotifier.setApiKey(val),
                     ),
                   ],
@@ -147,17 +155,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Container(
       height: 70.h,
       padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 12.h),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: context.semanticColors.border),
+        ),
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
           // Search Bar
           Container(
             width: 300.w,
             height: 36.h,
             decoration: BoxDecoration(
-              color: AppColors.cardBackground,
+              color: context.semanticColors.cardBackground,
               borderRadius: BorderRadius.circular(8.r),
             ),
             child: TextField(
@@ -165,12 +176,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               decoration: InputDecoration(
                 hintText: 'Search settings...',
                 hintStyle: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: context.semanticColors.textSecondary,
                   fontSize: 13.sp,
                 ),
                 prefixIcon: Icon(
                   Icons.search,
-                  color: AppColors.textSecondary,
+                  color: context.semanticColors.textSecondary,
                   size: 18.sp,
                 ),
                 border: InputBorder.none,
@@ -178,13 +189,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
           ),
-          const Spacer(),
-          // Profile Icon
-          CircleAvatar(
-            backgroundColor: Colors.amber[200],
-            radius: 18.r,
-            child: Icon(Icons.person, color: Colors.brown, size: 20.sp),
-          ),
+          // const Spacer(),
+          // // Profile Icon
+          // CircleAvatar(
+          //   backgroundColor: Colors.amber[200],
+          //   radius: 18.r,
+          //   child: Icon(Icons.person, color: Colors.brown, size: 20.sp),
+          // ),
         ],
       ),
     );
@@ -196,9 +207,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardBackground.withOpacity(0.5),
+        color: context.semanticColors.cardBackground.withOpacity(0.5),
         borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.semanticColors.border),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -212,8 +223,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          iconColor: AppColors.textSecondary,
-          collapsedIconColor: AppColors.textSecondary,
+          iconColor: context.semanticColors.textSecondary,
+          collapsedIconColor: context.semanticColors.textSecondary,
           childrenPadding: EdgeInsets.all(24.w).copyWith(top: 0),
           children: children,
         ),
@@ -246,7 +257,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Text(
               subtitle,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: context.semanticColors.textSecondary,
                 fontSize: 11.sp, // Reduced font size
               ),
             ),
@@ -258,17 +269,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             vertical: 2.h,
           ), // Reduced vertical padding
           decoration: BoxDecoration(
-            color: AppColors.sidebarBackground,
+            color: context.semanticColors.sidebarBackground,
             borderRadius: BorderRadius.circular(6.r),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: context.semanticColors.border),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: value,
-              dropdownColor: AppColors.sidebarBackground,
+              dropdownColor: context.semanticColors.sidebarBackground,
               icon: Icon(
                 Icons.keyboard_arrow_down,
-                color: AppColors.textSecondary,
+                color: context.semanticColors.textSecondary,
                 size: 16.sp,
               ),
               style: TextStyle(
@@ -311,7 +322,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Text(
               subtitle,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: context.semanticColors.textSecondary,
                 fontSize: 11.sp, // Reduced font size
               ),
             ),
@@ -328,6 +339,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required TextEditingController controller,
     String? placeholder,
     bool isPassword = false,
+    bool isPasswordVisible = false,
+    VoidCallback? onVisibilityToggle,
     ValueChanged<String>? onChanged,
   }) {
     return Row(
@@ -348,44 +361,56 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Text(
               subtitle,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: context.semanticColors.textSecondary,
                 fontSize: 11.sp, // Reduced font size
               ),
             ),
           ],
         ),
         SizedBox(
-          width: 200.w,
+          width: 280.w, // Increased width
           child: SizedBox(
             height: 42.h,
             child: TextField(
               controller: controller,
               onChanged: onChanged,
-              obscureText: isPassword,
+              obscureText: isPassword && !isPasswordVisible,
               style: TextStyle(color: Colors.white, fontSize: 13.sp),
               decoration: InputDecoration(
                 hintText: placeholder,
                 hintStyle: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: context.semanticColors.textSecondary,
                   fontSize: 13.sp,
                 ),
                 filled: true,
-                fillColor: AppColors.sidebarBackground,
+                fillColor: context.semanticColors.sidebarBackground,
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 12.w,
                   vertical: 0,
                 ),
+                suffixIcon: isPassword
+                    ? IconButton(
+                        icon: Icon(
+                          isPasswordVisible
+                              ? IconlyLight.show
+                              : IconlyLight.hide,
+                          color: context.semanticColors.textSecondary,
+                          size: 20.sp,
+                        ),
+                        onPressed: onVisibilityToggle,
+                      )
+                    : null,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6.r),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: context.semanticColors.border),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6.r),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: context.semanticColors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6.r),
-                  borderSide: const BorderSide(color: AppColors.primary),
+                  borderSide: BorderSide(color: context.semanticColors.primary),
                 ),
               ),
             ),
@@ -413,9 +438,11 @@ class _FluentSwitch extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 3.w),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20.r),
-          color: value ? AppColors.primary : Colors.transparent,
+          color: value ? context.semanticColors.primary : Colors.transparent,
           border: Border.all(
-            color: value ? AppColors.primary : AppColors.textSecondary,
+            color: value
+                ? context.semanticColors.primary
+                : context.semanticColors.textSecondary,
             width: 1.w,
           ),
         ),
@@ -430,7 +457,9 @@ class _FluentSwitch extends StatelessWidget {
                 height: 17.w,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: value ? Colors.white : AppColors.textSecondary,
+                  color: value
+                      ? Colors.white
+                      : context.semanticColors.textSecondary,
                 ),
               ),
             ),

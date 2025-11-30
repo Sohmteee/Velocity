@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gitpilot/core/services/git_service.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
 import 'package:gitpilot/features/dashboard/presentation/widgets/terminal_view.dart';
@@ -66,7 +67,7 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
           flex: 3,
           child: Container(
             padding: EdgeInsets.all(24.w),
-            color: const Color(0xFF1E1E1E),
+            color: context.semanticColors.background,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -79,15 +80,15 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
                         title: 'Current Branch',
                         content: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.call_split,
-                              color: Colors.blueAccent,
+                              color: context.semanticColors.primary,
                             ),
                             8.sW,
                             Text(
                               _currentBranch,
                               style: TextStyle(
-                                color: Colors.white,
+                                color: context.semanticColors.textPrimary,
                                 fontSize: 18.sp,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -116,7 +117,9 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
                                           Text(
                                             'Clean Working Tree',
                                             style: TextStyle(
-                                              color: Colors.white54,
+                                              color: context
+                                                  .semanticColors
+                                                  .textSecondary,
                                               fontSize: 14.sp,
                                             ),
                                           ),
@@ -148,7 +151,9 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
                                               child: Text(
                                                 item.substring(3),
                                                 style: TextStyle(
-                                                  color: Colors.white70,
+                                                  color: context
+                                                      .semanticColors
+                                                      .textSecondary,
                                                   fontSize: 14.sp,
                                                 ),
                                                 overflow: TextOverflow.ellipsis,
@@ -173,16 +178,20 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
                     title: 'Recent Activity',
                     content: Expanded(
                       child: _recentCommits.isEmpty
-                          ? const Center(
+                          ? Center(
                               child: Text(
                                 'No commits yet',
-                                style: TextStyle(color: Colors.white24),
+                                style: TextStyle(
+                                  color: context.semanticColors.textSecondary,
+                                ),
                               ),
                             )
                           : ListView.separated(
                               itemCount: _recentCommits.length,
-                              separatorBuilder: (context, index) =>
-                                  Divider(color: Colors.white10, height: 24.h),
+                              separatorBuilder: (context, index) => Divider(
+                                color: context.semanticColors.border,
+                                height: 24.h,
+                              ),
                               itemBuilder: (context, index) {
                                 final commit = _recentCommits[index];
                                 return Row(
@@ -193,8 +202,9 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
                                         Container(
                                           width: 10.w,
                                           height: 10.w,
-                                          decoration: const BoxDecoration(
-                                            color: Colors.blueAccent,
+                                          decoration: BoxDecoration(
+                                            color:
+                                                context.semanticColors.primary,
                                             shape: BoxShape.circle,
                                           ),
                                         ),
@@ -202,7 +212,8 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
                                           Container(
                                             width: 2.w,
                                             height: 40.h,
-                                            color: Colors.white10,
+                                            color:
+                                                context.semanticColors.border,
                                           ),
                                       ],
                                     ),
@@ -215,7 +226,9 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
                                           Text(
                                             commit['message'] ?? '',
                                             style: TextStyle(
-                                              color: Colors.white,
+                                              color: context
+                                                  .semanticColors
+                                                  .textPrimary,
                                               fontSize: 14.sp,
                                               fontWeight: FontWeight.w500,
                                             ),
@@ -228,7 +241,9 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
                                               Text(
                                                 commit['author'] ?? '',
                                                 style: TextStyle(
-                                                  color: Colors.white54,
+                                                  color: context
+                                                      .semanticColors
+                                                      .textSecondary,
                                                   fontSize: 12.sp,
                                                 ),
                                               ),
@@ -236,7 +251,9 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
                                               Text(
                                                 '•',
                                                 style: TextStyle(
-                                                  color: Colors.white24,
+                                                  color: context
+                                                      .semanticColors
+                                                      .textSecondary,
                                                   fontSize: 12.sp,
                                                 ),
                                               ),
@@ -244,7 +261,9 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
                                               Text(
                                                 commit['date'] ?? '',
                                                 style: TextStyle(
-                                                  color: Colors.white54,
+                                                  color: context
+                                                      .semanticColors
+                                                      .textSecondary,
                                                   fontSize: 12.sp,
                                                 ),
                                               ),
@@ -267,19 +286,21 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
         // Bottom Terminal Area
         Container(
           height: 200.h,
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: Colors.white10)),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: context.semanticColors.border),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                color: const Color(0xFF252526),
+                color: context.semanticColors.cardBackground,
                 child: Text(
                   'TERMINAL',
                   style: TextStyle(
-                    color: Colors.white54,
+                    color: context.semanticColors.textSecondary,
                     fontSize: 12.sp,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1,
@@ -298,9 +319,9 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF252526),
+        color: context.semanticColors.cardBackground,
         borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: context.semanticColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,7 +329,7 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
           Text(
             title,
             style: TextStyle(
-              color: Colors.white70,
+              color: context.semanticColors.textSecondary,
               fontSize: 14.sp,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.5,

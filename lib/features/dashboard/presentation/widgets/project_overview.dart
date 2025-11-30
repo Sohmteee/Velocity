@@ -3,8 +3,8 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:gitpilot/core/app_colors.dart';
 import 'package:gitpilot/core/providers/git_providers.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
 import 'package:timeago/timeago.dart' as timeago;
@@ -69,8 +69,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
 
       // Combine loading states or handle individually. For simplicity, we'll show loading if any critical data is loading.
       if (recentCommitsAsync.isLoading || statusAsync.isLoading) {
-        return const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+        return Center(
+          child: CircularProgressIndicator(
+            color: context.semanticColors.primary,
+          ),
         );
       }
 
@@ -83,47 +85,23 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       final aheadCount = syncStatus['ahead'] ?? 0;
       final behindCount = syncStatus['behind'] ?? 0;
       final commitActivity = commitActivityAsync.value ?? {};
+      final currentBranchAsync = ref.watch(
+        currentBranchProvider(widget.project.path),
+      );
+      final currentBranch = currentBranchAsync.value ?? 'HEAD';
 
       return Padding(
         padding: 32.padH + 32.padB,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // New Header Section matching the design - Placed at the top
+            4.sH,
+            // Existing Header Section (Tabs & Actions)
             _buildHeader(aheadCount, behindCount, status.isNotEmpty),
             24.sH,
-            // Auto-commit Indicator
-            if (widget.isAutoCommitting) ...[
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A).withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(8.r),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 16.w,
-                      height: 16.w,
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    12.sW,
-                    Text(
-                      'Auto-committing and pushing changes...',
-                      style: TextStyle(color: Colors.white, fontSize: 13.sp),
-                    ),
-                  ],
-                ),
-              ),
-              24.sH,
-            ],
+            // New Title Header
+            _buildTitleHeader(currentBranch),
+            24.sH,
             // Grid Layout
             Expanded(
               child: Row(
@@ -155,15 +133,15 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                 //   },
                                 // ),
                                 // 8.sW,
-                                _buildActionButton(
-                                  icon: 'assets/svg/trash.svg',
-                                  label: 'Discard All',
-                                  color: AppColors.textSecondary,
-                                  backgroundColor: const Color(0xFF1E293B),
-                                  onPressed: () {
-                                    // TODO: Implement Discard All
-                                  },
-                                ),
+                                // _buildActionButton(
+                                //   icon: 'assets/svg/trash.svg',
+                                //   label: 'Discard All',
+                                //   color: AppColors.textSecondary,
+                                //   backgroundColor: const Color(0xFF1E293B),
+                                //   onPressed: () {
+                                //     // TODO: Implement Discard All
+                                //   },
+                                // ),
                               ],
                             ),
                             child: status.isEmpty
@@ -246,7 +224,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                   remoteUrl?.replaceAll('https://', '') ??
                                       'No remote',
                                   style: TextStyle(
-                                    color: AppColors.primary,
+                                    color: context.semanticColors.primary,
                                     decoration: TextDecoration.underline,
                                     fontSize: 13.sp,
                                   ),
@@ -310,6 +288,87 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     }
   }
 
+  Widget _buildTitleHeader(String currentBranch) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Project Overview: ${widget.project.name}',
+              style: TextStyle(
+                color: context.semanticColors.textPrimary,
+                fontSize: 24.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            8.sH,
+            Row(
+              children: [
+                Text(
+                  '${widget.project.path} on ',
+                  style: TextStyle(
+                    color: context.semanticColors.textSecondary,
+                    fontSize: 14.sp,
+                  ),
+                ),
+                4.sW,
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                  decoration: BoxDecoration(
+                    color: context.semanticColors.hoverBackground,
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                  child: Text(
+                    currentBranch,
+                    style: TextStyle(
+                      color: context.semanticColors.textSecondary,
+                      fontSize: 13.sp,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        if (widget.isAutoCommitting)
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+            decoration: BoxDecoration(
+              color: context.semanticColors.cardBackground.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(8.r),
+              border: Border.all(color: context.semanticColors.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 16.w,
+                  height: 16.w,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      context.semanticColors.primary,
+                    ),
+                  ),
+                ),
+                12.sW,
+                Text(
+                  'Auto-committing and pushing changes...',
+                  style: TextStyle(
+                    color: context.semanticColors.textPrimary,
+                    fontSize: 13.sp,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _buildHeader(int aheadCount, int behindCount, bool hasChanges) {
     final tabs = ref.watch(projectTabsProvider);
     final activeTabPath = ref.watch(activeTabPathProvider);
@@ -324,61 +383,72 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             ...tabs.map((project) {
               final isActive = project.path == activeTabPath;
               return Padding(
-                padding: EdgeInsets.only(right: 12.w),
+                padding: EdgeInsets.only(right: 4.w),
                 child: InkWell(
                   onTap: () {
                     ref.read(activeTabPathProvider.notifier).set(project.path);
                   },
-                  child: _buildProjectTab(project.name, isActive),
+                  child: _buildProjectTab(
+                    name: project.name,
+                    isActive: isActive,
+                    onClose: () {
+                      ref
+                          .read(projectTabsProvider.notifier)
+                          .closeTab(project.path);
+                      if (isActive) {
+                        ref.read(activeTabPathProvider.notifier).set(null);
+                      }
+                    },
+                  ),
                 ),
               );
             }),
-            InkWell(
-              onTap: widget.onAddTab, // Use the passed callback
-              borderRadius: BorderRadius.circular(4.r),
-              child: Padding(
-                padding: EdgeInsets.all(4.w),
-                child: SvgPicture.asset(
-                  'assets/svg/plus-small.svg',
-                  width: 20.w,
-                  height: 20.w,
-                  colorFilter: const ColorFilter.mode(
-                    AppColors.textSecondary,
-                    BlendMode.srcIn,
-                  ),
-                ),
-              ),
-            ),
+            // InkWell(
+            //   onTap: widget.onAddTab, // Use the passed callback
+            //   borderRadius: BorderRadius.circular(4.r),
+            //   child: Padding(
+            //     padding: EdgeInsets.all(4.w),
+            //     child: SvgPicture.asset(
+            //       'assets/svg/plus-small.svg',
+            //       width: 20.w,
+            //       height: 20.w,
+            //       colorFilter: const ColorFilter.mode(
+            //         AppColors.textSecondary,
+            //         BlendMode.srcIn,
+            //       ),
+            //     ),
+            //   ),
+            // ),
           ],
         ),
         // Right: Actions
         Row(
           children: [
-            _buildHeaderAction(
-              'Fetch',
-              'assets/svg/rotate-reverse.svg',
-              onPressed: () async {
-                // Trigger a refresh
-                ref.invalidate(recentCommitsProvider(widget.project.path));
-                ref.invalidate(projectStatusProvider(widget.project.path));
-                ref.invalidate(syncStatusProvider(widget.project.path));
-                ref.invalidate(lastFetchDateProvider(widget.project.path));
-                ref.invalidate(commitActivityProvider(widget.project.path));
+            // _buildHeaderAction(
+            //   'Fetch',
+            //   'assets/svg/rotate-reverse.svg',
+            //   onPressed: () async {
+            //     // Trigger a refresh
+            //     ref.invalidate(recentCommitsProvider(widget.project.path));
+            //     ref.invalidate(projectStatusProvider(widget.project.path));
+            //     ref.invalidate(syncStatusProvider(widget.project.path));
+            //     ref.invalidate(lastFetchDateProvider(widget.project.path));
+            //     ref.invalidate(commitActivityProvider(widget.project.path));
 
-                // Also run git fetch
-                final gitService = ref.read(gitServiceProvider);
-                await gitService.runGitCommand(['fetch'], widget.project.path);
-              },
-            ),
-            16.sW,
-            _buildHeaderAction(
-              'Pull${behindCount > 0 ? ' ($behindCount)' : ''}',
-              'assets/svg/download.svg',
-              onPressed: () {
-                // TODO: Implement Pull
-              },
-            ),
-            16.sW,
+            //     // Also run git fetch
+            //     final gitService = ref.read(gitServiceProvider);
+            //     await gitService.runGitCommand(['fetch'], widget.project.path);
+            //   },
+            // ),
+            // 16.sW,
+            // _buildHeaderAction(
+            //   'Pull${behindCount > 0 ? ' ($behindCount)' : ''}',
+            //   'assets/svg/download.svg',
+            //   onPressed: () {
+            //     // TODO: Implement Pull
+            //   },
+            // ),
+            // 16.sW,
             _buildHeaderAction(
               'Push${aheadCount > 0 ? ' ($aheadCount)' : ''}',
               'assets/svg/upload.svg',
@@ -386,21 +456,25 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               isDisabled: isPushDisabled,
               onPressed: widget.onPush ?? () {},
             ),
-            24.sW,
-            CircleAvatar(
-              radius: 18.r,
-              backgroundColor: const Color(
-                0xFFE2B488,
-              ), // Beige color from image
-              child: const Icon(Icons.person, color: Colors.white),
-            ),
+            // 24.sW,
+            // CircleAvatar(
+            //   radius: 18.r,
+            //   backgroundColor: const Color(
+            //     0xFFE2B488,
+            //   ), // Beige color from image
+            //   child: const Icon(Icons.person, color: Colors.white),
+            // ),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildProjectTab(String name, bool isActive) {
+  Widget _buildProjectTab({
+    required String name,
+    required bool isActive,
+    required VoidCallback onClose,
+  }) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
       decoration: BoxDecoration(
@@ -417,7 +491,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             width: 16.w,
             height: 16.w,
             colorFilter: ColorFilter.mode(
-              isActive ? Colors.white : AppColors.textSecondary,
+              isActive ? Colors.white : context.semanticColors.textSecondary,
               BlendMode.srcIn,
             ),
           ),
@@ -425,9 +499,30 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           Text(
             name,
             style: TextStyle(
-              color: isActive ? Colors.white : AppColors.textSecondary,
+              color: isActive
+                  ? Colors.white
+                  : context.semanticColors.textSecondary,
               fontSize: 14.sp,
               fontWeight: FontWeight.w600,
+            ),
+          ),
+          8.sW,
+          InkWell(
+            onTap: onClose,
+            borderRadius: BorderRadius.circular(4.r),
+            child: Padding(
+              padding: EdgeInsets.all(2.w),
+              child: SvgPicture.asset(
+                'assets/svg/circle-xmark.svg',
+                width: 14.w,
+                height: 14.w,
+                colorFilter: ColorFilter.mode(
+                  isActive
+                      ? Colors.white.withOpacity(0.7)
+                      : context.semanticColors.textSecondary,
+                  BlendMode.srcIn,
+                ),
+              ),
             ),
           ),
         ],
@@ -492,9 +587,11 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       width: double.infinity,
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F172A).withValues(alpha: 0.5), // slate-900/50
+        color: context.semanticColors.cardBackground.withValues(
+          alpha: 0.5,
+        ), // slate-900/50
         borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+        border: Border.all(color: context.semanticColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,7 +603,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               Text(
                 title,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: context.semanticColors.textPrimary,
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w600,
                 ),
@@ -521,48 +618,6 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     );
   }
 
-  Widget _buildActionButton({
-    required String icon,
-    required String label,
-    required Color color,
-    required VoidCallback onPressed,
-    Color? backgroundColor,
-  }) {
-    return InkWell(
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(6.r),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-        decoration: BoxDecoration(
-          color: backgroundColor ?? color,
-          borderRadius: BorderRadius.circular(6.r),
-        ),
-        child: Row(
-          children: [
-            SvgPicture.asset(
-              icon,
-              width: 14.w,
-              height: 14.w,
-              colorFilter: ColorFilter.mode(
-                backgroundColor != null ? color : Colors.white,
-                BlendMode.srcIn,
-              ),
-            ),
-            6.sW,
-            Text(
-              label,
-              style: TextStyle(
-                color: backgroundColor != null ? color : Colors.white,
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildCleanState() {
     return Center(
       child: Column(
@@ -571,15 +626,15 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           Container(
             padding: EdgeInsets.all(10.w),
             decoration: BoxDecoration(
-              color: AppColors.primaryWithOpacity,
+              color: context.semanticColors.primaryWithOpacity,
               shape: BoxShape.circle,
             ),
             child: SvgPicture.asset(
               'assets/svg/check-circle.svg',
               width: 28.w,
               height: 28.w,
-              colorFilter: const ColorFilter.mode(
-                AppColors.primary,
+              colorFilter: ColorFilter.mode(
+                context.semanticColors.primary,
                 BlendMode.srcIn,
               ),
             ),
@@ -588,7 +643,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           Text(
             'Working directory is clean',
             style: TextStyle(
-              color: Colors.white,
+              color: context.semanticColors.textPrimary,
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
             ),
@@ -596,7 +651,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           4.sH,
           Text(
             "No changes to commit. You're all up to date!",
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 13.sp),
+            style: TextStyle(
+              color: context.semanticColors.textSecondary,
+              fontSize: 13.sp,
+            ),
           ),
         ],
       ),
@@ -641,7 +699,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     Text(
                       file,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: context.semanticColors.textPrimary,
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w500,
                         decoration: status.contains('D')
@@ -657,7 +715,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           ? 'Deleted'
                           : 'Modified',
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: context.semanticColors.textSecondary,
                         fontSize: 11.sp,
                       ),
                     ),
@@ -692,7 +750,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               Text(
                 commit['message'] ?? '',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: context.semanticColors.textPrimary,
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w500,
                 ),
@@ -705,7 +763,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   Text(
                     '${commit['author']} committed ${timeago.format(DateTime.parse(commit['date'] ?? DateTime.now().toIso8601String()))}',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: context.semanticColors.textSecondary,
                       fontSize: 11.sp,
                     ),
                   ),
@@ -713,7 +771,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   Text(
                     '·',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: context.semanticColors.textSecondary,
                       fontSize: 11.sp,
                     ),
                   ),
@@ -724,13 +782,13 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       vertical: 1.h,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryWithOpacity,
+                      color: context.semanticColors.primaryWithOpacity,
                       borderRadius: BorderRadius.circular(4.r),
                     ),
                     child: Text(
                       commit['hash']?.substring(0, 7) ?? '',
                       style: TextStyle(
-                        color: AppColors.primary,
+                        color: context.semanticColors.primary,
                         fontFamily: 'monospace',
                         fontSize: 10.sp,
                       ),
@@ -751,7 +809,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       children: [
         Text(
           label,
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13.sp),
+          style: TextStyle(
+            color: context.semanticColors.textSecondary,
+            fontSize: 13.sp,
+          ),
         ),
         24.sW,
         Expanded(
@@ -766,18 +827,18 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       return Center(
         child: Text(
           'No activity',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 12.sp),
+          style: TextStyle(
+            color: context.semanticColors.textSecondary,
+            fontSize: 12.sp,
+          ),
         ),
       );
     }
 
     final maxCommits = activity.values.fold(0, (a, b) => a > b ? a : b);
-    // Calculate yMax as the next multiple of 5
-    // If maxCommits is 0, we default to 5.
-    // If maxCommits is 6, yMax = 10.
-    // If maxCommits is 11, yMax = 15.
-    final yMax = ((maxCommits / 5).ceil() * 5);
-    final effectiveYMax = yMax == 0 ? 5 : yMax;
+    // Calculate yMax as the next multiple of 4
+    final yMax = ((maxCommits / 4).ceil() * 4);
+    final effectiveYMax = yMax == 0 ? 4 : yMax;
 
     // Sort by date
     final sortedKeys = activity.keys.toList()..sort();
@@ -802,15 +863,14 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     right: 0,
                     height: chartAreaHeight,
                     child: Column(
-                      children: List.generate(5, (index) {
+                      children: List.generate(4, (index) {
                         return Expanded(
                           child: Container(
                             decoration: BoxDecoration(
                               border: Border(
                                 top: BorderSide(
-                                  color: AppColors.textSecondary.withOpacity(
-                                    0.1,
-                                  ),
+                                  color: context.semanticColors.textSecondary
+                                      .withOpacity(0.1),
                                   width: 1,
                                 ),
                               ),
@@ -830,7 +890,6 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           ? count / effectiveYMax
                           : 0.0;
                       // Ensure a minimum height for visibility if count > 0, else 0
-                      // Reserve more space (26.h) for the label and spacing to prevent overflow
                       final barHeight = count > 0
                           ? chartAreaHeight * heightFactor
                           : 4.h;
@@ -849,7 +908,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                               height: barHeight < 4.h ? 4.h : barHeight,
                               decoration: BoxDecoration(
                                 color: count > 0
-                                    ? AppColors.primary
+                                    ? context.semanticColors.primary
                                     : const Color(0xFF334155),
                                 borderRadius: BorderRadius.circular(4.r),
                               ),
@@ -860,7 +919,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                             ['M', 'T', 'W', 'T', 'F', 'S', 'S'][date.weekday -
                                 1],
                             style: TextStyle(
-                              color: AppColors.textSecondary,
+                              color: context.semanticColors.textSecondary,
                               fontSize: 10.sp,
                             ),
                           ),
@@ -877,8 +936,8 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               width: labelWidth,
               height: chartAreaHeight,
               child: Column(
-                children: List.generate(5, (index) {
-                  final value = (effectiveYMax * (5 - index) / 5).round();
+                children: List.generate(4, (index) {
+                  final value = (effectiveYMax * (4 - index) / 4).round();
                   return Expanded(
                     child: Align(
                       alignment: Alignment.topRight,
@@ -887,7 +946,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         child: Text(
                           value.toString(),
                           style: TextStyle(
-                            color: AppColors.textSecondary,
+                            color: context.semanticColors.textSecondary,
                             fontSize: 10.sp,
                             height: 1.0,
                           ),

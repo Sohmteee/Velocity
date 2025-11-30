@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 
 class TerminalView extends StatelessWidget {
@@ -12,9 +13,9 @@ class TerminalView extends StatelessWidget {
       width: double.infinity,
       padding: 16.padAll,
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1E1E), // VS Code Dark
+        color: context.semanticColors.cardBackground, // VS Code Dark
         borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: context.semanticColors.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black26,
@@ -29,12 +30,16 @@ class TerminalView extends StatelessWidget {
           // Terminal Header
           Row(
             children: [
-              Icon(Icons.terminal, color: Colors.white54, size: 16.sp),
+              Icon(
+                Icons.terminal,
+                color: context.semanticColors.textSecondary,
+                size: 16.sp,
+              ),
               8.sW,
               Text(
                 'TERMINAL',
                 style: TextStyle(
-                  color: Colors.white54,
+                  color: context.semanticColors.textSecondary,
                   fontSize: 12.sp,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.2,
@@ -42,14 +47,14 @@ class TerminalView extends StatelessWidget {
               ),
             ],
           ),
-          Divider(color: Colors.white10, height: 24.h),
+          Divider(color: context.semanticColors.border, height: 24.h),
           // Terminal Content
           Expanded(
             child: SingleChildScrollView(
               child: SelectableText(
                 output,
                 style: TextStyle(
-                  color: const Color(0xFFD4D4D4), // VS Code Text
+                  color: context.semanticColors.textPrimary, // VS Code Text
                   fontFamily: 'Consolas',
                   fontSize: 13.sp,
                   height: 1.5,

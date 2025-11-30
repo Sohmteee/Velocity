@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:gitpilot/core/app_colors.dart';
+import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 
 class ConnectRepoScreen extends StatefulWidget {
@@ -41,13 +41,13 @@ class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
               height: 64.w,
               padding: EdgeInsets.all(16.w),
               decoration: BoxDecoration(
-                color: AppColors.primaryWithOpacity,
+                color: context.semanticColors.primaryWithOpacity,
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: SvgPicture.asset(
                 'assets/svg/link.svg',
-                colorFilter: const ColorFilter.mode(
-                  AppColors.primary,
+                colorFilter: ColorFilter.mode(
+                  context.semanticColors.primary,
                   BlendMode.srcIn,
                 ),
               ),
@@ -58,7 +58,7 @@ class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
               'Connect Your Repository',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: context.semanticColors.textPrimary,
                 fontSize: 36.sp, // text-4xl
                 fontWeight: FontWeight.w900,
                 letterSpacing: -1.0,
@@ -70,7 +70,7 @@ class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
               'Your local repository is initialized. Now, enter the remote GitHub URL to connect.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: context.semanticColors.textSecondary,
                 fontSize: 16.sp,
                 height: 1.5,
               ),
@@ -80,17 +80,20 @@ class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
             Container(
               width: double.infinity,
               decoration: BoxDecoration(
-                color: AppColors.cardBackground,
+                color: context.semanticColors.cardBackground,
                 borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                border: Border.all(color: context.semanticColors.border),
               ),
               child: TextField(
                 controller: _urlController,
-                style: TextStyle(color: AppColors.textPrimary, fontSize: 18.sp),
+                style: TextStyle(
+                  color: context.semanticColors.textPrimary,
+                  fontSize: 18.sp,
+                ),
                 decoration: InputDecoration(
                   hintText: 'https://github.com/user/repository.git',
                   hintStyle: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: context.semanticColors.textSecondary,
                     fontSize: 18.sp,
                   ),
                   prefixIcon: Padding(
@@ -99,8 +102,8 @@ class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
                       'assets/svg/github.svg',
                       width: 20.sp,
                       height: 20.sp,
-                      colorFilter: const ColorFilter.mode(
-                        AppColors.textSecondary,
+                      colorFilter: ColorFilter.mode(
+                        context.semanticColors.textSecondary,
                         BlendMode.srcIn,
                       ),
                     ),
@@ -141,7 +144,7 @@ class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: context.semanticColors.primary,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8.r),
@@ -157,7 +160,7 @@ class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
               child: Text(
                 'Skip for now',
                 style: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: context.semanticColors.textSecondary,
                   fontSize: 14.sp,
                 ),
               ),
