@@ -10,8 +10,12 @@ class NudgeService {
   final Ref _ref;
   final Map<String, Timer> _activeTimers = {};
   final Map<String, bool> _isSnoozed = {};
+  final Map<String, LocalNotification> _activeNotifications = {};
 
   NudgeService(this._ref);
+
+  final _commitRequestController = StreamController<String>.broadcast();
+  Stream<String> get commitRequestStream => _commitRequestController.stream;
 
   void onProjectChange(String path) {
     // If already snoozed, we wait for the NEXT change to reset,
@@ -19,6 +23,10 @@ class NudgeService {
     // So if we are here, a change HAS come.
 
     if (_isSnoozed[path] == true) {
+      // ignore: avoid_print
+      print(
+        'NudgeService: Project $path was snoozed. Resetting snooze and starting timer.',
+      );
       _isSnoozed[path] = false;
       // Start timer again since a new change happened after snooze
       _startTimer(path);
@@ -28,7 +36,7 @@ class NudgeService {
     // If timer is already running, do nothing (we count from the FIRST change)
     if (_activeTimers.containsKey(path)) {
       // ignore: avoid_print
-      print('Timer already running for $path');
+      print('NudgeService: Timer already running for $path. Ignoring change.');
       return;
     }
 
@@ -49,17 +57,36 @@ class NudgeService {
     final settings = _ref.read(settingsProvider);
     final intervalStr = settings.nudgeInterval;
 
-    if (intervalStr == 'Off') return;
+    // ignore: avoid_print
+    print(
+      'NudgeService: Attempting to start timer. Interval setting: "$intervalStr"',
+    );
 
-    final minutes = int.tryParse(intervalStr.split(' ')[0]) ?? 0;
-    if (minutes <= 0) return;
+    if (intervalStr == 'Off') {
+      // ignore: avoid_print
+      print('NudgeService: Nudge is Off.');
+      return;
+    }
+
+    int minutes = 0;
+    if (intervalStr.contains('hour')) {
+      minutes = (int.tryParse(intervalStr.split(' ')[0]) ?? 0) * 60;
+    } else {
+      minutes = int.tryParse(intervalStr.split(' ')[0]) ?? 0;
+    }
+
+    if (minutes <= 0) {
+      // ignore: avoid_print
+      print('NudgeService: Invalid interval minutes: $minutes');
+      return;
+    }
 
     // ignore: avoid_print
-    print('Starting Nudge Timer for $path: $minutes minutes');
+    print('NudgeService: Starting Nudge Timer for $path: $minutes minutes');
 
     _activeTimers[path] = Timer(Duration(minutes: minutes), () {
       // ignore: avoid_print
-      print('Nudge Timer Fired for $path');
+      print('NudgeService: Timer Fired for $path');
       _triggerNotification(path);
       _activeTimers.remove(path);
     });
@@ -88,11 +115,17 @@ class NudgeService {
     };
 
     notification.onClickAction = (actionIndex) {
+      // ignore: avoid_print
+      print('NudgeService: Notification action clicked. Index: $actionIndex');
       if (actionIndex == 0) {
         // Yes, Commit
+        // ignore: avoid_print
+        print('NudgeService: Handling "Yes, Commit" action');
         _handleCommitAction(path);
       } else if (actionIndex == 1) {
         // Snooze
+        // ignore: avoid_print
+        print('NudgeService: Handling "Snooze" action');
         snooze(path);
       }
     };
@@ -144,8 +177,13 @@ class NudgeService {
         notification.show();
       }
     } else {
+      // ignore: avoid_print
+      print('NudgeService: Requesting manual commit for $path');
       windowManager.show();
       windowManager.focus();
+      _commitRequestController.add(path);
+      // ignore: avoid_print
+      print('NudgeService: Commit request added to stream');
     }
   }
 }

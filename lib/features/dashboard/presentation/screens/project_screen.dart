@@ -30,23 +30,35 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   bool _isGitRepo = false;
   String? _remoteUrl;
   bool _skippedRemoteSetup = false;
-
   int _dashboardRefreshKey = 0;
   bool _isAutoCommitting = false;
+  StreamSubscription<String>? _commitRequestSubscription;
 
   @override
   void initState() {
     super.initState();
     _checkProjectStatus();
+
+    // Listen for nudge commit requests
+    _commitRequestSubscription = ref
+        .read(nudgeServiceProvider)
+        .commitRequestStream
+        .listen((path) {
+          // ignore: avoid_print
+          print('ProjectScreen: Received commit request for $path');
+          if (path == widget.project.path && mounted) {
+            // ignore: avoid_print
+            print('ProjectScreen: Showing manual commit dialog');
+            _showManualCommitDialog();
+          }
+        });
   }
 
   @override
-  void didUpdateWidget(covariant ProjectScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.project.path != widget.project.path) {
-      _skippedRemoteSetup = false; // Reset skip state for new project
-      _checkProjectStatus();
-    }
+  void dispose() {
+    _debounceTimer?.cancel();
+    _commitRequestSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _checkProjectStatus() async {
@@ -95,10 +107,20 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       });
     }
 
+    // ignore: avoid_print
+    print('ProjectScreen: Handling change for $path');
+
     // Only notify NudgeService if the change is NOT in .git
     // We want to nudge on working directory changes, not internal git operations
     if (!path.contains('.git') && !path.contains(r'\.git')) {
-      ref.read(nudgeServiceProvider).onProjectChange(widget.project.path);
+      // ignore: avoid_print
+      print('ProjectScreen: Notifying NudgeService for $path');
+      if (mounted) {
+        ref.read(nudgeServiceProvider).onProjectChange(widget.project.path);
+      }
+    } else {
+      // ignore: avoid_print
+      print('ProjectScreen: Ignoring .git change for $path');
     }
   }
 
