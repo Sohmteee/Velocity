@@ -156,14 +156,18 @@ class GitService {
       var result = await _shell
           .cd(path)
           .run('git log --since="7 days ago" --format="%aI"');
-      
+
       final lines = result.outText.split('\n').where((l) => l.isNotEmpty);
       final Map<DateTime, int> activity = {};
 
       // Initialize last 7 days with 0
       final now = DateTime.now();
       for (int i = 0; i < 7; i++) {
-        final date = DateTime(now.year, now.month, now.day).subtract(Duration(days: i));
+        final date = DateTime(
+          now.year,
+          now.month,
+          now.day,
+        ).subtract(Duration(days: i));
         activity[date] = 0;
       }
 
@@ -179,7 +183,7 @@ class GitService {
           // Ignore parsing errors
         }
       }
-      
+
       return activity;
     } catch (e) {
       return {};
@@ -241,13 +245,21 @@ class GitService {
 
   Future<DateTime?> getRepoCreationDate(String path) async {
     try {
-      // Get the date of the very first commit
+      // Get the date of the root commit (first commit)
+      // --max-parents=0 finds commits with no parents (roots)
       var result = await _shell
           .cd(path)
-          .run('git log --reverse --format="%ci" -n 1');
-      final dateStr = result.outText.trim();
-      if (dateStr.isNotEmpty) {
-        return DateTime.parse(dateStr);
+          .run('git rev-list --max-parents=0 HEAD');
+
+      final rootCommit = result.outText.trim().split('\n').first;
+      if (rootCommit.isNotEmpty) {
+        final dateResult = await _shell
+            .cd(path)
+            .run('git show -s --format="%ci" $rootCommit');
+        final dateStr = dateResult.outText.trim();
+        if (dateStr.isNotEmpty) {
+          return DateTime.parse(dateStr);
+        }
       }
       return null;
     } catch (e) {

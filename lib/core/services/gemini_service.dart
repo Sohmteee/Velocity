@@ -14,9 +14,11 @@ class GeminiService {
     final prompt =
         '''
 You are an expert developer. Generate a concise, past-tense git commit message based on the following diff.
-If there are multiple changes, use a bulleted list with a summary line.
-If the changes are simple, just use a single line.
-Do not include any other text, just the commit message.
+Format rules:
+1. The first line MUST be a summary/heading of what was implemented. DO NOT use a hyphen (-) or bullet point for this first line.
+2. If there are multiple changes that cannot be summarized in a single line, add a blank line after the summary, followed by a bulleted list (using -) for the details.
+3. If the changes are simple, just use a single line (the summary).
+4. Do not include any other text, just the commit message.
 
 Diff:
 $diff

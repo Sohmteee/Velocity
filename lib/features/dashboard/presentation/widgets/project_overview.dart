@@ -39,7 +39,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       ref.invalidate(recentCommitsProvider(widget.project.path));
       ref.invalidate(projectStatusProvider(widget.project.path));
       ref.invalidate(syncStatusProvider(widget.project.path));
-      ref.invalidate(lastFetchDateProvider(widget.project.path));
+
       // Remote and Creation Date are less likely to change frequently, but can be invalidated if needed
       ref.invalidate(remoteUrlProvider(widget.project.path));
       ref.invalidate(commitActivityProvider(widget.project.path));
@@ -57,9 +57,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       final createdDateAsync = ref.watch(
         repoCreationDateProvider(widget.project.path),
       );
-      final lastFetchDateAsync = ref.watch(
-        lastFetchDateProvider(widget.project.path),
-      );
+
       final syncStatusAsync = ref.watch(
         syncStatusProvider(widget.project.path),
       );
@@ -80,7 +78,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       final status = statusAsync.value ?? [];
       final remoteUrl = remoteUrlAsync.value;
       final createdDate = createdDateAsync.value;
-      final lastFetchDate = lastFetchDateAsync.value;
+
       final syncStatus = syncStatusAsync.value ?? {'ahead': 0, 'behind': 0};
       final aheadCount = syncStatus['ahead'] ?? 0;
       final behindCount = syncStatus['behind'] ?? 0;
@@ -246,10 +244,15 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                               ),
                               16.sH, // Increased spacing
                               _buildDetailRow(
-                                'Last Fetch',
+                                'Last Commit',
                                 Text(
-                                  lastFetchDate != null
-                                      ? timeago.format(lastFetchDate)
+                                  recentCommits.isNotEmpty &&
+                                          recentCommits.first['date'] != null
+                                      ? timeago.format(
+                                          DateTime.parse(
+                                            recentCommits.first['date']!,
+                                          ),
+                                        )
                                       : 'Never',
                                   style: TextStyle(
                                     color: context.semanticColors.textPrimary,
