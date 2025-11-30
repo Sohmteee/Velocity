@@ -134,9 +134,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         Expanded(
                           child: Column(
                             children: [
-                              if (statusAsync.isLoading &&
-                                  !hasStaged &&
-                                  !hasUnstaged)
+                              if (statusAsync.isLoading && !statusAsync.hasValue)
                                 Expanded(
                                   child: _buildCard(
                                     title: 'Changes',
