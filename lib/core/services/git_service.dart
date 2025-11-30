@@ -27,7 +27,11 @@ class GitService {
   Future<String> add(String path) async {
     return _lock.protect(() async {
       try {
+        // ignore: avoid_print
+        print('GitService: Running git add . in $path');
         var result = await _shell.cd(path).run('git add .');
+        // ignore: avoid_print
+        print('GitService: git add output: ${result.outText}');
         return result.outText;
       } on ShellException catch (e) {
         throw Exception(
@@ -83,13 +87,13 @@ class GitService {
             // We need to extract the logic or use a reentrant lock.
             // For now, let's duplicate the logic or use a private method.
 
-            // Re-implement getCurrentBranch logic here to avoid deadlock
+            // Re-implement getCurrentBranch logic here to avoid deadlock 
             String branch = 'master';
             try {
               var res = await _shell.cd(path).run('git branch --show-current');
-              if (res.outText.trim().isNotEmpty)
+              if (res.outText.trim().isNotEmpty) {
                 branch = res.outText.trim();
-              else {
+              } else {
                 res = await _shell
                     .cd(path)
                     .run('git rev-parse --abbrev-ref HEAD');
@@ -287,10 +291,18 @@ class GitService {
   Future<String> getStagedDiff(String path) async {
     return _lock.protect(() async {
       try {
+        // ignore: avoid_print
+        print('GitService: Running git diff --cached in $path');
         var result = await _shell.cd(path).run('git diff --cached');
+        // ignore: avoid_print
+        print(
+          'GitService: git diff --cached output length: ${result.outText.length}',
+        );
         return result.outText;
       } catch (e) {
-        return 'Error: $e';
+        // ignore: avoid_print
+        print('GitService: git diff --cached failed: $e');
+        throw Exception('Failed to get staged diff: $e');
       }
     });
   }

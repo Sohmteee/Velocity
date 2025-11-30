@@ -98,53 +98,76 @@ class NudgeService {
   }
 
   Future<void> _triggerNotification(String path) async {
-    // Sanitize path for identifier (remove special chars)
-    final sanitizedPath = path.replaceAll(RegExp(r'[^\w\s]+'), '_');
-    final notification = LocalNotification(
-      identifier: 'nudge_$sanitizedPath',
-      title: 'Gentle Nudge 🌿',
-      body:
-          'It\'s been a while since your last commit. Want to save your progress?',
-      actions: [
-        LocalNotificationAction(text: 'Yes, Commit'),
-        LocalNotificationAction(text: 'Snooze'),
-      ],
-    );
-
-    // Store notification to prevent GC
-    _activeNotifications[path] = notification;
-
-    notification.onClick = () {
+    try {
       // ignore: avoid_print
-      print('NudgeService: Notification body clicked');
-      windowManager.show();
-      windowManager.focus();
-      // Treat body click as "Yes" if they click the notification itself
-      _handleCommitAction(path);
-      _activeNotifications.remove(path);
-    };
+      print('NudgeService: _triggerNotification called for $path');
 
-    notification.onClickAction = (actionIndex) {
+      // Sanitize path for identifier (remove special chars)
+      final sanitizedPath = path.replaceAll(RegExp(r'[^\w]+'), '_');
       // ignore: avoid_print
-      print('NudgeService: Notification action clicked. Index: $actionIndex');
-      if (actionIndex == 0) {
-        // Yes, Commit
+      print('NudgeService: Sanitized identifier: nudge_$sanitizedPath');
+
+      final notification = LocalNotification(
+        identifier: 'nudge_$sanitizedPath',
+        title: 'Gentle Nudge 🌿',
+        body:
+            'It\'s been a while since your last commit. Want to save your progress?',
+        actions: [
+          LocalNotificationAction(text: 'Yes, Commit'),
+          LocalNotificationAction(text: 'Snooze'),
+        ],
+      );
+
+      // Store notification to prevent GC
+      _activeNotifications[path] = notification;
+
+      notification.onClick = () {
         // ignore: avoid_print
-        print('NudgeService: Handling "Yes, Commit" action');
+        print('NudgeService: DEBUG: Notification onClick fired!');
+        // ignore: avoid_print
+        print('NudgeService: Notification body clicked');
+        windowManager.show();
+        windowManager.focus();
+        // Treat body click as "Yes" if they click the notification itself
         _handleCommitAction(path);
-      } else if (actionIndex == 1) {
-        // Snooze
-        // ignore: avoid_print
-        print('NudgeService: Handling "Snooze" action');
-        snooze(path);
-      }
-      _activeNotifications.remove(path);
-    };
+        _activeNotifications.remove(path);
+      };
 
-    await notification.show();
+      notification.onClickAction = (actionIndex) {
+        // ignore: avoid_print
+        print(
+          'NudgeService: DEBUG: Notification onClickAction fired! Index: $actionIndex',
+        );
+        // ignore: avoid_print
+        print('NudgeService: Notification action clicked. Index: $actionIndex');
+        if (actionIndex == 0) {
+          // Yes, Commit
+          // ignore: avoid_print
+          print('NudgeService: Handling "Yes, Commit" action');
+          _handleCommitAction(path);
+        } else if (actionIndex == 1) {
+          // Snooze
+          // ignore: avoid_print
+          print('NudgeService: Handling "Snooze" action');
+          snooze(path);
+        }
+        _activeNotifications.remove(path);
+      };
+
+      // ignore: avoid_print 
+      print('NudgeService: Calling notification.show()');
+      await notification.show();
+      // ignore: avoid_print 
+      print('NudgeService: notification.show() completed');
+    } catch (e, stack) {
+      // ignore: avoid_print
+      print('NudgeService: Error showing notification: $e\n$stack');
+    }
   }
 
   Future<void> _handleCommitAction(String path) async {
+    // ignore: avoid_print
+    print('NudgeService: DEBUG: _handleCommitAction called for $path');
     final settings = _ref.read(settingsProvider);
     if (settings.autoCommit) {
       try {
@@ -152,23 +175,45 @@ class NudgeService {
         final geminiService = _ref.read(geminiServiceProvider);
 
         // 1. Git Add
+        // ignore: avoid_print
+        print('NudgeService: 1. Running git add for $path');
         await gitService.add(path);
 
         // 2. Get Diff (staged changes since we just added)
+        // ignore: avoid_print
+        print('NudgeService: 2. Getting staged diff for $path');
         final diff = await gitService.getStagedDiff(path);
-        if (diff.trim().isEmpty) return;
+        // ignore: avoid_print
+        print('NudgeService: Diff content: "$diff"');
+        if (diff.trim().isEmpty) {
+          // ignore: avoid_print
+          print('NudgeService: Diff is empty, nothing to commit.');
+          return;
+        }
+        // ignore: avoid_print
+        print('NudgeService: Diff length: ${diff.length} chars');
 
         // 3. Generate Message
+        // ignore: avoid_print
+        print('NudgeService: 3. Generating commit message...');
         final message = await geminiService.generateCommitMessage(
           settings.apiKey,
           diff,
         );
+        // ignore: avoid_print
+        print('NudgeService: Generated message: "$message"');
 
         // 4. Commit
+        // ignore: avoid_print
+        print('NudgeService: 4. Committing...');
         await gitService.commit(path, message);
 
         // 5. Push
+        // ignore: avoid_print
+        print('NudgeService: 5. Pushing...');
         await gitService.push(path);
+        // ignore: avoid_print
+        print('NudgeService: Push successful!');
 
         // Notify success
         final notification = LocalNotification(
