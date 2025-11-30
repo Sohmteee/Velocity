@@ -76,6 +76,26 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
 
       final recentCommits = recentCommitsAsync.value ?? [];
       final status = statusAsync.value ?? [];
+      final staged = <String>[];
+      final unstaged = <String>[];
+
+      for (final item in status) {
+        if (item.length < 4) continue;
+        final x = item[0];
+        final y = item[1];
+
+        if (x != ' ' && x != '?') {
+          staged.add(item);
+        }
+        if (y != ' ' || (x == '?' && y == '?')) {
+          unstaged.add(item);
+        }
+      }
+
+      final hasStaged = staged.isNotEmpty;
+      final hasUnstaged = unstaged.isNotEmpty;
+      final isClean = !hasStaged && !hasUnstaged;
+
       final remoteUrl = remoteUrlAsync.value;
       final createdDate = createdDateAsync.value;
 
@@ -112,39 +132,31 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       children: [
                         // Unstashed Files / Changes - Expanded to fill remaining space
                         Expanded(
-                          child: _buildCard(
-                            title: 'Changes (${status.length})',
-                            headerAction: Row(
-                              children: [
-                                // _buildActionButton(
-                                //   icon:
-                                //       'assets/svg/rotate-reverse.svg', // Use a refresh icon if available, or recycle one
-                                //   label: 'Refresh',
-                                //   color: AppColors.textSecondary,
-                                //   backgroundColor: const Color(0xFF1E293B),
-                                //   onPressed: () {
-                                //     ref.invalidate(
-                                //       projectStatusProvider(
-                                //         widget.project.path,
-                                //       ),
-                                //     );
-                                //   },
-                                // ),
-                                // 8.sW,
-                                // _buildActionButton(
-                                //   icon: 'assets/svg/trash.svg',
-                                //   label: 'Discard All',
-                                //   color: AppColors.textSecondary,
-                                //   backgroundColor: const Color(0xFF1E293B),
-                                //   onPressed: () {
-                                //     // TODO: Implement Discard All
-                                //   },
-                                // ),
-                              ],
-                            ),
-                            child: status.isEmpty
-                                ? _buildCleanState()
-                                : _buildStatusList(status),
+                          child: Column(
+                            children: [
+                              if (hasStaged)
+                                Expanded(
+                                  child: _buildCard(
+                                    title: 'Staged Changes (${staged.length})',
+                                    child: _buildStatusList(staged),
+                                  ),
+                                ),
+                              if (hasStaged && hasUnstaged) 16.sH,
+                              if (hasUnstaged || isClean)
+                                Expanded(
+                                  child: _buildCard(
+                                    title: 'Changes (${unstaged.length})',
+                                    headerAction: Row(
+                                      children: [
+                                        // Actions...
+                                      ],
+                                    ),
+                                    child: isClean
+                                        ? _buildCleanState()
+                                        : _buildStatusList(unstaged),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                         24.sH,
@@ -671,7 +683,11 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       itemBuilder: (context, index) {
         final item = statusList[index];
         final status = item.substring(0, 2).trim();
-        final file = item.substring(3);
+        final fullPath = item.substring(3);
+        final fileName = fullPath.split('/').last;
+        final directory = fullPath.contains('/')
+            ? fullPath.substring(0, fullPath.lastIndexOf('/'))
+            : '';
 
         String iconPath = 'assets/svg/file-edit.svg';
         Color iconColor = Colors.amber;
@@ -700,27 +716,54 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      file,
+                      fileName,
                       style: TextStyle(
                         color: context.semanticColors.textPrimary,
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
                         decoration: status.contains('D')
                             ? TextDecoration.lineThrough
                             : null,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(
-                      status.contains('?')
-                          ? 'New File'
-                          : status.contains('D')
-                          ? 'Deleted'
-                          : 'Modified',
-                      style: TextStyle(
-                        color: context.semanticColors.textSecondary,
-                        fontSize: 11.sp,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          status.contains('?')
+                              ? 'New File'
+                              : status.contains('D')
+                              ? 'Deleted'
+                              : 'Modified',
+                          style: TextStyle(
+                            color: context.semanticColors.textSecondary,
+                            fontSize: 12.sp,
+                          ),
+                        ),
+                        if (directory.isNotEmpty) ...[
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6.w),
+                            child: Text(
+                              '•',
+                              style: TextStyle(
+                                color: context.semanticColors.textSecondary,
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              directory,
+                              style: TextStyle(
+                                color: context.semanticColors.textSecondary,
+                                fontSize: 12.sp,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
