@@ -484,7 +484,6 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             //   'Pull${behindCount > 0 ? ' ($behindCount)' : ''}',
             //   'assets/svg/download.svg',
             //   onPressed: () {
-            //     // TODO: Implement Pull
             //   },
             // ),
             // 16.sW,

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:gitpilot/core/services/git_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gitpilot/core/providers/git_providers.dart';
 import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
 import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
 import 'package:gitpilot/features/dashboard/presentation/widgets/terminal_view.dart';
 
-class ActiveProjectDashboard extends StatefulWidget {
+class ActiveProjectDashboard extends ConsumerStatefulWidget {
   final Project project;
   final String terminalOutput;
 
@@ -19,12 +20,14 @@ class ActiveProjectDashboard extends StatefulWidget {
   });
 
   @override
-  State<ActiveProjectDashboard> createState() => _ActiveProjectDashboardState();
+  ConsumerState<ActiveProjectDashboard> createState() =>
+      _ActiveProjectDashboardState();
 }
 
-class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
-  final GitService _gitService = GitService();
+class _ActiveProjectDashboardState
+    extends ConsumerState<ActiveProjectDashboard> {
   String _currentBranch = '...';
+
   List<Map<String, String>> _recentCommits = [];
   List<String> _status = [];
 
@@ -45,9 +48,15 @@ class _ActiveProjectDashboardState extends State<ActiveProjectDashboard> {
   }
 
   Future<void> _loadDashboardData() async {
-    final branch = await _gitService.getCurrentBranch(widget.project.path);
-    final commits = await _gitService.getRecentCommits(widget.project.path);
-    final status = await _gitService.getStatus(widget.project.path);
+    final branch = await ref
+        .read(gitServiceProvider)
+        .getCurrentBranch(widget.project.path);
+    final commits = await ref
+        .read(gitServiceProvider)
+        .getRecentCommits(widget.project.path);
+    final status = await ref
+        .read(gitServiceProvider)
+        .getStatus(widget.project.path);
 
     if (mounted) {
       setState(() {

@@ -439,7 +439,7 @@ class RecentProjectItem extends ConsumerWidget {
                     color: context.semanticColors.textSecondary,
                   ),
                 ),
-                error: (_, __) => Text(
+                error: (_, _) => Text(
                   'Error loading',
                   style: TextStyle(color: Colors.red, fontSize: 12.sp),
                 ),

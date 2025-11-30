@@ -130,6 +130,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       subtitle: 'Reminds you to commit uncommitted changes.',
                       value: settings.nudgeInterval,
                       items: [
+                        'Off',
                         '1 minute',
                         '2 minutes',
                         '5 minutes',

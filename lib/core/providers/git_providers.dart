@@ -3,15 +3,21 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gitpilot/core/services/gemini_service.dart';
 import 'package:gitpilot/core/services/git_service.dart';
+import 'package:gitpilot/core/services/nudge_service.dart';
 import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final gitServiceProvider = Provider<GitService>((ref) {
-  return GitService();
+  final nudgeService = ref.watch(nudgeServiceProvider);
+  return GitService(nudgeService);
 });
 
 final geminiServiceProvider = Provider<GeminiService>((ref) {
   return GeminiService();
+});
+
+final nudgeServiceProvider = Provider<NudgeService>((ref) {
+  return NudgeService(ref);
 });
 
 final recentCommitsProvider =

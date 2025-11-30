@@ -1,9 +1,13 @@
 import 'dart:io';
 
+import 'package:gitpilot/core/services/nudge_service.dart';
 import 'package:process_run/shell.dart';
 
 class GitService {
+  final NudgeService _nudgeService;
   final Shell _shell = Shell();
+
+  GitService(this._nudgeService);
 
   Future<String> init(String path) async {
     try {
@@ -36,6 +40,9 @@ class GitService {
       var result = await _shell
           .cd(path)
           .run('git commit -F "${messageFile.path}"');
+
+      _nudgeService.onCommit(path);
+
       return result.outText;
     } catch (e) {
       throw Exception('Commit failed: $e');

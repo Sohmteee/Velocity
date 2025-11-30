@@ -3,7 +3,6 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gitpilot/core/providers/git_providers.dart';
-import 'package:gitpilot/core/services/git_service.dart';
 import 'package:gitpilot/core/services/watcher_service.dart';
 import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/core/utils/responsive.dart';
@@ -12,7 +11,6 @@ import 'package:gitpilot/features/dashboard/presentation/screens/connect_repo_sc
 import 'package:gitpilot/features/dashboard/presentation/screens/initialize_git_screen.dart';
 import 'package:gitpilot/features/dashboard/presentation/widgets/project_overview.dart';
 import 'package:gitpilot/features/settings/presentation/providers/settings_provider.dart';
-import 'package:local_notifier/local_notifier.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ProjectScreen extends ConsumerStatefulWidget {
@@ -25,7 +23,6 @@ class ProjectScreen extends ConsumerStatefulWidget {
 }
 
 class _ProjectScreenState extends ConsumerState<ProjectScreen> {
-  final GitService _gitService = GitService();
   final WatcherService _watcherService = WatcherService();
 
   bool _isLoading = true;
@@ -53,12 +50,16 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
 
   Future<void> _checkProjectStatus() async {
     setState(() => _isLoading = true);
-    final isGit = await _gitService.isGitRepo(widget.project.path);
+    final isGit = await ref
+        .read(gitServiceProvider)
+        .isGitRepo(widget.project.path);
     String? remote;
 
     if (isGit) {
       // Check for remote
-      remote = await _gitService.getRemote(widget.project.path);
+      remote = await ref
+          .read(gitServiceProvider)
+          .getRemote(widget.project.path);
     }
 
     if (mounted) {
@@ -89,28 +90,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       });
     }
 
-    // Notify user
-    final notification = LocalNotification(
-      title: "GitPilot",
-      body: "Changes detected. Auto-commit?",
-      actions: [
-        LocalNotificationAction(text: "Yes"),
-        LocalNotificationAction(text: "No"),
-      ],
-    );
-
-    notification.onClick = () {
-      // Bring app to front (handled by system tray usually)
-    };
-
-    notification.onClickAction = (index) {
-      if (index == 0) {
-        // Yes
-        _performAutoCommit();
-      }
-    };
-
-    notification.show();
+    // Notify NudgeService
+    ref.read(nudgeServiceProvider).onProjectChange(widget.project.path);
   }
 
   Future<void> _performAutoCommit() async {
@@ -123,18 +104,22 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       final geminiService = ref.read(geminiServiceProvider);
 
       // 1. Git Add
-      await _gitService.add(widget.project.path);
+      await ref.read(gitServiceProvider).add(widget.project.path);
       // 2. Get Diff
-      final diff = await _gitService.diff(widget.project.path);
+      final diff = await ref.read(gitServiceProvider).diff(widget.project.path);
       // 3. Generate Message
       final message = await geminiService.generateCommitMessage(
         settings.apiKey,
         diff,
       );
       // 4. Commit
-      final result = await _gitService.commit(widget.project.path, message);
+      final result = await ref
+          .read(gitServiceProvider)
+          .commit(widget.project.path, message);
       // 5. Push
-      final pushResult = await _gitService.push(widget.project.path);
+      final pushResult = await ref
+          .read(gitServiceProvider)
+          .push(widget.project.path);
 
       developer.log(result);
       developer.log(pushResult);
@@ -279,11 +264,11 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     String initialMessage = '';
     try {
       developer.log('Staging files...');
-      await _gitService.add(widget.project.path);
+      await ref.read(gitServiceProvider).add(widget.project.path);
 
       developer.log('Getting git diff...');
       // We use --cached because we just staged the files
-      final diff = await _gitService.runGitCommand([
+      final diff = await ref.read(gitServiceProvider).runGitCommand([
         'diff',
         '--cached',
       ], widget.project.path);
@@ -408,9 +393,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   Future<void> _performManualCommit(String message) async {
     setState(() => _isLoading = true); // Or use a separate loading state
     try {
-      await _gitService.add(widget.project.path);
-      await _gitService.commit(widget.project.path, message);
-      await _gitService.push(widget.project.path);
+      await ref.read(gitServiceProvider).add(widget.project.path);
+      await ref.read(gitServiceProvider).commit(widget.project.path, message);
+      await ref.read(gitServiceProvider).push(widget.project.path);
 
       // Delay to ensure git operations and FS updates are propagated
       await Future.delayed(const Duration(milliseconds: 2000));
@@ -475,7 +460,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       return InitializeGitScreen(
         projectPath: widget.project.path,
         onInitialize: () async {
-          await _gitService.init(widget.project.path);
+          await ref.read(gitServiceProvider).init(widget.project.path);
           _checkProjectStatus();
         },
       );
@@ -484,7 +469,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     if (_remoteUrl == null && !_skippedRemoteSetup) {
       return ConnectRepoScreen(
         onConnect: (url) async {
-          await _gitService.addRemote(widget.project.path, url);
+          await ref
+              .read(gitServiceProvider)
+              .addRemote(widget.project.path, url);
           _checkProjectStatus();
         },
         onSkip: () {
