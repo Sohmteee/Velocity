@@ -1,0 +1,184 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gitpilot/core/app_colors.dart';
+import 'package:gitpilot/core/providers/git_providers.dart';
+import 'package:gitpilot/core/utils/responsive.dart';
+import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
+import 'package:gitpilot/features/dashboard/presentation/screens/project_screen.dart';
+import 'package:gitpilot/features/dashboard/presentation/widgets/home_dashboard.dart';
+import 'package:gitpilot/features/dashboard/presentation/widgets/project_sidebar.dart';
+import 'package:gitpilot/features/settings/presentation/screens/settings_screen.dart';
+import 'package:path/path.dart' as p;
+
+class DashboardScreen extends ConsumerStatefulWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final activeTabPath = ref.watch(activeTabPathProvider);
+    final tabs = ref.watch(projectTabsProvider);
+    final selectedIndex = ref.watch(dashboardIndexProvider);
+
+    // If there's an active tab, show the project screen
+    final selectedProject = activeTabPath != null
+        ? tabs.firstWhere(
+            (p) => p.path == activeTabPath,
+            orElse: () => Project(
+              path: activeTabPath,
+              name: p.basename(activeTabPath),
+              isActive: true,
+            ),
+          )
+        : null;
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyN, control: true): () {
+          _pickProjectFolder();
+        },
+        const SingleActivator(LogicalKeyboardKey.comma, control: true): () {
+          ref.read(dashboardIndexProvider.notifier).setIndex(3);
+          ref.read(activeTabPathProvider.notifier).set(null);
+        },
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: AppColors.background, // Background Dark from design
+          body: Row(
+            children: [
+              // Sidebar
+              ProjectSidebar(
+                selectedIndex: selectedIndex,
+                onItemSelected: (index) {
+                  ref.read(dashboardIndexProvider.notifier).setIndex(index);
+                  if (index == 0 || index == 1) {
+                    // Clear active tab when going to Home/All Projects
+                    ref.read(activeTabPathProvider.notifier).set(null);
+                  }
+                },
+                onSettings: () {
+                  ref.read(dashboardIndexProvider.notifier).setIndex(3);
+                  ref.read(activeTabPathProvider.notifier).set(null);
+                },
+              ),
+
+              // Main Content
+              Expanded(
+                child: Column(
+                  children: [
+                    // Header - Only show if NO project is selected (Home/All Projects view)
+                    if (selectedProject == null &&
+                        (selectedIndex == 0 || selectedIndex == 1))
+                      Container(
+                        height: 70.h,
+                        padding: EdgeInsets.symmetric(horizontal: 32.w),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(color: AppColors.border),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Spacer(),
+                            CircleAvatar(
+                              backgroundColor: Colors.amber[200],
+                              radius: 18.r,
+                              child: Icon(
+                                Icons.person,
+                                color: Colors.brown,
+                                size: 20.sp,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                    // Content Area
+                    Expanded(
+                      child: _buildContent(
+                        selectedProject,
+                        tabs,
+                        selectedIndex,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(
+    Project? selectedProject,
+    List<Project> tabs,
+    int selectedIndex,
+  ) {
+    if (selectedProject != null) {
+      return ProjectScreen(project: selectedProject);
+    }
+
+    switch (selectedIndex) {
+      case 0: // Home
+        return HomeDashboard(
+          recentProjects: tabs, // Use open tabs as recent projects for now
+          onProjectSelected: (project) {
+            _openProject(project);
+          },
+          onNewProject: _pickProjectFolder,
+        );
+      case 1: // All Projects
+        return HomeDashboard(
+          recentProjects: tabs,
+          onProjectSelected: (project) {
+            _openProject(project);
+          },
+          onNewProject: _pickProjectFolder,
+        );
+      case 2: // Integrations
+        return const Center(
+          child: Text(
+            'Integrations Coming Soon',
+            style: TextStyle(color: AppColors.textPrimary),
+          ),
+        );
+      case 3: // Settings
+        return const SettingsScreen();
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Future<void> _pickProjectFolder() async {
+    final String? selectedDirectory = await FilePicker.platform
+        .getDirectoryPath();
+    if (selectedDirectory != null) {
+      _addProject(selectedDirectory);
+    }
+  }
+
+  void _addProject(String path) {
+    final name = p.basename(path);
+    final newProject = Project(path: path, name: name, isActive: true);
+
+    // Add to tabs and set as active
+    ref.read(projectTabsProvider.notifier).addTab(newProject);
+    ref.read(activeTabPathProvider.notifier).set(path);
+  }
+
+  void _openProject(Project project) {
+    // Add to tabs if not exists (handled by notifier) and set as active
+    ref.read(projectTabsProvider.notifier).addTab(project);
+    ref.read(activeTabPathProvider.notifier).set(project.path);
+  }
+}

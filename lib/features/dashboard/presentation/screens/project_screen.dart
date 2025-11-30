@@ -1,0 +1,491 @@
+import 'dart:developer' as developer;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gitpilot/core/app_colors.dart';
+import 'package:gitpilot/core/providers/git_providers.dart';
+import 'package:gitpilot/core/services/git_service.dart';
+import 'package:gitpilot/core/services/watcher_service.dart';
+import 'package:gitpilot/core/utils/responsive.dart';
+import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
+import 'package:gitpilot/features/dashboard/presentation/screens/connect_repo_screen.dart';
+import 'package:gitpilot/features/dashboard/presentation/screens/initialize_git_screen.dart';
+import 'package:gitpilot/features/dashboard/presentation/widgets/project_overview.dart';
+import 'package:gitpilot/features/settings/presentation/providers/settings_provider.dart';
+import 'package:local_notifier/local_notifier.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class ProjectScreen extends ConsumerStatefulWidget {
+  final Project project;
+
+  const ProjectScreen({super.key, required this.project});
+
+  @override
+  ConsumerState<ProjectScreen> createState() => _ProjectScreenState();
+}
+
+class _ProjectScreenState extends ConsumerState<ProjectScreen> {
+  final GitService _gitService = GitService();
+  final WatcherService _watcherService = WatcherService();
+
+  bool _isLoading = true;
+  bool _isGitRepo = false;
+  String? _remoteUrl;
+  bool _skippedRemoteSetup = false;
+
+  int _dashboardRefreshKey = 0;
+  bool _isAutoCommitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkProjectStatus();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProjectScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.project.path != widget.project.path) {
+      _skippedRemoteSetup = false; // Reset skip state for new project
+      _checkProjectStatus();
+    }
+  }
+
+  Future<void> _checkProjectStatus() async {
+    setState(() => _isLoading = true);
+    final isGit = await _gitService.isGitRepo(widget.project.path);
+    String? remote;
+
+    if (isGit) {
+      // Check for remote
+      remote = await _gitService.getRemote(widget.project.path);
+    }
+
+    if (mounted) {
+      setState(() {
+        _isGitRepo = isGit;
+        _remoteUrl = remote;
+        _isLoading = false;
+      });
+
+      if (_isGitRepo) {
+        _startWatching();
+      }
+    }
+  }
+
+  void _startWatching() {
+    _watcherService.watch(widget.project.path, (path) {
+      // Debounce or handle change
+      _handleFileChange();
+    });
+  }
+
+  void _handleFileChange() async {
+    // Refresh dashboard data
+    if (mounted) {
+      setState(() {
+        _dashboardRefreshKey++;
+      });
+    }
+
+    // Notify user
+    final notification = LocalNotification(
+      title: "GitPilot",
+      body: "Changes detected. Auto-commit?",
+      actions: [
+        LocalNotificationAction(text: "Yes"),
+        LocalNotificationAction(text: "No"),
+      ],
+    );
+
+    notification.onClick = () {
+      // Bring app to front (handled by system tray usually)
+    };
+
+    notification.onClickAction = (index) {
+      if (index == 0) {
+        // Yes
+        _performAutoCommit();
+      }
+    };
+
+    notification.show();
+  }
+
+  Future<void> _performAutoCommit() async {
+    setState(() => _isAutoCommitting = true);
+    try {
+      // Ensure settings are loaded
+      await ref.read(settingsProvider.notifier).ensureInitialized;
+
+      final settings = ref.read(settingsProvider);
+      final geminiService = ref.read(geminiServiceProvider);
+
+      // 1. Git Add
+      await _gitService.add(widget.project.path);
+      // 2. Get Diff
+      final diff = await _gitService.diff(widget.project.path);
+      // 3. Generate Message
+      final message = await geminiService.generateCommitMessage(
+        settings.apiKey,
+        diff,
+      );
+      // 4. Commit
+      final result = await _gitService.commit(widget.project.path, message);
+      // 5. Push
+      final pushResult = await _gitService.push(widget.project.path);
+
+      developer.log(result);
+      developer.log(pushResult);
+
+      // Refresh
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(recentCommitsProvider(widget.project.path));
+      ref.invalidate(syncStatusProvider(widget.project.path));
+
+      setState(() {
+        _dashboardRefreshKey++;
+      });
+    } catch (e) {
+      developer.log('Auto commit failed: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Auto commit failed: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isAutoCommitting = false);
+      }
+    }
+  }
+
+  Future<void> _handlePush() async {
+    // Ensure settings are loaded
+    await ref.read(settingsProvider.notifier).ensureInitialized;
+
+    final settings = ref.read(settingsProvider);
+    developer.log('Handle Push: API Key length: ${settings.apiKey.length}');
+    developer.log('Handle Push: Auto Commit: ${settings.autoCommit}');
+
+    if (settings.apiKey.isEmpty) {
+      developer.log('API Key is empty, showing dialog');
+      await _showMissingApiKeyDialog();
+      return;
+    }
+
+    if (settings.autoCommit) {
+      await _performAutoCommit();
+    } else {
+      await _showManualCommitDialog();
+    }
+  }
+
+  Future<void> _showMissingApiKeyDialog() async {
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF0F172A).withOpacity(0.9),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          side: BorderSide(color: Colors.white.withOpacity(0.1)),
+        ),
+        title: Text(
+          'Gemini API Key Missing',
+          style: TextStyle(color: Colors.white, fontSize: 18.sp),
+        ),
+        content: Text(
+          'To use Smart Push with AI-generated commit messages, you need to provide a Gemini API key.',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 14.sp),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              final Uri url = Uri.parse('https://aistudio.google.com/api-keys');
+              try {
+                if (!await launchUrl(url)) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Could not launch URL')),
+                    );
+                  }
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error launching URL: $e')),
+                  );
+                }
+              }
+            },
+            child: const Text(
+              'I don\'t have a key',
+              style: TextStyle(color: AppColors.primary),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              // Navigate to Settings
+              ref
+                  .read(dashboardIndexProvider.notifier)
+                  .setIndex(3); // Switch to Settings tab
+              ref
+                  .read(activeTabPathProvider.notifier)
+                  .set(null); // Clear active project
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+            child: const Text('I have a key'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showManualCommitDialog() async {
+    final settings = ref.read(settingsProvider);
+    final geminiService = ref.read(geminiServiceProvider);
+
+    // Show loading dialog while generating message
+    developer.log('Showing loading dialog...');
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const AlertDialog(
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 16),
+            Text("Generating commit message..."),
+          ],
+        ),
+      ),
+    );
+
+    String initialMessage = '';
+    try {
+      developer.log('Staging files...');
+      await _gitService.add(widget.project.path);
+
+      developer.log('Getting git diff...');
+      // We use --cached because we just staged the files
+      final diff = await _gitService.runGitCommand([
+        'diff',
+        '--cached',
+      ], widget.project.path);
+      developer.log('Git diff length: ${diff.length}');
+
+      if (diff.trim().isEmpty) {
+        developer.log('Diff is empty');
+        if (mounted) Navigator.pop(context); // Close loading
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('No changes to commit')));
+        }
+        return;
+      }
+
+      developer.log('Generating commit message with Gemini...');
+      initialMessage = await geminiService.generateCommitMessage(
+        settings.apiKey,
+        diff,
+      );
+      developer.log('Message generated: $initialMessage');
+    } catch (e) {
+      developer.log('Error generating message: $e');
+      initialMessage = 'Failed to generate message: $e';
+    } finally {
+      developer.log('Closing loading dialog');
+      if (mounted) Navigator.pop(context); // Close loading
+    }
+
+    if (!mounted) return;
+
+    final messageController = TextEditingController(text: initialMessage);
+
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF0F172A).withOpacity(0.9),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          side: BorderSide(color: Colors.white.withOpacity(0.1)),
+        ),
+        title: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Manual Commit & Push',
+              style: TextStyle(color: Colors.white, fontSize: 18.sp),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, color: AppColors.textSecondary),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 500.w,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'AI Generated Commit Message',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              8.sH,
+              TextField(
+                controller: messageController,
+                maxLines: 5,
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: const Color(0xFF1E293B),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                    borderSide: BorderSide.none,
+                  ),
+                  hintText: 'Enter commit message...',
+                  hintStyle: const TextStyle(color: AppColors.textSecondary),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          ElevatedButton.icon(
+            onPressed: () async {
+              Navigator.pop(context);
+              await _performManualCommit(messageController.text);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+            icon: const Icon(Icons.upload, size: 16),
+            label: const Text('Commit & Push'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _performManualCommit(String message) async {
+    setState(() => _isLoading = true); // Or use a separate loading state
+    try {
+      await _gitService.add(widget.project.path);
+      await _gitService.commit(widget.project.path, message);
+      await _gitService.push(widget.project.path);
+
+      // Delay to ensure git operations and FS updates are propagated
+      await Future.delayed(const Duration(milliseconds: 2000));
+
+      // Invalidate providers directly to ensure UI update
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(recentCommitsProvider(widget.project.path));
+      ref.invalidate(syncStatusProvider(widget.project.path));
+
+      setState(() {
+        _dashboardRefreshKey++;
+      });
+    } catch (e) {
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: const Color(0xFF0F172A).withOpacity(0.9),
+            title: const Text('Error', style: TextStyle(color: Colors.red)),
+            content: Text(
+              _cleanErrorMessage(e.toString()),
+              style: const TextStyle(color: Colors.white),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  String _cleanErrorMessage(String message) {
+    return message
+        .replaceAll('Exception: ', '')
+        .replaceAll(RegExp(r'^(error|fatal|hint):\s*', multiLine: true), '')
+        .trim();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return Container(
+        color: AppColors.background,
+        child: const Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      );
+    }
+
+    if (!_isGitRepo) {
+      return InitializeGitScreen(
+        projectPath: widget.project.path,
+        onInitialize: () async {
+          await _gitService.init(widget.project.path);
+          _checkProjectStatus();
+        },
+      );
+    }
+
+    if (_remoteUrl == null && !_skippedRemoteSetup) {
+      return ConnectRepoScreen(
+        onConnect: (url) async {
+          await _gitService.addRemote(widget.project.path, url);
+          _checkProjectStatus();
+        },
+        onSkip: () {
+          setState(() {
+            _skippedRemoteSetup = true;
+          });
+        },
+      );
+    }
+
+    // Always show ProjectOverview if it's a git repo (with or without commits)
+    // This replaces both the FirstCommitView and the ActiveView
+    return ProjectOverview(
+      project: widget.project,
+      refreshTrigger: _dashboardRefreshKey,
+      onPush: _handlePush,
+      isAutoCommitting: _isAutoCommitting,
+    );
+  }
+}

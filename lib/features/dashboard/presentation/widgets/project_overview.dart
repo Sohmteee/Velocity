@@ -1,0 +1,906 @@
+import 'dart:developer' as developer;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:gitpilot/core/app_colors.dart';
+import 'package:gitpilot/core/providers/git_providers.dart';
+import 'package:gitpilot/core/utils/responsive.dart';
+import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
+import 'package:timeago/timeago.dart' as timeago;
+
+class ProjectOverview extends ConsumerStatefulWidget {
+  final Project project;
+  final int? refreshTrigger;
+  final VoidCallback? onAddTab;
+  final VoidCallback? onPush;
+  final bool isAutoCommitting;
+
+  const ProjectOverview({
+    super.key,
+    required this.project,
+    this.refreshTrigger,
+    this.onAddTab,
+    this.onPush,
+    this.isAutoCommitting = false,
+  });
+
+  @override
+  ConsumerState<ProjectOverview> createState() => _ProjectOverviewState();
+}
+
+class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
+  @override
+  void didUpdateWidget(covariant ProjectOverview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+      developer.log('Refreshing ProjectOverview for ${widget.project.path}');
+      // Invalidate providers to force refresh
+      ref.invalidate(recentCommitsProvider(widget.project.path));
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(syncStatusProvider(widget.project.path));
+      ref.invalidate(lastFetchDateProvider(widget.project.path));
+      // Remote and Creation Date are less likely to change frequently, but can be invalidated if needed
+      ref.invalidate(remoteUrlProvider(widget.project.path));
+      ref.invalidate(commitActivityProvider(widget.project.path));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    try {
+      final recentCommitsAsync = ref.watch(
+        recentCommitsProvider(widget.project.path),
+      );
+      final statusAsync = ref.watch(projectStatusProvider(widget.project.path));
+      final remoteUrlAsync = ref.watch(remoteUrlProvider(widget.project.path));
+      final createdDateAsync = ref.watch(
+        repoCreationDateProvider(widget.project.path),
+      );
+      final lastFetchDateAsync = ref.watch(
+        lastFetchDateProvider(widget.project.path),
+      );
+      final syncStatusAsync = ref.watch(
+        syncStatusProvider(widget.project.path),
+      );
+      final commitActivityAsync = ref.watch(
+        commitActivityProvider(widget.project.path),
+      );
+
+      // Combine loading states or handle individually. For simplicity, we'll show loading if any critical data is loading.
+      if (recentCommitsAsync.isLoading || statusAsync.isLoading) {
+        return const Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        );
+      }
+
+      final recentCommits = recentCommitsAsync.value ?? [];
+      final status = statusAsync.value ?? [];
+      final remoteUrl = remoteUrlAsync.value;
+      final createdDate = createdDateAsync.value;
+      final lastFetchDate = lastFetchDateAsync.value;
+      final syncStatus = syncStatusAsync.value ?? {'ahead': 0, 'behind': 0};
+      final aheadCount = syncStatus['ahead'] ?? 0;
+      final behindCount = syncStatus['behind'] ?? 0;
+      final commitActivity = commitActivityAsync.value ?? {};
+
+      return Padding(
+        padding: 32.padH + 32.padB,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // New Header Section matching the design - Placed at the top
+            _buildHeader(aheadCount, behindCount, status.isNotEmpty),
+            24.sH,
+            // Auto-commit Indicator
+            if (widget.isAutoCommitting) ...[
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A).withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(8.r),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 16.w,
+                      height: 16.w,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.primary,
+                        ),
+                      ),
+                    ),
+                    12.sW,
+                    Text(
+                      'Auto-committing and pushing changes...',
+                      style: TextStyle(color: Colors.white, fontSize: 13.sp),
+                    ),
+                  ],
+                ),
+              ),
+              24.sH,
+            ],
+            // Grid Layout
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Left Column (2/3)
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      children: [
+                        // Unstashed Files / Changes - Expanded to fill remaining space
+                        Expanded(
+                          child: _buildCard(
+                            title: 'Changes (${status.length})',
+                            headerAction: Row(
+                              children: [
+                                // _buildActionButton(
+                                //   icon:
+                                //       'assets/svg/rotate-reverse.svg', // Use a refresh icon if available, or recycle one
+                                //   label: 'Refresh',
+                                //   color: AppColors.textSecondary,
+                                //   backgroundColor: const Color(0xFF1E293B),
+                                //   onPressed: () {
+                                //     ref.invalidate(
+                                //       projectStatusProvider(
+                                //         widget.project.path,
+                                //       ),
+                                //     );
+                                //   },
+                                // ),
+                                // 8.sW,
+                                _buildActionButton(
+                                  icon: 'assets/svg/trash.svg',
+                                  label: 'Discard All',
+                                  color: AppColors.textSecondary,
+                                  backgroundColor: const Color(0xFF1E293B),
+                                  onPressed: () {
+                                    // TODO: Implement Discard All
+                                  },
+                                ),
+                              ],
+                            ),
+                            child: status.isEmpty
+                                ? _buildCleanState()
+                                : _buildStatusList(status),
+                          ),
+                        ),
+                        24.sH,
+                        // Recent Commits - Fixed Height for ~3 items
+                        SizedBox(
+                          height: 280.h,
+                          child: _buildCard(
+                            title: 'Recent Commits',
+                            child: recentCommits.isEmpty
+                                ? const Center(
+                                    child: Text(
+                                      'No commits yet',
+                                      style: TextStyle(color: Colors.white24),
+                                    ),
+                                  )
+                                : ListView.separated(
+                                    itemCount: recentCommits.length,
+                                    separatorBuilder: (context, index) =>
+                                        SizedBox(height: 12.h),
+                                    itemBuilder: (context, index) {
+                                      final commit = recentCommits[index];
+                                      return _buildCommitItem(commit);
+                                    },
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  24.sW,
+                  // Right Column (1/3)
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      children: [
+                        // Project Details
+                        _buildCard(
+                          title: 'Project Details',
+                          child: Column(
+                            children: [
+                              _buildDetailRow(
+                                'Status',
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Container(
+                                      width: 8.w,
+                                      height: 8.w,
+                                      decoration: BoxDecoration(
+                                        color: status.isEmpty
+                                            ? Colors.green
+                                            : Colors.amber,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    8.sW,
+                                    Text(
+                                      status.isEmpty
+                                          ? 'Up to date'
+                                          : '${status.length} uncommitted ${status.length == 1 ? 'change' : 'changes'}',
+                                      style: TextStyle(
+                                        color: status.isEmpty
+                                            ? Colors.green
+                                            : Colors.amber,
+                                        fontSize: 13.sp,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              16.sH, // Increased spacing
+                              _buildDetailRow(
+                                'Remote',
+                                Text(
+                                  remoteUrl?.replaceAll('https://', '') ??
+                                      'No remote',
+                                  style: TextStyle(
+                                    color: AppColors.primary,
+                                    decoration: TextDecoration.underline,
+                                    fontSize: 13.sp,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              16.sH, // Increased spacing
+                              _buildDetailRow(
+                                'Created',
+                                Text(
+                                  createdDate != null
+                                      ? timeago.format(createdDate)
+                                      : 'Unknown',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13.sp,
+                                  ),
+                                ),
+                              ),
+                              16.sH, // Increased spacing
+                              _buildDetailRow(
+                                'Last Fetch',
+                                Text(
+                                  lastFetchDate != null
+                                      ? timeago.format(lastFetchDate)
+                                      : 'Never',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13.sp,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        24.sH,
+                        // Commit Activity
+                        Expanded(
+                          child: _buildCard(
+                            title: 'Commit Activity',
+                            child: _buildCommitActivityChart(commitActivity),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    } catch (e, stack) {
+      developer.log('Error building ProjectOverview: $e', stackTrace: stack);
+      return Center(
+        child: SelectableText(
+          'Error building ProjectOverview: $e\n$stack',
+          style: const TextStyle(color: Colors.red),
+        ),
+      );
+    }
+  }
+
+  Widget _buildHeader(int aheadCount, int behindCount, bool hasChanges) {
+    final tabs = ref.watch(projectTabsProvider);
+    final activeTabPath = ref.watch(activeTabPathProvider);
+    final isPushDisabled = !hasChanges && aheadCount == 0;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        // Left: Project Tabs
+        Row(
+          children: [
+            ...tabs.map((project) {
+              final isActive = project.path == activeTabPath;
+              return Padding(
+                padding: EdgeInsets.only(right: 12.w),
+                child: InkWell(
+                  onTap: () {
+                    ref.read(activeTabPathProvider.notifier).set(project.path);
+                  },
+                  child: _buildProjectTab(project.name, isActive),
+                ),
+              );
+            }),
+            InkWell(
+              onTap: widget.onAddTab, // Use the passed callback
+              borderRadius: BorderRadius.circular(4.r),
+              child: Padding(
+                padding: EdgeInsets.all(4.w),
+                child: SvgPicture.asset(
+                  'assets/svg/plus-small.svg',
+                  width: 20.w,
+                  height: 20.w,
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.textSecondary,
+                    BlendMode.srcIn,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        // Right: Actions
+        Row(
+          children: [
+            _buildHeaderAction(
+              'Fetch',
+              'assets/svg/rotate-reverse.svg',
+              onPressed: () async {
+                // Trigger a refresh
+                ref.invalidate(recentCommitsProvider(widget.project.path));
+                ref.invalidate(projectStatusProvider(widget.project.path));
+                ref.invalidate(syncStatusProvider(widget.project.path));
+                ref.invalidate(lastFetchDateProvider(widget.project.path));
+                ref.invalidate(commitActivityProvider(widget.project.path));
+
+                // Also run git fetch
+                final gitService = ref.read(gitServiceProvider);
+                await gitService.runGitCommand(['fetch'], widget.project.path);
+              },
+            ),
+            16.sW,
+            _buildHeaderAction(
+              'Pull${behindCount > 0 ? ' ($behindCount)' : ''}',
+              'assets/svg/download.svg',
+              onPressed: () {
+                // TODO: Implement Pull
+              },
+            ),
+            16.sW,
+            _buildHeaderAction(
+              'Push${aheadCount > 0 ? ' ($aheadCount)' : ''}',
+              'assets/svg/upload.svg',
+              isPrimary: true,
+              isDisabled: isPushDisabled,
+              onPressed: widget.onPush ?? () {},
+            ),
+            24.sW,
+            CircleAvatar(
+              radius: 18.r,
+              backgroundColor: const Color(
+                0xFFE2B488,
+              ), // Beige color from image
+              child: const Icon(Icons.person, color: Colors.white),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProjectTab(String name, bool isActive) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+      decoration: BoxDecoration(
+        color: isActive ? const Color(0xFF1D4ED8) : Colors.transparent,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(6.r),
+          topRight: Radius.circular(6.r),
+        ),
+      ),
+      child: Row(
+        children: [
+          SvgPicture.asset(
+            isActive ? 'assets/svg/folder-open.svg' : 'assets/svg/folder.svg',
+            width: 16.w,
+            height: 16.w,
+            colorFilter: ColorFilter.mode(
+              isActive ? Colors.white : AppColors.textSecondary,
+              BlendMode.srcIn,
+            ),
+          ),
+          8.sW,
+          Text(
+            name,
+            style: TextStyle(
+              color: isActive ? Colors.white : AppColors.textSecondary,
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderAction(
+    String label,
+    String iconPath, {
+    required VoidCallback onPressed,
+    bool isPrimary = false,
+    bool isDisabled = false,
+  }) {
+    return IgnorePointer(
+      ignoring: isDisabled,
+      child: Opacity(
+        opacity: isDisabled ? 0.5 : 1.0,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(6.r),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+            decoration: BoxDecoration(
+              color: isPrimary ? const Color(0xFF1D4ED8) : Colors.transparent,
+              borderRadius: BorderRadius.circular(6.r),
+            ),
+            child: Row(
+              children: [
+                SvgPicture.asset(
+                  iconPath,
+                  width: 16.w,
+                  height: 16.w,
+                  colorFilter: const ColorFilter.mode(
+                    Colors.white,
+                    BlendMode.srcIn,
+                  ),
+                ),
+                8.sW,
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCard({
+    required String title,
+    required Widget child,
+    Widget? headerAction,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F172A).withValues(alpha: 0.5), // slate-900/50
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (headerAction != null) headerAction,
+            ],
+          ),
+          16.sH,
+          Flexible(child: child),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required String icon,
+    required String label,
+    required Color color,
+    required VoidCallback onPressed,
+    Color? backgroundColor,
+  }) {
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(6.r),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+        decoration: BoxDecoration(
+          color: backgroundColor ?? color,
+          borderRadius: BorderRadius.circular(6.r),
+        ),
+        child: Row(
+          children: [
+            SvgPicture.asset(
+              icon,
+              width: 14.w,
+              height: 14.w,
+              colorFilter: ColorFilter.mode(
+                backgroundColor != null ? color : Colors.white,
+                BlendMode.srcIn,
+              ),
+            ),
+            6.sW,
+            Text(
+              label,
+              style: TextStyle(
+                color: backgroundColor != null ? color : Colors.white,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCleanState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: EdgeInsets.all(10.w),
+            decoration: BoxDecoration(
+              color: AppColors.primaryWithOpacity,
+              shape: BoxShape.circle,
+            ),
+            child: SvgPicture.asset(
+              'assets/svg/check-circle.svg',
+              width: 28.w,
+              height: 28.w,
+              colorFilter: const ColorFilter.mode(
+                AppColors.primary,
+                BlendMode.srcIn,
+              ),
+            ),
+          ),
+          12.sH,
+          Text(
+            'Working directory is clean',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 15.sp,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          4.sH,
+          Text(
+            "No changes to commit. You're all up to date!",
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 13.sp),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusList(List<String> statusList) {
+    return ListView.builder(
+      shrinkWrap: true,
+      itemCount: statusList.length,
+      itemBuilder: (context, index) {
+        final item = statusList[index];
+        final status = item.substring(0, 2).trim();
+        final file = item.substring(3);
+
+        String iconPath = 'assets/svg/file-edit.svg';
+        Color iconColor = Colors.amber;
+
+        if (status.contains('?')) {
+          iconPath = 'assets/svg/add-document.svg';
+          iconColor = Colors.green;
+        } else if (status.contains('D')) {
+          iconPath = 'assets/svg/trash.svg';
+          iconColor = Colors.red;
+        }
+
+        return Padding(
+          padding: EdgeInsets.symmetric(vertical: 6.h),
+          child: Row(
+            children: [
+              SvgPicture.asset(
+                iconPath,
+                width: 16.w,
+                height: 16.w,
+                colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
+              ),
+              12.sW,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      file,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w500,
+                        decoration: status.contains('D')
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      status.contains('?')
+                          ? 'New File'
+                          : status.contains('D')
+                          ? 'Deleted'
+                          : 'Modified',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.sp,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Hover actions (Review/Discard) could go here
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCommitItem(Map<String, String> commit) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CircleAvatar(
+          radius: 14.r,
+          backgroundColor: Colors.grey[800],
+          child: Text(
+            commit['author']?.substring(0, 1).toUpperCase() ?? '?',
+            style: TextStyle(color: Colors.white, fontSize: 11.sp),
+          ),
+        ),
+        12.sW,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                commit['message'] ?? '',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w500,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              4.sH,
+              Row(
+                children: [
+                  Text(
+                    '${commit['author']} committed ${timeago.format(DateTime.parse(commit['date'] ?? DateTime.now().toIso8601String()))}',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11.sp,
+                    ),
+                  ),
+                  8.sW,
+                  Text(
+                    '·',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11.sp,
+                    ),
+                  ),
+                  8.sW,
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 4.w,
+                      vertical: 1.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryWithOpacity,
+                      borderRadius: BorderRadius.circular(4.r),
+                    ),
+                    child: Text(
+                      commit['hash']?.substring(0, 7) ?? '',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontFamily: 'monospace',
+                        fontSize: 10.sp,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetailRow(String label, Widget value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 13.sp),
+        ),
+        24.sW,
+        Expanded(
+          child: Align(alignment: Alignment.centerRight, child: value),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCommitActivityChart(Map<DateTime, int> activity) {
+    if (activity.isEmpty) {
+      return Center(
+        child: Text(
+          'No activity',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 12.sp),
+        ),
+      );
+    }
+
+    final maxCommits = activity.values.fold(0, (a, b) => a > b ? a : b);
+    // Calculate yMax as the next multiple of 5
+    // If maxCommits is 0, we default to 5.
+    // If maxCommits is 6, yMax = 10.
+    // If maxCommits is 11, yMax = 15.
+    final yMax = ((maxCommits / 5).ceil() * 5);
+    final effectiveYMax = yMax == 0 ? 5 : yMax;
+
+    // Sort by date
+    final sortedKeys = activity.keys.toList()..sort();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Reserve space for Y-axis labels on the right
+        final labelWidth = 20.w;
+        final chartAreaHeight = constraints.maxHeight - 26.h;
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Chart + Grid
+            Expanded(
+              child: Stack(
+                children: [
+                  // Grid Lines
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: chartAreaHeight,
+                    child: Column(
+                      children: List.generate(5, (index) {
+                        return Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border(
+                                top: BorderSide(
+                                  color: AppColors.textSecondary.withOpacity(
+                                    0.1,
+                                  ),
+                                  width: 1,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                  // Bars
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: sortedKeys.map((date) {
+                      final count = activity[date] ?? 0;
+                      final heightFactor = effectiveYMax > 0
+                          ? count / effectiveYMax
+                          : 0.0;
+                      // Ensure a minimum height for visibility if count > 0, else 0
+                      // Reserve more space (26.h) for the label and spacing to prevent overflow
+                      final barHeight = count > 0
+                          ? chartAreaHeight * heightFactor
+                          : 4.h;
+
+                      return Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Tooltip(
+                            message:
+                                '$count commits on ${date.toString().split(' ')[0]}',
+                            child: Container(
+                              width:
+                                  ((constraints.maxWidth - labelWidth - 16.w) /
+                                          9)
+                                      .w,
+                              height: barHeight < 4.h ? 4.h : barHeight,
+                              decoration: BoxDecoration(
+                                color: count > 0
+                                    ? AppColors.primary
+                                    : const Color(0xFF334155),
+                                borderRadius: BorderRadius.circular(4.r),
+                              ),
+                            ),
+                          ),
+                          8.sH,
+                          Text(
+                            ['M', 'T', 'W', 'T', 'F', 'S', 'S'][date.weekday -
+                                1],
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 10.sp,
+                            ),
+                          ),
+                        ],
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            8.sW,
+            // Y-Axis Labels
+            SizedBox(
+              width: labelWidth,
+              height: chartAreaHeight,
+              child: Column(
+                children: List.generate(5, (index) {
+                  final value = (effectiveYMax * (5 - index) / 5).round();
+                  return Expanded(
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: Transform.translate(
+                        offset: const Offset(0, -6),
+                        child: Text(
+                          value.toString(),
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 10.sp,
+                            height: 1.0,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

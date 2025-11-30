@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:gitpilot/core/app_colors.dart';
+import 'package:gitpilot/core/utils/responsive.dart';
+
+class ConnectRepoScreen extends StatefulWidget {
+  final Function(String) onConnect;
+  final VoidCallback onSkip;
+
+  const ConnectRepoScreen({
+    super.key,
+    required this.onConnect,
+    required this.onSkip,
+  });
+
+  @override
+  State<ConnectRepoScreen> createState() => _ConnectRepoScreenState();
+}
+
+class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
+  final TextEditingController _urlController = TextEditingController();
+
+  @override
+  void dispose() {
+    _urlController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 672.w, // max-w-2xl
+        padding: EdgeInsets.symmetric(horizontal: 16.w),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Icon
+            Container(
+              width: 64.w,
+              height: 64.w,
+              padding: EdgeInsets.all(16.w),
+              decoration: BoxDecoration(
+                color: AppColors.primaryWithOpacity,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: SvgPicture.asset(
+                'assets/svg/link.svg',
+                colorFilter: const ColorFilter.mode(
+                  AppColors.primary,
+                  BlendMode.srcIn,
+                ),
+              ),
+            ),
+            24.sH,
+            // Title
+            Text(
+              'Connect Your Repository',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 36.sp, // text-4xl
+                fontWeight: FontWeight.w900,
+                letterSpacing: -1.0,
+              ),
+            ),
+            8.sH,
+            // Description
+            Text(
+              'Your local repository is initialized. Now, enter the remote GitHub URL to connect.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 16.sp,
+                height: 1.5,
+              ),
+            ),
+            32.sH,
+            // Input Field
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: AppColors.cardBackground,
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+              ),
+              child: TextField(
+                controller: _urlController,
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 18.sp),
+                decoration: InputDecoration(
+                  hintText: 'https://github.com/user/repository.git',
+                  hintStyle: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 18.sp,
+                  ),
+                  prefixIcon: Padding(
+                    padding: EdgeInsets.all(12.w),
+                    child: SvgPicture.asset(
+                      'assets/svg/github.svg',
+                      width: 20.sp,
+                      height: 20.sp,
+                      colorFilter: const ColorFilter.mode(
+                        AppColors.textSecondary,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                  ),
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 16.h,
+                  ),
+                ),
+              ),
+            ),
+            16.sH,
+            // Button
+            SizedBox(
+              width: 480.w,
+              height: 48.h,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  if (_urlController.text.isNotEmpty) {
+                    widget.onConnect(_urlController.text);
+                  }
+                },
+                icon: SvgPicture.asset(
+                  'assets/svg/link.svg',
+                  width: 20.sp,
+                  height: 20.sp,
+                  colorFilter: const ColorFilter.mode(
+                    Colors.white,
+                    BlendMode.srcIn,
+                  ),
+                ),
+                label: Text(
+                  'Connect Repository',
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  elevation: 0,
+                ),
+              ),
+            ),
+            16.sH,
+            // Skip Link
+            TextButton(
+              onPressed: widget.onSkip,
+              child: Text(
+                'Skip for now',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 14.sp,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

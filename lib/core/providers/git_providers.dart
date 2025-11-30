@@ -1,0 +1,151 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gitpilot/core/services/gemini_service.dart';
+import 'package:gitpilot/core/services/git_service.dart';
+import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+final gitServiceProvider = Provider<GitService>((ref) {
+  return GitService();
+});
+
+final geminiServiceProvider = Provider<GeminiService>((ref) {
+  return GeminiService();
+});
+
+final recentCommitsProvider =
+    FutureProvider.family<List<Map<String, String>>, String>((ref, path) async {
+      final gitService = ref.watch(gitServiceProvider);
+      return await gitService.getRecentCommits(path);
+    });
+
+final projectStatusProvider = FutureProvider.family<List<String>, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getStatus(path);
+});
+
+final currentBranchProvider = FutureProvider.family<String, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getCurrentBranch(path);
+});
+
+final remoteUrlProvider = FutureProvider.family<String?, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getRemote(path);
+});
+
+final repoCreationDateProvider = FutureProvider.family<DateTime?, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getRepoCreationDate(path);
+});
+
+final lastFetchDateProvider = FutureProvider.family<DateTime?, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getLastFetchDate(path);
+});
+
+final syncStatusProvider = FutureProvider.family<Map<String, int>, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getSyncStatus(path);
+});
+
+final commitActivityProvider =
+    FutureProvider.family<Map<DateTime, int>, String>((ref, path) async {
+      final gitService = ref.watch(gitServiceProvider);
+      return await gitService.getCommitActivity(path);
+    });
+
+// Tab Management
+class ProjectTabsNotifier extends Notifier<List<Project>> {
+  static const String _tabsKey = 'open_project_tabs';
+
+  @override
+  List<Project> build() {
+    _loadTabs();
+    return [];
+  }
+
+  Future<void> _loadTabs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final tabsJson = prefs.getStringList(_tabsKey) ?? [];
+    state = tabsJson.map((json) => Project.fromJson(jsonDecode(json))).toList();
+  }
+
+  Future<void> _saveTabs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final tabsJson = state
+        .map((project) => jsonEncode(project.toJson()))
+        .toList();
+    await prefs.setStringList(_tabsKey, tabsJson);
+  }
+
+  void addTab(Project project) {
+    if (!state.any((p) => p.path == project.path)) {
+      state = [...state, project];
+      _saveTabs();
+    }
+  }
+
+  void closeTab(String path) {
+    state = state.where((p) => p.path != path).toList();
+    _saveTabs();
+  }
+}
+
+final projectTabsProvider =
+    NotifierProvider<ProjectTabsNotifier, List<Project>>(() {
+      return ProjectTabsNotifier();
+    });
+
+class ActiveTabPathNotifier extends Notifier<String?> {
+  @override
+  String? build() {
+    return null;
+  }
+
+  void set(String? path) {
+    state = path;
+  }
+}
+
+final activeTabPathProvider = NotifierProvider<ActiveTabPathNotifier, String?>(
+  () {
+    return ActiveTabPathNotifier();
+  },
+);
+
+class DashboardIndexNotifier extends Notifier<int> {
+  @override
+  int build() {
+    return 0;
+  }
+
+  void setIndex(int index) {
+    state = index;
+  }
+}
+
+final dashboardIndexProvider = NotifierProvider<DashboardIndexNotifier, int>(
+  () {
+    return DashboardIndexNotifier();
+  },
+);
