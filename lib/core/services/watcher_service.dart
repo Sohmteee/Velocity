@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:watcher/watcher.dart';
 
 class WatcherService {
@@ -12,19 +13,18 @@ class WatcherService {
     final watcher = DirectoryWatcher(path);
     _subscriptions[path] = watcher.events.listen((event) {
       // We allow .git changes to detect commits/pushes/fetches for UI refresh
-      // if (event.path.contains('.git') || event.path.contains(r'\.git')) return;  
+      // if (event.path.contains('.git') || event.path.contains(r'\.git')) return;
 
-      // ignore: avoid_print
-      print('WatcherService: Event for ${event.path}');
+      debugPrint('WatcherService: Event for ${event.path}');
       _hasUncommittedChanges[path] = true;
       onChange(event.path);
     });
   }
 
-  void stopWatching(String path) { 
+  void stopWatching(String path) {
     _subscriptions[path]?.cancel();
     _subscriptions.remove(path);
-    _hasUncommittedChanges.remove(path); 
+    _hasUncommittedChanges.remove(path);
   }
 
   bool hasChanges(String path) {

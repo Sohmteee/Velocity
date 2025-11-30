@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gitpilot/features/settings/data/repositories/settings_repository.dart';
 import 'package:gitpilot/features/settings/domain/models/settings_model.dart';
@@ -29,8 +30,8 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     final settings = await _repository.loadSettings();
     state = settings;
     if (!_initCompleter.isCompleted) _initCompleter.complete();
-    // ignore: avoid_print
-    print('Settings loaded. API Key length: ${state.apiKey.length}');
+
+    debugPrint('Settings loaded. API Key length: ${state.apiKey.length}');
   }
 
   Future<void> setTheme(String theme) async {
@@ -54,8 +55,7 @@ class SettingsNotifier extends Notifier<SettingsModel> {
   }
 
   Future<void> setApiKey(String value) async {
-    // ignore: avoid_print
-    print('Setting API Key. Length: ${value.length}');
+    debugPrint('Setting API Key. Length: ${value.length}');
     state = state.copyWith(apiKey: value);
     await _repository.saveSettings(state);
   }

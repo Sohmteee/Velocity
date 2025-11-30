@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:gitpilot/features/settings/domain/models/settings_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,8 +20,8 @@ class SettingsRepository {
       apiKey = await _secureStorage.read(key: _apiKeyKey) ?? '';
     } catch (e) {
       // Fallback to shared preferences if secure storage fails
-      // ignore: avoid_print
-      print('Error reading from secure storage: $e');
+
+      debugPrint('Error reading from secure storage: $e');
       apiKey = prefs.getString(_apiKeyKey) ?? '';
     }
 
@@ -44,7 +45,7 @@ class SettingsRepository {
       await _secureStorage.write(key: _apiKeyKey, value: settings.apiKey);
     } catch (e) {
       // Fallback to shared preferences if secure storage fails
-      // ignore: avoid_print
+
       print('Error writing to secure storage: $e');
       await prefs.setString(_apiKeyKey, settings.apiKey);
     }
