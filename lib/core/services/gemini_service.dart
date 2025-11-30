@@ -11,6 +11,14 @@ class GeminiService {
       apiKey: apiKey,
     );
 
+    // Truncate diff to avoid hitting token limits and speed up processing
+    // 4000 chars is usually enough context for a good summary
+    String processedDiff = diff;
+    if (processedDiff.length > 4000) {
+      processedDiff =
+          '${processedDiff.substring(0, 4000)}\n... (diff truncated)';
+    }
+
     final prompt =
         '''
 You are an expert developer. Generate a concise, past-tense git commit message based on the following diff.
@@ -25,7 +33,7 @@ Format rules:
 4. Do not include any other text, just the commit message.
 
 Diff:
-$diff
+$processedDiff
 ''';
 
     final content = [Content.text(prompt)];
