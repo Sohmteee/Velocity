@@ -222,7 +222,7 @@ class GitService {
 
       for (final line in lines) {
         try {
-          final date = DateTime.parse(line);
+          final date = DateTime.parse(line).toLocal();
           // Normalize to start of day
           final day = DateTime(date.year, date.month, date.day);
           if (activity.containsKey(day)) {
@@ -241,20 +241,18 @@ class GitService {
   }
 
   Future<List<String>> getStatus(String path) async {
-    return _lock.protect(() async {
-      try {
-        var result = await _shell.cd(path).run('git status --porcelain');
-        final status = result.outText
-            .split('\n')
-            .where((line) => line.isNotEmpty)
-            .toList();
-        debugPrint('Git Status for $path: $status');
-        return status;
-      } catch (e) {
-        debugPrint('Git Status Error: $e');
-        return [];
-      }
-    });
+    try {
+      var result = await _shell.cd(path).run('git status --porcelain');
+      final status = result.outText
+          .split('\n')
+          .where((line) => line.isNotEmpty)
+          .toList();
+      // debugPrint('Git Status for $path: $status');
+      return status;
+    } catch (e) {
+      debugPrint('Git Status Error: $e');
+      return [];
+    }
   }
 
   Future<String> pull(String path) async {
@@ -303,13 +301,6 @@ class GitService {
   }
 
   Future<String> runGitCommand(List<String> args, String path) async {
-    // Generic command, let's keep it safe for now or assume caller handles it?
-    // If we use it for diff, we want it unlocked.
-    // If we use it for write, we want it locked.
-    // For now, let's unlock it and rely on specific methods for critical sections.
-    // Or better, let's keep it locked for safety if it's used for arbitrary commands.
-    // But ProjectScreen uses it for 'diff --cached'.
-    // Let's unlock it.
     try {
       var result = await _shell.cd(path).run('git ${args.join(' ')}');
       return result.outText;

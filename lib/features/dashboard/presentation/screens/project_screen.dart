@@ -65,7 +65,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _pollingTimer?.cancel();
     _commitRequestSubscription?.cancel();
+    _watcherService.stopWatching(widget.project.path);
     super.dispose();
   }
 
@@ -97,8 +99,12 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   }
 
   Timer? _debounceTimer;
+  Timer? _pollingTimer;
 
   void _startWatching() {
+    debugPrint('ProjectScreen: Starting watcher for ${widget.project.path}');
+
+    // 1. File System Watcher (Primary)
     _watcherService.watch(widget.project.path, (path) {
       if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
       // Reduce debounce to 500ms for snappier updates
@@ -106,20 +112,36 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
         _handleFileChange(path);
       });
     });
+
+    // 2. Polling Fallback (Secondary)
+    // Poll every 5 seconds to catch any missed events or external changes
+    _pollingTimer?.cancel();
+    _pollingTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted && !_isAutoCommitting) {
+        // Only refresh status (fast), don't force sync (slow fetch)
+        ref.invalidate(projectStatusProvider(widget.project.path));
+      }
+    });
   }
 
   void _handleFileChange(String path) async {
     // Skip refresh if auto-committing to avoid index.lock contention
     if (_isAutoCommitting) {
-      debugPrint('ProjectScreen: Skipping refresh due to auto-commit in progress');
+      debugPrint(
+        'ProjectScreen: Skipping refresh due to auto-commit in progress',
+      );
       return;
     }
 
     debugPrint('ProjectScreen: Handling change for $path');
 
-    // Directly invalidate providers to trigger UI update
+    // Force refresh status to trigger UI update immediately
     ref.invalidate(projectStatusProvider(widget.project.path));
-    ref.invalidate(syncStatusProvider(widget.project.path));
+
+    // Only refresh sync status (fetch) if .git changes
+    if (path.contains('.git') || path.contains(r'\.git')) {
+      ref.invalidate(syncStatusProvider(widget.project.path));
+    }
 
     // Also update the key to trigger widget rebuilds if needed
     if (mounted) {
@@ -378,7 +400,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               icon: Icon(
                 Icons.close,
                 color: context.semanticColors.textSecondary,
-                ),
+              ),
               onPressed: () => Navigator.pop(context),
             ),
           ],

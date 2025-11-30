@@ -46,7 +46,7 @@ class SettingsRepository {
     } catch (e) {
       // Fallback to shared preferences if secure storage fails
 
-      print('Error writing to secure storage: $e');
+      debugPrint('Error writing to secure storage: $e');
       await prefs.setString(_apiKeyKey, settings.apiKey);
     }
   }

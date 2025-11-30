@@ -134,7 +134,8 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         Expanded(
                           child: Column(
                             children: [
-                              if (statusAsync.isLoading && !statusAsync.hasValue)
+                              if (statusAsync.isLoading &&
+                                  !statusAsync.hasValue)
                                 Expanded(
                                   child: _buildCard(
                                     title: 'Changes',
@@ -285,7 +286,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                       ? timeago.format(
                                           DateTime.parse(
                                             recentCommits.first['date']!,
-                                          ),
+                                          ).toLocal(),
                                         )
                                       : 'Never',
                                   style: TextStyle(
@@ -828,7 +829,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               Row(
                 children: [
                   Text(
-                    '${commit['author']} committed ${timeago.format(DateTime.parse(commit['date'] ?? DateTime.now().toIso8601String()))}',
+                    '${commit['author']} committed ${timeago.format(DateTime.parse(commit['date'] ?? DateTime.now().toIso8601String()).toLocal())}',
                     style: TextStyle(
                       color: context.semanticColors.textSecondary,
                       fontSize: 11.sp,
