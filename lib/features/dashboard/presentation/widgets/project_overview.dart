@@ -132,7 +132,6 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       children: [
                         // Unstashed Files / Changes - Expanded to fill remaining space
                         Expanded(
-                          color: context.semanticColors.primary,
                           child: Column(
                             children: [
                               if (statusAsync.isLoading &&
@@ -182,7 +181,8 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           height: 280.h,
                           child: _buildCard(
                             title: 'Recent Commits',
-                            child: recentCommitsAsync.isLoading &&
+                            child:
+                                recentCommitsAsync.isLoading &&
                                     recentCommits.isEmpty
                                 ? Center(
                                     child: CircularProgressIndicator(
@@ -190,24 +190,23 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                     ),
                                   )
                                 : recentCommits.isEmpty
-                                    ? const Center(
-                                        child: Text(
-                                          'No commits yet',
-                                          style: TextStyle(color: Colors.white24),
-                                        ),
-                                      )
-                                    : ListView.separated(
-                                        itemCount: recentCommits.length,
-                                        separatorBuilder: (context, index) =>
-                                            SizedBox(height: 12.h),
-                                        itemBuilder: (context, index) {
-                                          final commit = recentCommits[index];
-                                          return _buildCommitItem(commit);
-                                        },
-                                      ),
+                                ? const Center(
+                                    child: Text(
+                                      'No commits yet',
+                                      style: TextStyle(color: Colors.white24),
+                                    ),
+                                  )
+                                : ListView.separated(
+                                    itemCount: recentCommits.length,
+                                    separatorBuilder: (context, index) =>
+                                        SizedBox(height: 12.h),
+                                    itemBuilder: (context, index) {
+                                      final commit = recentCommits[index];
+                                      return _buildCommitItem(commit);
+                                    },
+                                  ),
                           ),
                         ),
-
                       ],
                     ),
                   ),
@@ -316,7 +315,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             ),
           ],
         ),
-      )
+      );
     } catch (e, stack) {
       developer.log('Error building ProjectOverview: $e', stackTrace: stack);
       return Center(
@@ -779,7 +778,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           ),
                           Expanded(
                             child: Text(
-                              directory,
+                              fullPath,
                               style: TextStyle(
                                 color: context.semanticColors.textSecondary,
                                 fontSize: 12.sp,
