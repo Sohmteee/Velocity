@@ -129,7 +129,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
 
     final sortedProjectsAsync = ref.watch(sortedProjectsProvider);
-    final recentProjects = sortedProjectsAsync.value ?? tabs.reversed.toList();
+    final recentProjectsList = ref.watch(recentProjectsProvider);
+    final recentProjects = sortedProjectsAsync.value ?? recentProjectsList;
 
     switch (selectedIndex) {
       case 0: // Home
@@ -176,11 +177,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     // Add to tabs and set as active
     ref.read(projectTabsProvider.notifier).addTab(newProject);
     ref.read(activeTabPathProvider.notifier).set(path);
+    ref.read(recentProjectsProvider.notifier).add(newProject);
   }
 
   void _openProject(Project project) {
     // Add to tabs if not exists (handled by notifier) and set as active
     ref.read(projectTabsProvider.notifier).addTab(project);
     ref.read(activeTabPathProvider.notifier).set(project.path);
+    ref.read(recentProjectsProvider.notifier).add(project);
   }
 }

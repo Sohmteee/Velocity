@@ -127,6 +127,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
             buttonIconPath: 'assets/svg/link.svg',
             onPressed: () {}, // TODO: Implement GitHub clone
             isPrimary: false,
+            isGithubButton: true,
           ),
         ),
       ],
@@ -143,7 +144,12 @@ class _HomeDashboardState extends State<HomeDashboard> {
     required VoidCallback onPressed,
     required bool isPrimary,
     bool isActiveDrop = false,
+    bool isGithubButton = false,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final githubBgColor = isDark ? Colors.white : Colors.black;
+    final githubFgColor = isDark ? Colors.black : Colors.white;
+
     return Container(
       height: 340.h,
       decoration: BoxDecoration(
@@ -185,7 +191,9 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   colorFilter: ColorFilter.mode(
                     isPrimary
                         ? context.semanticColors.primary
-                        : context.semanticColors.textPrimary,
+                        : (isGithubButton
+                              ? githubBgColor
+                              : context.semanticColors.textPrimary),
                     BlendMode.srcIn,
                   ),
                 ),
@@ -222,7 +230,9 @@ class _HomeDashboardState extends State<HomeDashboard> {
                     colorFilter: ColorFilter.mode(
                       isPrimary
                           ? Colors.white
-                          : context.semanticColors.textPrimary,
+                          : (isGithubButton
+                                ? githubFgColor
+                                : context.semanticColors.textPrimary),
                       BlendMode.srcIn,
                     ),
                   ),
@@ -230,12 +240,16 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: isPrimary
                         ? context.semanticColors.primary
-                        : context.semanticColors.cardBackground,
+                        : (isGithubButton
+                              ? githubBgColor
+                              : context.semanticColors.cardBackground),
                     foregroundColor: isPrimary
                         ? Colors.white
-                        : context.semanticColors.textPrimary,
+                        : (isGithubButton
+                              ? githubFgColor
+                              : context.semanticColors.textPrimary),
                     elevation: 0,
-                    side: isPrimary
+                    side: (isPrimary || isGithubButton)
                         ? null
                         : BorderSide(color: context.semanticColors.border),
                     shape: RoundedRectangleBorder(

@@ -77,7 +77,7 @@ final commitActivityProvider =
     });
 
 final sortedProjectsProvider = FutureProvider<List<Project>>((ref) async {
-  final projects = ref.watch(projectTabsProvider);
+  final projects = ref.watch(recentProjectsProvider);
   final futures = projects.map((project) async {
     try {
       final commits = await ref.watch(
@@ -97,6 +97,61 @@ final sortedProjectsProvider = FutureProvider<List<Project>>((ref) async {
 
   return sorted.map((e) => e.key).toList();
 });
+
+// Recent Projects Management
+class RecentProjectsNotifier extends Notifier<List<Project>> {
+  static const String _recentKey = 'recent_projects_history';
+
+  @override
+  List<Project> build() {
+    _loadRecent();
+    return [];
+  }
+
+  Future<void> _loadRecent() async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonList = prefs.getStringList(_recentKey) ?? [];
+    state = jsonList.map((json) => Project.fromJson(jsonDecode(json))).toList();
+  }
+
+  Future<void> _saveRecent() async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonList = state
+        .map((project) => jsonEncode(project.toJson()))
+        .toList();
+    await prefs.setStringList(_recentKey, jsonList);
+  }
+
+  void add(Project project) {
+    // Remove if exists to bump to top (start of list for recent)
+    // Actually, for "recent", we usually want the newest at the top (index 0)
+    // or we can just append and let the sorter handle it.
+    // But let's keep a simple list where index 0 is most recent added.
+
+    // Remove existing
+    final filtered = state.where((p) => p.path != project.path).toList();
+
+    // Add to start
+    state = [project, ...filtered];
+
+    // Limit to, say, 20 recent projects to keep it clean
+    if (state.length > 20) {
+      state = state.sublist(0, 20);
+    }
+
+    _saveRecent();
+  }
+
+  void remove(String path) {
+    state = state.where((p) => p.path != path).toList();
+    _saveRecent();
+  }
+}
+
+final recentProjectsProvider =
+    NotifierProvider<RecentProjectsNotifier, List<Project>>(() {
+      return RecentProjectsNotifier();
+    });
 
 // Tab Management
 class ProjectTabsNotifier extends Notifier<List<Project>> {
