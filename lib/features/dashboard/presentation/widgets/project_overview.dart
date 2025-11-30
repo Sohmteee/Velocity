@@ -353,9 +353,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     fontSize: 14.sp,
                   ),
                 ),
-                4.sW,
+                2.sW,
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
                   decoration: BoxDecoration(
                     color: context.semanticColors.hoverBackground,
                     borderRadius: BorderRadius.circular(4.r),
