@@ -47,9 +47,20 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
           // ignore: avoid_print
           print('ProjectScreen: Received commit request for $path');
           if (path == widget.project.path && mounted) {
-            // ignore: avoid_print
-            print('ProjectScreen: Showing manual commit dialog');
-            _showManualCommitDialog();
+            final settings = ref.read(settingsProvider);
+            if (settings.autoCommit) {
+              // ignore: avoid_print
+              print(
+                'ProjectScreen: Auto-commit enabled, performing auto-commit',
+              );
+              _performAutoCommit();
+            } else {
+              // ignore: avoid_print
+              print(
+                'ProjectScreen: Auto-commit disabled, showing manual commit dialog',
+              );
+              _showManualCommitDialog();
+            }
           }
         });
   }
@@ -101,7 +112,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   }
 
   void _handleFileChange(String path) async {
-    // Skip refresh if auto-committing to avoid index.lock contention 
+    // Skip refresh if auto-committing to avoid index.lock contention
     if (_isAutoCommitting) {
       // ignore: avoid_print
       print('ProjectScreen: Skipping refresh due to auto-commit in progress');
