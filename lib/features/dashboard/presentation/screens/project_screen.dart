@@ -155,7 +155,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       // 1. Git Add
       await ref.read(gitServiceProvider).add(widget.project.path);
       // 2. Get Diff
-      final diff = await ref.read(gitServiceProvider).diff(widget.project.path);
+      final diff = await ref
+          .read(gitServiceProvider)
+          .getStagedDiff(widget.project.path);
       // 3. Generate Message
       final message = await geminiService.generateCommitMessage(
         settings.apiKey,

@@ -175,7 +175,7 @@ class NudgeService {
     // Signal ProjectScreen to handle the actual commit logic
     _commitRequestController.add(path);
 
-    // ignore: avoid_print
+    // ignore: avoid_print 
     print('NudgeService: Commit request added to stream for $path');
   }
 }

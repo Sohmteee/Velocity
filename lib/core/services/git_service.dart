@@ -195,6 +195,8 @@ class GitService {
           .where((map) => map.isNotEmpty)
           .toList();
     } catch (e) {
+      // ignore: avoid_print
+      print('GitService: Error getting recent commits: $e');
       return [];
     }
   }
@@ -235,6 +237,8 @@ class GitService {
 
       return activity;
     } catch (e) {
+      // ignore: avoid_print
+      print('GitService: Error getting commit activity: $e');
       return {};
     }
   }
@@ -274,6 +278,8 @@ class GitService {
       var result = await _shell.cd(path).run('git diff');
       return result.outText;
     } catch (e) {
+      // ignore: avoid_print
+      print('GitService: Error getting diff: $e');
       return 'Error: $e';
     }
   }
@@ -300,6 +306,8 @@ class GitService {
       var result = await _shell.cd(path).run('git diff --stat');
       return result.outText;
     } catch (e) {
+      // ignore: avoid_print
+      print('GitService: Error getting diff stat: $e');
       return 'Error: $e';
     }
   }
@@ -340,6 +348,8 @@ class GitService {
       }
       return null;
     } catch (e) {
+      // ignore: avoid_print
+      print('GitService: Error getting repo creation date: $e');
       return null;
     }
   }
@@ -352,6 +362,8 @@ class GitService {
       }
       return null;
     } catch (e) {
+      // ignore: avoid_print
+      print('GitService: Error getting last fetch date: $e');
       return null;
     }
   }
