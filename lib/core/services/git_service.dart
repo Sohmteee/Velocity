@@ -1,13 +1,14 @@
+import 'dart:async';
 import 'dart:io';
 
-import 'package:gitpilot/core/services/nudge_service.dart';
 import 'package:process_run/shell.dart';
 
 class GitService {
-  final NudgeService _nudgeService;
   final Shell _shell = Shell();
+  final _commitController = StreamController<String>.broadcast();
+  Stream<String> get onCommit => _commitController.stream;
 
-  GitService(this._nudgeService);
+  GitService();
 
   Future<String> init(String path) async {
     try {
@@ -41,7 +42,7 @@ class GitService {
           .cd(path)
           .run('git commit -F "${messageFile.path}"');
 
-      _nudgeService.onCommit(path);
+      _commitController.add(path);
 
       return result.outText;
     } catch (e) {
@@ -226,6 +227,15 @@ class GitService {
   Future<String> diff(String path) async {
     try {
       var result = await _shell.cd(path).run('git diff');
+      return result.outText;
+    } catch (e) {
+      return 'Error: $e';
+    }
+  }
+
+  Future<String> getStagedDiff(String path) async {
+    try {
+      var result = await _shell.cd(path).run('git diff --cached');
       return result.outText;
     } catch (e) {
       return 'Error: $e';

@@ -154,8 +154,8 @@ class NudgeService {
         // 1. Git Add
         await gitService.add(path);
 
-        // 2. Get Diff
-        final diff = await gitService.diff(path);
+        // 2. Get Diff (staged changes since we just added)
+        final diff = await gitService.getStagedDiff(path);
         if (diff.trim().isEmpty) return;
 
         // 3. Generate Message
@@ -176,14 +176,17 @@ class NudgeService {
           body: "Auto-committed and pushed successfully! 🚀",
         );
         notification.show();
-      } catch (e) {
+      } catch (e, stack) {
+        // ignore: avoid_print
+        print('NudgeService: Auto-commit error: $e\n$stack');
+
         // On error, bring to foreground so user can see/fix
         windowManager.show();
         windowManager.focus();
 
         final notification = LocalNotification(
           title: "GitPilot",
-          body: "Auto-commit failed. Please check the app.",
+          body: "Auto-commit failed: $e",
         );
         notification.show();
       }

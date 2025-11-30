@@ -8,8 +8,7 @@ import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final gitServiceProvider = Provider<GitService>((ref) {
-  final nudgeService = ref.watch(nudgeServiceProvider);
-  return GitService(nudgeService);
+  return GitService();
 });
 
 final geminiServiceProvider = Provider<GeminiService>((ref) {
@@ -17,7 +16,19 @@ final geminiServiceProvider = Provider<GeminiService>((ref) {
 });
 
 final nudgeServiceProvider = Provider<NudgeService>((ref) {
-  return NudgeService(ref);
+  final service = NudgeService(ref);
+
+  // Listen to git commits to stop timer
+  final gitService = ref.watch(gitServiceProvider);
+  final sub = gitService.onCommit.listen((path) {
+    service.onCommit(path);
+  });
+
+  ref.onDispose(() {
+    sub.cancel();
+  });
+
+  return service;
 });
 
 final recentCommitsProvider =
