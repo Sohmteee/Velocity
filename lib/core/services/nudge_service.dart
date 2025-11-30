@@ -6,10 +6,6 @@ import 'package:gitpilot/features/settings/presentation/providers/settings_provi
 import 'package:local_notifier/local_notifier.dart';
 import 'package:window_manager/window_manager.dart';
 
-final nudgeServiceProvider = Provider<NudgeService>((ref) {
-  return NudgeService(ref);
-});
-
 class NudgeService {
   final Ref _ref;
   final Map<String, Timer> _activeTimers = {};
@@ -107,7 +103,7 @@ class NudgeService {
 
         // 1. Git Add
         await gitService.add(path);
-        
+
         // 2. Get Diff
         final diff = await gitService.diff(path);
         if (diff.trim().isEmpty) return;
@@ -130,12 +126,11 @@ class NudgeService {
           body: "Auto-committed and pushed successfully! 🚀",
         );
         notification.show();
-
       } catch (e) {
         // On error, bring to foreground so user can see/fix
         windowManager.show();
         windowManager.focus();
-        
+
         final notification = LocalNotification(
           title: "GitPilot",
           body: "Auto-commit failed. Please check the app.",
