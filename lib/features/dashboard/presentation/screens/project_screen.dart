@@ -101,8 +101,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   void _startWatching() {
     _watcherService.watch(widget.project.path, (path) {
       if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-      // Increase debounce to reduce frequency of git status calls during typing
-      _debounceTimer = Timer(const Duration(milliseconds: 2000), () {
+      // Reduce debounce to 500ms for snappier updates
+      _debounceTimer = Timer(const Duration(milliseconds: 500), () {
         _handleFileChange(path);
       });
     });
@@ -111,20 +111,22 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   void _handleFileChange(String path) async {
     // Skip refresh if auto-committing to avoid index.lock contention
     if (_isAutoCommitting) {
-      debugPrint(
-        'ProjectScreen: Skipping refresh due to auto-commit in progress',
-      );
+      debugPrint('ProjectScreen: Skipping refresh due to auto-commit in progress');
       return;
     }
 
-    // Refresh dashboard data
+    debugPrint('ProjectScreen: Handling change for $path');
+
+    // Directly invalidate providers to trigger UI update
+    ref.invalidate(projectStatusProvider(widget.project.path));
+    ref.invalidate(syncStatusProvider(widget.project.path));
+
+    // Also update the key to trigger widget rebuilds if needed
     if (mounted) {
       setState(() {
         _dashboardRefreshKey++;
       });
     }
-
-    debugPrint('ProjectScreen: Handling change for $path');
 
     // Only notify NudgeService if the change is NOT in .git
     // We want to nudge on working directory changes, not internal git operations
@@ -376,7 +378,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               icon: Icon(
                 Icons.close,
                 color: context.semanticColors.textSecondary,
-              ),
+                ),
               onPressed: () => Navigator.pop(context),
             ),
           ],
