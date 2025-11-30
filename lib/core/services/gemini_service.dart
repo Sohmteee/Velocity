@@ -7,7 +7,7 @@ class GeminiService {
     }
 
     final model = GenerativeModel(
-      model: 'gemini-2.0-flash-lite',
+      model: 'gemini-flash-lite-latest',
       apiKey: apiKey,
     );
 

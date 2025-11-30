@@ -20,7 +20,7 @@ class AIService {
       return 'Error: API Key not set.';
     }
 
-    final model = GenerativeModel(model: 'gemini-1.5-flash', apiKey: apiKey);
+    final model = GenerativeModel(model: 'gemini-flash-lite-latest', apiKey: apiKey);
 
     final prompt =
         '''
