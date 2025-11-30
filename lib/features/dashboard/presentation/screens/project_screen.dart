@@ -93,13 +93,21 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   void _startWatching() {
     _watcherService.watch(widget.project.path, (path) {
       if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-      _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+      // Increase debounce to reduce frequency of git status calls during typing
+      _debounceTimer = Timer(const Duration(milliseconds: 2000), () {
         _handleFileChange(path);
       });
     });
   }
 
   void _handleFileChange(String path) async {
+    // Skip refresh if auto-committing to avoid index.lock contention 
+    if (_isAutoCommitting) {
+      // ignore: avoid_print
+      print('ProjectScreen: Skipping refresh due to auto-commit in progress');
+      return;
+    }
+
     // Refresh dashboard data
     if (mounted) {
       setState(() {
