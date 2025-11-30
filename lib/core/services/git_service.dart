@@ -87,7 +87,7 @@ class GitService {
             // We need to extract the logic or use a reentrant lock.
             // For now, let's duplicate the logic or use a private method.
 
-            // Re-implement getCurrentBranch logic here to avoid deadlock 
+            // Re-implement getCurrentBranch logic here to avoid deadlock
             String branch = 'master';
             try {
               var res = await _shell.cd(path).run('git branch --show-current');
@@ -132,14 +132,12 @@ class GitService {
   }
 
   Future<String?> getRemote(String path) async {
-    return _lock.protect(() async {
-      try {
-        var result = await _shell.cd(path).run('git remote get-url origin');
-        return result.outText.trim();
-      } catch (e) {
-        return null;
-      }
-    });
+    try {
+      var result = await _shell.cd(path).run('git remote get-url origin');
+      return result.outText.trim();
+    } catch (e) {
+      return null;
+    }
   }
 
   Future<String> addRemote(String path, String url) async {
@@ -154,97 +152,91 @@ class GitService {
   }
 
   Future<String> getCurrentBranch(String path) async {
-    return _lock.protect(() async {
-      try {
-        // Try getting the current branch name directly (works for unborn branches too)
-        var result = await _shell.cd(path).run('git branch --show-current');
-        final branch = result.outText.trim();
-        if (branch.isNotEmpty) return branch;
+    try {
+      // Try getting the current branch name directly (works for unborn branches too)
+      var result = await _shell.cd(path).run('git branch --show-current');
+      final branch = result.outText.trim();
+      if (branch.isNotEmpty) return branch;
 
-        // Fallback to rev-parse
-        result = await _shell.cd(path).run('git rev-parse --abbrev-ref HEAD');
-        return result.outText.trim();
-      } catch (e) {
-        // Default to master for new/empty repos if detection fails
-        return 'master';
-      }
-    });
+      // Fallback to rev-parse
+      result = await _shell.cd(path).run('git rev-parse --abbrev-ref HEAD');
+      return result.outText.trim();
+    } catch (e) {
+      // Default to master for new/empty repos if detection fails
+      return 'master';
+    }
   }
 
   Future<List<Map<String, String>>> getRecentCommits(
     String path, {
     int count = 5,
   }) async {
-    return _lock.protect(() async {
-      try {
-        // Format: hash|author|date|message
-        // Using ISO 8601 date format (%aI) for easier parsing
-        var result = await _shell
-            .cd(path)
-            .run('git log -n $count --pretty=format:"%h|%an|%aI|%s"');
-        final lines = result.outText.split('\n');
-        return lines
-            .where((line) => line.isNotEmpty)
-            .map((line) {
-              final parts = line.split('|');
-              if (parts.length >= 4) {
-                return {
-                  'hash': parts[0],
-                  'author': parts[1],
-                  'date': parts[2],
-                  'message': parts.sublist(3).join('|'),
-                };
-              }
-              return <String, String>{};
-            })
-            .where((map) => map.isNotEmpty)
-            .toList();
-      } catch (e) {
-        return [];
-      }
-    });
+    try {
+      // Format: hash|author|date|message
+      // Using ISO 8601 date format (%aI) for easier parsing
+      var result = await _shell
+          .cd(path)
+          .run('git log -n $count --pretty=format:"%h|%an|%aI|%s"');
+      final lines = result.outText.split('\n');
+      return lines
+          .where((line) => line.isNotEmpty)
+          .map((line) {
+            final parts = line.split('|');
+            if (parts.length >= 4) {
+              return {
+                'hash': parts[0],
+                'author': parts[1],
+                'date': parts[2],
+                'message': parts.sublist(3).join('|'),
+              };
+            }
+            return <String, String>{};
+          })
+          .where((map) => map.isNotEmpty)
+          .toList();
+    } catch (e) {
+      return [];
+    }
   }
 
   Future<Map<DateTime, int>> getCommitActivity(String path) async {
-    return _lock.protect(() async {
-      try {
-        // Get commits for the last 7 days
-        var result = await _shell
-            .cd(path)
-            .run('git log --since="7 days ago" --format="%aI"');
+    try {
+      // Get commits for the last 7 days
+      var result = await _shell
+          .cd(path)
+          .run('git log --since="7 days ago" --format="%aI"');
 
-        final lines = result.outText.split('\n').where((l) => l.isNotEmpty);
-        final Map<DateTime, int> activity = {};
+      final lines = result.outText.split('\n').where((l) => l.isNotEmpty);
+      final Map<DateTime, int> activity = {};
 
-        // Initialize last 7 days with 0
-        final now = DateTime.now();
-        for (int i = 0; i < 7; i++) {
-          final date = DateTime(
-            now.year,
-            now.month,
-            now.day,
-          ).subtract(Duration(days: i));
-          activity[date] = 0;
-        }
-
-        for (final line in lines) {
-          try {
-            final date = DateTime.parse(line);
-            // Normalize to start of day
-            final day = DateTime(date.year, date.month, date.day);
-            if (activity.containsKey(day)) {
-              activity[day] = (activity[day] ?? 0) + 1;
-            }
-          } catch (e) {
-            // Ignore parsing errors
-          }
-        }
-
-        return activity;
-      } catch (e) {
-        return {};
+      // Initialize last 7 days with 0
+      final now = DateTime.now();
+      for (int i = 0; i < 7; i++) {
+        final date = DateTime(
+          now.year,
+          now.month,
+          now.day,
+        ).subtract(Duration(days: i));
+        activity[date] = 0;
       }
-    });
+
+      for (final line in lines) {
+        try {
+          final date = DateTime.parse(line);
+          // Normalize to start of day
+          final day = DateTime(date.year, date.month, date.day);
+          if (activity.containsKey(day)) {
+            activity[day] = (activity[day] ?? 0) + 1;
+          }
+        } catch (e) {
+          // Ignore parsing errors
+        }
+      }
+
+      return activity;
+    } catch (e) {
+      return {};
+    }
   }
 
   Future<List<String>> getStatus(String path) async {
@@ -278,101 +270,95 @@ class GitService {
   }
 
   Future<String> diff(String path) async {
-    return _lock.protect(() async {
-      try {
-        var result = await _shell.cd(path).run('git diff');
-        return result.outText;
-      } catch (e) {
-        return 'Error: $e';
-      }
-    });
+    try {
+      var result = await _shell.cd(path).run('git diff');
+      return result.outText;
+    } catch (e) {
+      return 'Error: $e';
+    }
   }
 
   Future<String> getStagedDiff(String path) async {
-    return _lock.protect(() async {
-      try {
-        // ignore: avoid_print
-        print('GitService: Running git diff --cached in $path');
-        var result = await _shell.cd(path).run('git diff --cached');
-        // ignore: avoid_print
-        print(
-          'GitService: git diff --cached output length: ${result.outText.length}',
-        );
-        return result.outText;
-      } catch (e) {
-        // ignore: avoid_print
-        print('GitService: git diff --cached failed: $e');
-        throw Exception('Failed to get staged diff: $e');
-      }
-    });
+    try {
+      // ignore: avoid_print
+      print('GitService: Running git diff --cached in $path');
+      var result = await _shell.cd(path).run('git diff --cached');
+      // ignore: avoid_print
+      print(
+        'GitService: git diff --cached output length: ${result.outText.length}',
+      );
+      return result.outText;
+    } catch (e) {
+      // ignore: avoid_print
+      print('GitService: git diff --cached failed: $e');
+      throw Exception('Failed to get staged diff: $e');
+    }
   }
 
   Future<String> diffStat(String path) async {
-    return _lock.protect(() async {
-      try {
-        var result = await _shell.cd(path).run('git diff --stat');
-        return result.outText;
-      } catch (e) {
-        return 'Error: $e';
-      }
-    });
+    try {
+      var result = await _shell.cd(path).run('git diff --stat');
+      return result.outText;
+    } catch (e) {
+      return 'Error: $e';
+    }
   }
 
   Future<String> runGitCommand(List<String> args, String path) async {
-    return _lock.protect(() async {
-      try {
-        var result = await _shell.cd(path).run('git ${args.join(' ')}');
-        return result.outText;
-      } catch (e) {
-        rethrow;
-      }
-    });
+    // Generic command, let's keep it safe for now or assume caller handles it?
+    // If we use it for diff, we want it unlocked.
+    // If we use it for write, we want it locked.
+    // For now, let's unlock it and rely on specific methods for critical sections.
+    // Or better, let's keep it locked for safety if it's used for arbitrary commands.
+    // But ProjectScreen uses it for 'diff --cached'.
+    // Let's unlock it.
+    try {
+      var result = await _shell.cd(path).run('git ${args.join(' ')}');
+      return result.outText;
+    } catch (e) {
+      rethrow;
+    }
   }
 
   Future<DateTime?> getRepoCreationDate(String path) async {
-    return _lock.protect(() async {
-      try {
-        // Get the date of the root commit (first commit)
-        // --max-parents=0 finds commits with no parents (roots)
-        var result = await _shell
-            .cd(path)
-            .run('git rev-list --max-parents=0 HEAD');
+    try {
+      // Get the date of the root commit (first commit)
+      // --max-parents=0 finds commits with no parents (roots)
+      var result = await _shell
+          .cd(path)
+          .run('git rev-list --max-parents=0 HEAD');
 
-        final rootCommit = result.outText.trim().split('\n').first;
-        if (rootCommit.isNotEmpty) {
-          final dateResult = await _shell
-              .cd(path)
-              .run('git show -s --format="%ci" $rootCommit');
-          final dateStr = dateResult.outText.trim();
-          if (dateStr.isNotEmpty) {
-            return DateTime.parse(dateStr);
-          }
+      final rootCommit = result.outText.trim().split('\n').first;
+      if (rootCommit.isNotEmpty) {
+        final dateResult = await _shell
+            .cd(path)
+            .run('git show -s --format="%ci" $rootCommit');
+        final dateStr = dateResult.outText.trim();
+        if (dateStr.isNotEmpty) {
+          return DateTime.parse(dateStr);
         }
-        return null;
-      } catch (e) {
-        return null;
       }
-    });
+      return null;
+    } catch (e) {
+      return null;
+    }
   }
 
   Future<DateTime?> getLastFetchDate(String path) async {
-    // File operations don't need git lock, but good to be safe if git touches it?
-    // FETCH_HEAD is updated by git fetch.
-    // Let's protect it to be safe.
-    return _lock.protect(() async {
-      try {
-        final fetchHead = File('$path/.git/FETCH_HEAD');
-        if (await fetchHead.exists()) {
-          return await fetchHead.lastModified();
-        }
-        return null;
-      } catch (e) {
-        return null;
+    try {
+      final fetchHead = File('$path/.git/FETCH_HEAD');
+      if (await fetchHead.exists()) {
+        return await fetchHead.lastModified();
       }
-    });
+      return null;
+    } catch (e) {
+      return null;
+    }
   }
 
   Future<Map<String, int>> getSyncStatus(String path) async {
+    // This involves fetch, which is a network/write op (updates FETCH_HEAD).
+    // So we should keep it locked.
     return _lock.protect(() async {
       try {
         // Check if there are any commits first
@@ -383,8 +369,6 @@ class GitService {
         }
 
         // Check if remote exists
-        // Note: getRemote is protected, so we can't call it here if we are already protected.
-        // We need to inline logic or use private method.
         String? remote;
         try {
           var res = await _shell.cd(path).run('git remote get-url origin');
