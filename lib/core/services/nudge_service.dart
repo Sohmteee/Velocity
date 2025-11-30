@@ -26,7 +26,11 @@ class NudgeService {
     }
 
     // If timer is already running, do nothing (we count from the FIRST change)
-    if (_activeTimers.containsKey(path)) return;
+    if (_activeTimers.containsKey(path)) {
+      // ignore: avoid_print
+      print('Timer already running for $path');
+      return;
+    }
 
     _startTimer(path);
   }
@@ -54,6 +58,8 @@ class NudgeService {
     print('Starting Nudge Timer for $path: $minutes minutes');
 
     _activeTimers[path] = Timer(Duration(minutes: minutes), () {
+      // ignore: avoid_print
+      print('Nudge Timer Fired for $path');
       _triggerNotification(path);
       _activeTimers.remove(path);
     });
