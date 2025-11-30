@@ -98,8 +98,10 @@ class NudgeService {
   }
 
   Future<void> _triggerNotification(String path) async {
+    // Sanitize path for identifier (remove special chars)
+    final sanitizedPath = path.replaceAll(RegExp(r'[^\w\s]+'), '_');
     final notification = LocalNotification(
-      identifier: 'nudge_$path',
+      identifier: 'nudge_$sanitizedPath',
       title: 'Gentle Nudge 🌿',
       body:
           'It\'s been a while since your last commit. Want to save your progress?',
@@ -109,9 +111,17 @@ class NudgeService {
       ],
     );
 
+    // Store notification to prevent GC
+    _activeNotifications[path] = notification;
+
     notification.onClick = () {
+      // ignore: avoid_print
+      print('NudgeService: Notification body clicked');
       windowManager.show();
       windowManager.focus();
+      // Treat body click as "Yes" if they click the notification itself
+      _handleCommitAction(path);
+      _activeNotifications.remove(path);
     };
 
     notification.onClickAction = (actionIndex) {
@@ -128,6 +138,7 @@ class NudgeService {
         print('NudgeService: Handling "Snooze" action');
         snooze(path);
       }
+      _activeNotifications.remove(path);
     };
 
     await notification.show();
