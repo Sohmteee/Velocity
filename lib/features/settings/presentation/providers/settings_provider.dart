@@ -13,6 +13,8 @@ final settingsProvider = NotifierProvider<SettingsNotifier, SettingsModel>(
   SettingsNotifier.new,
 );
 
+final settingsScrollTriggerProvider = StateProvider<bool>((ref) => false);
+
 class SettingsNotifier extends Notifier<SettingsModel> {
   late SettingsRepository _repository;
   final Completer<void> _initCompleter = Completer<void>();

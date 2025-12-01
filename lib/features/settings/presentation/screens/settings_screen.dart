@@ -19,6 +19,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final TextEditingController _apiKeyController = TextEditingController();
   bool _isApiKeyVisible = false;
 
+  final ScrollController _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
@@ -30,6 +32,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   void dispose() {
     _apiKeyController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -44,10 +47,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       }
     });
 
+    ref.listen<bool>(settingsScrollTriggerProvider, (previous, next) {
+      if (next) {
+        // Reset the trigger
+        ref.read(settingsScrollTriggerProvider.notifier).state = false;
+        // Scroll to bottom after a slight delay to ensure UI is ready
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (_scrollController.hasClients) {
+            _scrollController.animateTo(
+              _scrollController.position.maxScrollExtent,
+              duration: const Duration(milliseconds: 500),
+              curve: Curves.easeOut,
+            );
+          }
+        });
+      }
+    });
+
     return Column(
       children: [
         Expanded(
           child: SingleChildScrollView(
+            controller: _scrollController,
             padding: EdgeInsets.all(32.w), // Reduced padding
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
