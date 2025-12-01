@@ -136,7 +136,23 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
       // 2. Add Remote
       await gitService.addRemote(projectPath, selectedRepo!.cloneUrl);
 
-      // 3. Fetch from remote to check for existing commits
+      // 3. Commit local changes to avoid "untracked files overwritten" error
+      try {
+        await gitService.add(projectPath);
+        // Check if there are changes to commit
+        final status = await gitService.runGitCommand([
+          'status',
+          '--porcelain',
+        ], projectPath);
+        if (status.trim().isNotEmpty) {
+          await gitService.commit(projectPath, 'Initial commit before linking');
+        }
+      } catch (e) {
+        // Ignore commit errors (e.g. if nothing to commit) but log it
+        debugPrint('LinkProject: Failed to commit local changes: $e');
+      }
+
+      // 4. Fetch from remote to check for existing commits
       await gitService.runGitCommand(['fetch', 'origin'], projectPath);
 
       final defaultBranch = selectedRepo!.defaultBranch;
@@ -144,10 +160,11 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
       // Check if remote branch exists
       bool remoteBranchExists = false;
       try {
-        await gitService.runGitCommand(
-          ['rev-parse', '--verify', 'origin/$defaultBranch'],
-          projectPath,
-        );
+        await gitService.runGitCommand([
+          'rev-parse',
+          '--verify',
+          'origin/$defaultBranch',
+        ], projectPath);
         remoteBranchExists = true;
       } catch (_) {
         remoteBranchExists = false;
@@ -163,14 +180,17 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
         ], projectPath);
       } else {
         // Remote is empty, set branch name and push
-        await gitService.runGitCommand(
-          ['branch', '-M', defaultBranch],
-          projectPath,
-        );
-        await gitService.runGitCommand(
-          ['push', '-u', 'origin', defaultBranch],
-          projectPath,
-        );
+        await gitService.runGitCommand([
+          'branch',
+          '-M',
+          defaultBranch,
+        ], projectPath);
+        await gitService.runGitCommand([
+          'push',
+          '-u',
+          'origin',
+          defaultBranch,
+        ], projectPath);
       }
 
       // 4. Clear initialization provider
