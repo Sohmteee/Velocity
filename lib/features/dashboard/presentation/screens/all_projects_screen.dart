@@ -243,7 +243,18 @@ class _ProjectCardState extends ConsumerState<_ProjectCard> {
     );
 
     if (confirmed == true) {
-      ref.read(recentProjectsProvider.notifier).remove(widget.project.path);
+      final path = widget.project.path;
+      // Remove from recent projects
+      ref.read(recentProjectsProvider.notifier).remove(path);
+
+      // Remove from open tabs
+      ref.read(projectTabsProvider.notifier).closeTab(path);
+
+      // Check if it was the active tab
+      final activePath = ref.read(activeTabPathProvider);
+      if (activePath == path) {
+        ref.read(activeTabPathProvider.notifier).set(null);
+      }
     }
   }
 
