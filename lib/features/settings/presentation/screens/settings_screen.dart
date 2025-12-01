@@ -20,6 +20,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isApiKeyVisible = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Initialize controller with current settings
+    final settings = ref.read(settingsProvider);
+    _apiKeyController.text = settings.apiKey;
+  }
+
+  @override
   void dispose() {
     _apiKeyController.dispose();
     super.dispose();

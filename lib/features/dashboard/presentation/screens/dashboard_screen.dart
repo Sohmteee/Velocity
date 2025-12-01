@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gitpilot/core/providers/git_providers.dart';
 import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
 import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
+import 'package:gitpilot/features/dashboard/presentation/screens/all_projects_screen.dart';
 import 'package:gitpilot/features/dashboard/presentation/screens/project_screen.dart';
 import 'package:gitpilot/features/dashboard/presentation/widgets/home_dashboard.dart';
 import 'package:gitpilot/features/dashboard/presentation/widgets/project_sidebar.dart';
@@ -50,8 +51,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          backgroundColor:
-              context.semanticColors.background, // Background Dark from design
+          backgroundColor: context.semanticColors.background,
           body: Row(
             children: [
               // Sidebar
@@ -74,33 +74,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               Expanded(
                 child: Column(
                   children: [
-                    // Header - Only show if NO project is selected (Home/All Projects view)
-                    // if (selectedProject == null &&
-                    //     (selectedIndex == 0 || selectedIndex == 1))
-                    //   Container(
-                    //     height: 70.h,
-                    //     padding: EdgeInsets.symmetric(horizontal: 32.w),
-                    //     decoration: const BoxDecoration(
-                    //       border: Border(
-                    //         bottom: BorderSide(color: AppColors.border),
-                    //       ),
-                    //     ),
-                    //     child: Row(
-                    //       children: [
-                    //         const Spacer(),
-                    //         CircleAvatar(
-                    //           backgroundColor: Colors.amber[200],
-                    //           radius: 18.r,
-                    //           child: Icon(
-                    //             Icons.person,
-                    //             color: Colors.brown,
-                    //             size: 20.sp,
-                    //           ),
-                    //         ),
-                    //       ],
-                    //     ),
-                    //   ),
-
                     // Content Area
                     Expanded(
                       child: _buildContent(
@@ -146,14 +119,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           },
         );
       case 1: // All Projects
-        return HomeDashboard(
-          recentProjects: recentProjects,
+        return AllProjectsScreen(
+          onNewProject: _pickProjectFolder,
           onProjectSelected: (project) {
             _openProject(project);
           },
-          onNewProject: _pickProjectFolder,
-          onFileDropped: _addProject,
-          onViewAll: null,
         );
       case 2: // Settings
         return const SettingsScreen();
