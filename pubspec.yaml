@@ -19,6 +19,7 @@ dependencies:
   flutter_svg: ^2.0.9
   google_fonts: ^6.1.0
   google_generative_ai: ^0.4.0
+  http: ^1.6.0
   local_notifier: ^0.1.5
   path: ^1.9.1
   process_run: ^0.13.0

@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:timeago/timeago.dart' as timeago;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
-import 'package:timeago/timeago.dart' as timeago;
 
 class AllProjectsScreen extends ConsumerStatefulWidget {
   final VoidCallback onNewProject;
   final Function(Project) onProjectSelected;
+  final VoidCallback onConnectGitHub;
 
   const AllProjectsScreen({
     super.key,
     required this.onNewProject,
     required this.onProjectSelected,
+    required this.onConnectGitHub,
   });
 
   @override

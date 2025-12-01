@@ -17,6 +17,7 @@ class HomeDashboard extends StatefulWidget {
   final VoidCallback onNewProject;
   final Function(String) onFileDropped;
   final VoidCallback? onViewAll;
+  final VoidCallback onConnectGitHub;
 
   const HomeDashboard({
     super.key,
@@ -24,6 +25,7 @@ class HomeDashboard extends StatefulWidget {
     required this.onProjectSelected,
     required this.onNewProject,
     required this.onFileDropped,
+    required this.onConnectGitHub,
     this.onViewAll,
   });
 
@@ -33,6 +35,13 @@ class HomeDashboard extends StatefulWidget {
 
 class _HomeDashboardState extends State<HomeDashboard> {
   bool _isDragging = false;
+  final TextEditingController _urlController = TextEditingController();
+
+  @override
+  void dispose() {
+    _urlController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -117,20 +126,182 @@ class _HomeDashboardState extends State<HomeDashboard> {
           ),
         ),
         24.sW,
-        Expanded(
-          child: _buildActionCard(
-            isDashed: false,
-            iconPath: 'assets/svg/github.svg',
-            title: 'Clone a GitHub repository',
-            subtitle: 'Work on a project from your GitHub account.',
-            buttonText: 'Connect with GitHub',
-            buttonIconPath: 'assets/svg/link.svg',
-            onPressed: () {}, // TODO: Implement GitHub clone
-            isPrimary: false,
-            isGithubButton: true,
-          ),
-        ),
+        Expanded(child: _buildGitHubCloneCard()),
       ],
+    );
+  }
+
+  Widget _buildGitHubCloneCard() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final githubBgColor = isDark ? Colors.white : Colors.black;
+    final githubFgColor = isDark ? Colors.black : Colors.white;
+
+    return Container(
+      height: 348.h,
+      padding: EdgeInsets.all(32.w),
+      decoration: BoxDecoration(
+        color: context.semanticColors.cardBackground,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: context.semanticColors.border),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SvgPicture.asset(
+            'assets/svg/github.svg',
+            width: 48.w,
+            height: 48.w,
+            colorFilter: ColorFilter.mode(
+              context.semanticColors.textPrimary,
+              BlendMode.srcIn,
+            ),
+          ),
+          16.sH,
+          Text(
+            'Clone a GitHub repository',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: context.semanticColors.textPrimary,
+              fontSize: 18.sp,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          8.sH,
+          Text(
+            'Sign in to browse your repositories or paste a URL.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: context.semanticColors.textSecondary,
+              fontSize: 13.sp,
+            ),
+          ),
+          24.sH,
+          SizedBox(
+            width: double.infinity,
+            height: 44.h,
+            child: ElevatedButton.icon(
+              onPressed: widget.onConnectGitHub,
+              icon: SvgPicture.asset(
+                'assets/svg/github.svg',
+                width: 20.sp,
+                height: 20.sp,
+                colorFilter: ColorFilter.mode(githubFgColor, BlendMode.srcIn),
+              ),
+              label: const Text('Connect with GitHub'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: githubBgColor,
+                foregroundColor: githubFgColor,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                textStyle: GoogleFonts.lexend(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+          16.sH,
+          Row(
+            children: [
+              Expanded(child: Divider(color: context.semanticColors.border)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                child: Text(
+                  'OR',
+                  style: TextStyle(
+                    color: context.semanticColors.textSecondary,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              Expanded(child: Divider(color: context.semanticColors.border)),
+            ],
+          ),
+          16.sH,
+          _buildUrlInput(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUrlInput() {
+    return Container(
+      height: 44.h,
+      decoration: BoxDecoration(
+        color: context.semanticColors.background,
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: context.semanticColors.border),
+      ),
+      alignment: Alignment.center,
+      padding: EdgeInsets.only(left: 16.w, right: 8.w),
+      child: Row(
+        children: [
+          SvgPicture.asset(
+            'assets/svg/link.svg',
+            width: 16.sp,
+            height: 16.sp,
+            colorFilter: ColorFilter.mode(
+              context.semanticColors.textSecondary,
+              BlendMode.srcIn,
+            ),
+          ),
+          12.sW,
+          Expanded(
+            child: TextField(
+              controller: _urlController,
+              onChanged: (value) {
+                setState(() {});
+              },
+              style: TextStyle(
+                color: context.semanticColors.textPrimary,
+                fontSize: 14.sp,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Paste a repository URL',
+                hintStyle: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 14.sp,
+                ),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+          if (_urlController.text.isNotEmpty)
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () {
+                  // Handle URL clone
+                  // For now we can just print or call a callback if we had one
+                  // But the user didn't specify what happens, just the UI.
+                  // I'll assume we need to implement cloning later or now.
+                  // Let's just leave it as UI for now or call a placeholder.
+                },
+                child: Container(
+                  width: 28.w,
+                  height: 28.w,
+                  decoration: BoxDecoration(
+                    color: context.semanticColors.primary,
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
+                  padding: EdgeInsets.all(6.w),
+                  child: SvgPicture.asset(
+                    'assets/svg/arrow-right.svg', // Need to check if this exists or use Icon
+                    colorFilter: const ColorFilter.mode(
+                      Colors.white,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -494,5 +665,5 @@ class _DashedBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

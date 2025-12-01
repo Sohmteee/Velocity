@@ -7,6 +7,7 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/dashboard/presentation/screens/all_projects_screen.dart';
+import 'package:velocity/features/dashboard/presentation/screens/github_repos_screen.dart';
 import 'package:velocity/features/dashboard/presentation/screens/project_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/home_dashboard.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_sidebar.dart';
@@ -117,6 +118,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           onViewAll: () {
             ref.read(dashboardIndexProvider.notifier).setIndex(1);
           },
+          onConnectGitHub: () {
+            ref.read(dashboardIndexProvider.notifier).setIndex(3);
+          },
         );
       case 1: // All Projects
         return AllProjectsScreen(
@@ -124,9 +128,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           onProjectSelected: (project) {
             _openProject(project);
           },
+          onConnectGitHub: () {
+            ref.read(dashboardIndexProvider.notifier).setIndex(3);
+          },
         );
       case 2: // Settings
         return const SettingsScreen();
+      case 3: // GitHub Repos
+        return GitHubReposScreen(
+          onBack: () {
+            ref
+                .read(dashboardIndexProvider.notifier)
+                .setIndex(1); // Back to All Projects
+          },
+        );
       default:
         return const SizedBox.shrink();
     }
