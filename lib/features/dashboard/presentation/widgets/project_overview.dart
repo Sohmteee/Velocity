@@ -400,11 +400,21 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             ),
           ],
         ),
-        Row(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.start,
           children: [
+            _buildHeaderAction(
+              'Push${aheadCount > 0 ? ' ($aheadCount)' : ''}',
+              'assets/svg/upload.svg',
+              isPrimary: true,
+              isDisabled: isPushDisabled,
+              onPressed: widget.onPush ?? () {},
+            ),
             if (widget.isAutoCommitting) ...[
+              8.sH,
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                 decoration: BoxDecoration(
                   color: context.semanticColors.cardBackground.withOpacity(0.5),
                   borderRadius: BorderRadius.circular(8.r),
@@ -414,8 +424,8 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox(
-                      width: 16.w,
-                      height: 16.w,
+                      width: 12.w,
+                      height: 12.w,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(
@@ -423,26 +433,18 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         ),
                       ),
                     ),
-                    12.sW,
+                    8.sW,
                     Text(
-                      'Auto-committing and pushing changes...',
+                      'Auto-committing...',
                       style: TextStyle(
                         color: context.semanticColors.textPrimary,
-                        fontSize: 13.sp,
+                        fontSize: 11.sp,
                       ),
                     ),
                   ],
                 ),
               ),
-              16.sW,
             ],
-            _buildHeaderAction(
-              'Push${aheadCount > 0 ? ' ($aheadCount)' : ''}',
-              'assets/svg/upload.svg',
-              isPrimary: true,
-              isDisabled: isPushDisabled,
-              onPressed: widget.onPush ?? () {},
-            ),
           ],
         ),
       ],
