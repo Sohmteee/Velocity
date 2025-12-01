@@ -139,10 +139,10 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
       // 3. Clear initialization provider
       ref.read(projectInitializationProvider.notifier).state = null;
 
-      // 4. Navigate back to project (index -1 is handled by sidebar logic usually,
-      // but here we want to go back to the project view.
-      // The sidebar logic sets activeTabPath.
-      // If we just set index to -1, it should show the active project.)
+      // 4. Restore active tab path so DashboardScreen knows what to show
+      ref.read(activeTabPathProvider.notifier).set(projectPath);
+
+      // 5. Navigate back to project
       ref.read(dashboardIndexProvider.notifier).setIndex(-1);
     } catch (e) {
       setState(() {
