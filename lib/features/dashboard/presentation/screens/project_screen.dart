@@ -299,7 +299,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                   .set(null); // Clear active project
 
               // Trigger scroll to bottom to show API key field
-              ref.read(settingsScrollTriggerProvider.notifier).state = true;
+              ref.read(settingsScrollTriggerProvider.notifier).set(true);
             },
             child: Text(
               'Enter Key',

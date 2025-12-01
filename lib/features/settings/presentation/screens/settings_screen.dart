@@ -50,7 +50,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.listen<bool>(settingsScrollTriggerProvider, (previous, next) {
       if (next) {
         // Reset the trigger
-        ref.read(settingsScrollTriggerProvider.notifier).state = false;
+        ref.read(settingsScrollTriggerProvider.notifier).set(false);
         // Scroll to bottom after a slight delay to ensure UI is ready
         Future.delayed(const Duration(milliseconds: 300), () {
           if (_scrollController.hasClients) {
