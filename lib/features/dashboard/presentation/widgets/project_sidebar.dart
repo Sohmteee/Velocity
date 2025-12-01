@@ -83,6 +83,7 @@ class ProjectSidebar extends ConsumerWidget {
                       ref
                           .read(activeTabPathProvider.notifier)
                           .set(project.path);
+                      ref.read(recentProjectsProvider.notifier).add(project);
                       ref.read(dashboardIndexProvider.notifier).setIndex(-1);
                     },
                     onClose: () {

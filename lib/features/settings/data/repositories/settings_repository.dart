@@ -62,4 +62,10 @@ class SettingsRepository {
       await prefs.setString(_apiKeyKey, settings.apiKey);
     }
   }
+
+  Future<void> clearAllData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await _secureStorage.deleteAll();
+  }
 }

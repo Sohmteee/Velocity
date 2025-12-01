@@ -69,4 +69,10 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     state = state.copyWith(apiKey: value);
     await _repository.saveSettings(state);
   }
+
+  Future<void> clearAllData() async {
+    await _repository.clearAllData();
+    // Reset state to default
+    state = const SettingsModel();
+  }
 }
