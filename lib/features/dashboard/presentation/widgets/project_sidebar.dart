@@ -5,6 +5,7 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 
 class ProjectSidebar extends ConsumerWidget {
   final int selectedIndex;
