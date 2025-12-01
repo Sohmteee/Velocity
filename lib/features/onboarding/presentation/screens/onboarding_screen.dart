@@ -34,7 +34,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     OnboardingSlide(
       title: 'Stay in Flow, Stay in Control',
       description:
-          'Review changes at a glance, manage multiple repositories with tabs, and work confidently with auto-saving and conflict warnings.',
+          'Review changes at a glance, manage multiple repositories with tabs, and work confidently with auto-saving.',
       imagePath: 'assets/project-overview.png',
     ),
   ];

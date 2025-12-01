@@ -10,7 +10,8 @@ import 'package:velocity/core/services/tray_service.dart';
 import 'package:velocity/core/theme/app_theme.dart';
 import 'package:velocity/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/window_title_bar.dart';
-import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
+import 'package:velocity/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:velocity/features/settings/data/repositories/settings_repository.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,7 +30,13 @@ void main() async {
     shortcutPolicy: ShortcutPolicy.requireCreate,
   );
 
-  runApp(const ProviderScope(child: VelocityApp()));
+  // Check Onboarding Status
+  final settingsRepo = SettingsRepository();
+  final hasSeenOnboarding = await settingsRepo.getHasSeenOnboarding();
+
+  runApp(
+    ProviderScope(child: VelocityApp(hasSeenOnboarding: hasSeenOnboarding)),
+  );
 
   doWhenWindowReady(() {
     const initialSize = Size(1024, 740);
@@ -41,7 +48,8 @@ void main() async {
 }
 
 class VelocityApp extends ConsumerStatefulWidget {
-  const VelocityApp({super.key});
+  final bool hasSeenOnboarding;
+  const VelocityApp({super.key, required this.hasSeenOnboarding});
 
   @override
   ConsumerState<VelocityApp> createState() => _VelocityAppState();
@@ -136,7 +144,11 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
                 child: Column(
                   children: [
                     const WindowTitleBar(),
-                    const Expanded(child: DashboardScreen()),
+                    Expanded(
+                      child: widget.hasSeenOnboarding
+                          ? const DashboardScreen()
+                          : const OnboardingScreen(),
+                    ),
                   ],
                 ),
               ),
