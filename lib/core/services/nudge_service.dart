@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 import 'package:local_notifier/local_notifier.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 import 'package:window_manager/window_manager.dart';
 
 class NudgeService {
@@ -108,7 +108,7 @@ class NudgeService {
         body:
             'It\'s been a while since your last commit. Want to save your progress?',
         actions: [
-          LocalNotificationAction(text: 'Yes, Commit'),
+          LocalNotificationAction(text: 'Yes'),
           LocalNotificationAction(text: 'Snooze'),
         ],
       );
@@ -134,8 +134,8 @@ class NudgeService {
           'NudgeService: Notification action clicked. Index: $actionIndex',
         );
         if (actionIndex == 0) {
-          // Yes, Commit
-          debugPrint('NudgeService: Handling "Yes, Commit" action');
+          // Yes
+          debugPrint('NudgeService: Handling "Yes" action');
           _handleCommitAction(path);
         } else if (actionIndex == 1) {
           // Snooze
