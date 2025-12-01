@@ -199,6 +199,13 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
     // Remove if exists to bump to end
     state = state.where((p) => p.path != project.path).toList();
     state = [...state, project];
+
+    // Limit to 10 active tabs
+    if (state.length > 10) {
+      // Remove the oldest (first in list)
+      state = state.sublist(1);
+    }
+
     _saveTabs();
   }
 
