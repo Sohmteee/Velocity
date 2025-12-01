@@ -53,9 +53,6 @@ class SettingsRepository {
     await prefs.setString(
       _diffTruncationLevelKey,
       settings.diffTruncationLevel,
-    await prefs.setString(
-      _diffTruncationLevelKey,
-      settings.diffTruncationLevel,
     );
     await prefs.setString(_fontSizeKey, settings.fontSize);
 
