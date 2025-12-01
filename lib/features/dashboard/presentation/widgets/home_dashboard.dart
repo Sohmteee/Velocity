@@ -90,7 +90,7 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
         ),
         16.sH,
         Text(
-          'Your automated AI co-pilot. Get started by adding your first project repository. Zero setup required.',
+          'Your automated Git companion. Get started by adding your first project repository. Zero setup required.',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: context.semanticColors.textSecondary,

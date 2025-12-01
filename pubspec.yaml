@@ -5,6 +5,7 @@ version: 1.0.0+1
 environment:
   sdk: ^3.10.0
 dependencies:
+  avatar_glow: ^3.0.1
   awesome_snackbar_content: ^0.1.8
   bitsdojo_window: ^0.1.6
   cupertino_icons: ^1.0.8
@@ -39,6 +40,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/app_icon.ico
+    - assets/
     - assets/icon/
     - assets/svg/
+    - assets/app_icon.ico

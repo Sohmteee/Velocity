@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 final sidebarCollapsedProvider =
     NotifierProvider<SidebarCollapsedNotifier, bool>(
@@ -13,3 +14,5 @@ class SidebarCollapsedNotifier extends Notifier<bool> {
     state = !state;
   }
 }
+
+final onboardingCompletedProvider = StateProvider<bool>((ref) => false);

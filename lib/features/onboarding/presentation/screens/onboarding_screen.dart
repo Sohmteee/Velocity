@@ -1,10 +1,13 @@
+import 'package:avatar_glow/avatar_glow.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
-import 'package:velocity/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -22,19 +25,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     OnboardingSlide(
       title: 'Welcome to Velocity',
       description:
-          'Your silent partner in Git automation. The Zero-Setup Dashboard simplifies your project management from the start.',
+          'Velocity streamlines your workflow, automates mundane tasks, and keeps your projects perfectly organized, right from your personalized dashboard.',
       imagePath: 'assets/home.png',
     ),
     OnboardingSlide(
       title: 'Your Intelligent Auto-Pilot',
       description:
-          'Velocity monitors your work, crafts smart commit messages with AI, and gently nudges you to save progress without breaking your focus.',
+          'Velocity monitors your work, crafts smart commit messages with AI, and automatically commits and pushes your changes, keeping your repository up-to-date without interrupting your flow.',
       imagePath: 'assets/ai-commit.jpeg',
     ),
     OnboardingSlide(
       title: 'Stay in Flow, Stay in Control',
       description:
-          'Review changes at a glance, manage multiple repositories with tabs, and work confidently with auto-saving.',
+          'Review changes at a glance, manage multiple repositories with tabs, and work confidently with auto-saving. Velocity keeps you in control, ensuring your focus remains on coding.',
       imagePath: 'assets/project-overview.png',
     ),
   ];
@@ -55,11 +58,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final repository = ref.read(settingsRepositoryProvider);
     await repository.setHasSeenOnboarding(true);
 
-    if (mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const DashboardScreen()),
-      );
-    }
+    // Update the provider to switch view in main.dart
+    ref.read(onboardingCompletedProvider.notifier).state = true;
   }
 
   void _onContinue() {
@@ -87,7 +87,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  24.sH,
                   // Logo or Header (Optional, kept minimal as per design)
+                  Center(
+                    child: AvatarGlow(
+                      glowColor: context.semanticColors.primary,
+                      glowRadiusFactor: 0.2,
+                      child: Container(
+                        padding: 12.padAll,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: context.semanticColors.sidebarBackground,
+                        ),
+                        child: SvgPicture.asset(
+                          'assets/svg/icon.svg',
+                          height: 128.h,
+                        ),
+                      ),
+                    ),
+                  ),
                   const Spacer(),
 
                   // PageView for Text
@@ -115,7 +133,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 )
                                 .animate()
                                 .fadeIn(duration: 600.ms)
-                                .slideX(begin: -0.1, end: 0),
+                                .slideY(begin: -0.2, end: 0),
                             16.verticalSpace,
                             Text(
                                   slide.description,
@@ -128,7 +146,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 )
                                 .animate()
                                 .fadeIn(duration: 600.ms, delay: 100.ms)
-                                .slideX(begin: -0.1, end: 0),
+                                .slideY(begin: 0.2, end: 0),
                           ],
                         );
                       },
@@ -248,10 +266,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ),
                         ],
                       ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Image.asset(
-                        _slides[_currentIndex].imagePath,
-                        fit: BoxFit.contain,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12.r),
+                        child: Image.asset(
+                          _slides[_currentIndex].imagePath,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
                   ),

@@ -6,12 +6,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:local_notifier/local_notifier.dart';
 import 'package:velocity/core/app_colors.dart';
 import 'package:velocity/core/providers/git_providers.dart';
+import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/services/tray_service.dart';
 import 'package:velocity/core/theme/app_theme.dart';
 import 'package:velocity/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/window_title_bar.dart';
 import 'package:velocity/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:velocity/features/settings/data/repositories/settings_repository.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,9 +36,7 @@ void main() async {
   final settingsRepo = SettingsRepository();
   final hasSeenOnboarding = await settingsRepo.getHasSeenOnboarding();
 
-  runApp(
-    ProviderScope(child: VelocityApp(hasSeenOnboarding: hasSeenOnboarding)),
-  );
+  runApp(ProviderScope(child: VelocityApp(hasSeenOnboarding: false)));
 
   doWhenWindowReady(() {
     const initialSize = Size(1024, 740);
@@ -59,6 +59,14 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
   @override
   void initState() {
     super.initState();
+
+    // Initialize the provider with the passed value
+    // We use addPostFrameCallback to ensure the provider is ready
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(onboardingCompletedProvider.notifier).state =
+          widget.hasSeenOnboarding;
+    });
+
     TrayService().onMenuItemSelected = (action) {
       // Schedule on next frame to avoid blocking the tray callback
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -87,6 +95,8 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
+    // Watch the onboarding state
+    final hasSeenOnboarding = ref.watch(onboardingCompletedProvider);
 
     ThemeMode themeMode;
     switch (settings.themeMode) {
@@ -145,7 +155,7 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
                   children: [
                     const WindowTitleBar(),
                     Expanded(
-                      child: widget.hasSeenOnboarding
+                      child: hasSeenOnboarding
                           ? const DashboardScreen()
                           : const OnboardingScreen(),
                     ),
