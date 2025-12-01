@@ -11,7 +11,7 @@ class TrayService {
         ? 'assets/app_icon.ico'
         : 'assets/app_icon.png';
 
-    await _systemTray.initSystemTray(title: "GitPilot", iconPath: iconPath);
+    await _systemTray.initSystemTray(title: "Velocity", iconPath: iconPath);
 
     final Menu menu = Menu();
     await menu.buildFrom([

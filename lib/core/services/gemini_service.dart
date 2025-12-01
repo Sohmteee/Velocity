@@ -38,17 +38,11 @@ $processedDiff
 
     final content = [Content.text(prompt)];
     try {
-      final stopwatch = Stopwatch()..start();
       developer.log('GeminiService: Sending request to Gemini API...');
 
       final response = await model
           .generateContent(content)
           .timeout(const Duration(seconds: 10));
-
-      stopwatch.stop();
-      developer.log(
-        'GeminiService: Received response in ${stopwatch.elapsedMilliseconds}ms',
-      );
 
       final text = response.text ?? 'Update files';
       // Strip markdown code block syntax if present

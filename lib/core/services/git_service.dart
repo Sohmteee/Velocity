@@ -28,12 +28,9 @@ class GitService {
   Future<String> add(String path) async {
     return _lock.protect(() async {
       try {
-        final stopwatch = Stopwatch()..start();
         debugPrint('GitService: Running git add . in $path');
         var result = await _shell.cd(path).run('git add .');
-        debugPrint(
-          'GitService: git add output: ${result.outText} (Duration: ${stopwatch.elapsedMilliseconds}ms)',
-        );
+        debugPrint('GitService: git add output: ${result.outText}');
         return result.outText;
       } on ShellException catch (e) {
         throw Exception(
@@ -281,11 +278,10 @@ class GitService {
 
   Future<String> getStagedDiff(String path) async {
     try {
-      final stopwatch = Stopwatch()..start();
       debugPrint('GitService: Running git diff --cached in $path');
       var result = await _shell.cd(path).run('git diff --cached');
       debugPrint(
-        'GitService: git diff --cached output length: ${result.outText.length} (Duration: ${stopwatch.elapsedMilliseconds}ms)',
+        'GitService: git diff --cached output length: ${result.outText.length}',
       );
       return result.outText;
     } catch (e) {
@@ -306,11 +302,7 @@ class GitService {
 
   Future<String> runGitCommand(List<String> args, String path) async {
     try {
-      final stopwatch = Stopwatch()..start();
       var result = await _shell.cd(path).run('git ${args.join(' ')}');
-      debugPrint(
-        'GitService: git ${args.join(' ')} completed in ${stopwatch.elapsedMilliseconds}ms',
-      );
       return result.outText;
     } catch (e) {
       rethrow;
@@ -356,8 +348,6 @@ class GitService {
   }
 
   Future<Map<String, int>> getSyncStatus(String path) async {
-    // This involves fetch, which is a network/write op (updates FETCH_HEAD).
-    // So we should keep it locked.
     // This involves fetch, which is a network/write op (updates FETCH_HEAD).
     // We remove the lock to prevent blocking local operations like add/commit.
     // git fetch is generally safe to run concurrently with local index operations.

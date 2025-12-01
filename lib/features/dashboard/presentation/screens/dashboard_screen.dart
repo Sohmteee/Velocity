@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
@@ -10,7 +11,6 @@ import 'package:velocity/features/dashboard/presentation/screens/project_screen.
 import 'package:velocity/features/dashboard/presentation/widgets/home_dashboard.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_sidebar.dart';
 import 'package:velocity/features/settings/presentation/screens/settings_screen.dart';
-import 'package:path/path.dart' as p;
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});

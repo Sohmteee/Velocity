@@ -4,12 +4,12 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:timeago/timeago.dart' as timeago;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:timeago/timeago.dart' as timeago;
 
 class HomeDashboard extends StatefulWidget {
   final List<Project> recentProjects;
@@ -55,7 +55,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
     return Column(
       children: [
         Text(
-          'Welcome to GitPilot',
+          'Welcome to Velocity',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: context.semanticColors.textPrimary,

@@ -109,7 +109,7 @@ class NudgeService {
             'It\'s been a while since your last commit. Want to save your progress?',
         actions: [
           LocalNotificationAction(text: 'Yes'),
-          LocalNotificationAction(text: 'Snooze'),
+          LocalNotificationAction(text: 'Maybe Later'),
         ],
       );
 
@@ -138,8 +138,8 @@ class NudgeService {
           debugPrint('NudgeService: Handling "Yes" action');
           _handleCommitAction(path);
         } else if (actionIndex == 1) {
-          // Snooze
-          debugPrint('NudgeService: Handling "Snooze" action');
+          // Maybe Later
+          debugPrint('NudgeService: Handling "Maybe Later" action');
           snooze(path);
         }
         _activeNotifications.remove(path);

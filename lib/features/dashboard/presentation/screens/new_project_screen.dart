@@ -56,7 +56,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                 ),
                 16.sH,
                 Text(
-                  'Select a folder to start tracking with GitPilot',
+                  'Select a folder to start tracking with Velocity',
                   style: TextStyle(
                     color: context.semanticColors.textSecondary,
                     fontSize: 16.sp,

@@ -2,13 +2,13 @@ import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:local_notifier/local_notifier.dart';
 import 'package:velocity/core/app_colors.dart';
 import 'package:velocity/core/services/tray_service.dart';
 import 'package:velocity/core/theme/app_theme.dart';
 import 'package:velocity/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/window_title_bar.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
-import 'package:local_notifier/local_notifier.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,11 +19,11 @@ void main() async {
 
   // Initialize Local Notifier
   await localNotifier.setup(
-    appName: 'GitPilot',
+    appName: 'Velocity',
     shortcutPolicy: ShortcutPolicy.requireCreate,
   );
 
-  runApp(const ProviderScope(child: GitPilotApp()));
+  runApp(const ProviderScope(child: VelocityApp()));
 
   doWhenWindowReady(() {
     const initialSize = Size(1024, 740);
@@ -34,8 +34,8 @@ void main() async {
   });
 }
 
-class GitPilotApp extends ConsumerWidget {
-  const GitPilotApp({super.key});
+class VelocityApp extends ConsumerWidget {
+  const VelocityApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,7 +63,7 @@ class GitPilotApp extends ConsumerWidget {
           splitScreenMode: true,
           builder: (context, child) {
             return MaterialApp(
-              title: 'GitPilot',
+              title: 'Velocity',
               debugShowCheckedModeBanner: false,
               themeMode: themeMode,
               theme: AppTheme.light,

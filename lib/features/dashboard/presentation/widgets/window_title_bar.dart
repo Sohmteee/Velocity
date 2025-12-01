@@ -1,6 +1,8 @@
 import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/utils/responsive.dart';
 
 class WindowTitleBar extends StatelessWidget {
   const WindowTitleBar({super.key});
@@ -8,10 +10,18 @@ class WindowTitleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 32,
+      height: 38,
       color: context.semanticColors.background,
       child: Row(
         children: [
+          Padding(
+            padding: 16.padL,
+            child: SvgPicture.asset(
+              'assets/svg/sidebar.svg',
+              height: 24.sp,
+              color: context.semanticColors.textSecondary,
+            ),
+          ),
           Expanded(child: MoveWindow()),
           const WindowButtons(),
         ],

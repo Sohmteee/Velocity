@@ -172,7 +172,6 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     }
 
     setState(() => _isAutoCommitting = true);
-    final stopwatch = Stopwatch()..start();
     try {
       // Ensure settings are loaded
       await ref.read(settingsProvider.notifier).ensureInitialized;
@@ -181,43 +180,24 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       final geminiService = ref.read(geminiServiceProvider);
 
       // 1. Git Add
-      developer.log('Auto Commit: Staging files... (T+${stopwatch.elapsedMilliseconds}ms)');
-      final addStopwatch = Stopwatch()..start();
       await ref.read(gitServiceProvider).add(widget.project.path);
-      developer.log('Auto Commit: Staging complete in ${addStopwatch.elapsedMilliseconds}ms (T+${stopwatch.elapsedMilliseconds}ms)');
-
       // 2. Get Diff
-      developer.log('Auto Commit: Getting staged diff... (T+${stopwatch.elapsedMilliseconds}ms)');
-      final diffStopwatch = Stopwatch()..start();
       final diff = await ref
           .read(gitServiceProvider)
           .getStagedDiff(widget.project.path);
-      developer.log('Auto Commit: Diff retrieved in ${diffStopwatch.elapsedMilliseconds}ms (Length: ${diff.length}) (T+${stopwatch.elapsedMilliseconds}ms)');
-
       // 3. Generate Message
-      developer.log('Auto Commit: Generating commit message... (T+${stopwatch.elapsedMilliseconds}ms)');
-      final geminiStopwatch = Stopwatch()..start();
       final message = await geminiService.generateCommitMessage(
         settings.apiKey,
         diff,
       );
-      developer.log('Auto Commit: Message generated in ${geminiStopwatch.elapsedMilliseconds}ms (T+${stopwatch.elapsedMilliseconds}ms)');
-
       // 4. Commit
-      developer.log('Auto Commit: Committing... (T+${stopwatch.elapsedMilliseconds}ms)');
-      final commitStopwatch = Stopwatch()..start();
       final result = await ref
           .read(gitServiceProvider)
           .commit(widget.project.path, message);
-      developer.log('Auto Commit: Commit complete in ${commitStopwatch.elapsedMilliseconds}ms (T+${stopwatch.elapsedMilliseconds}ms)');
-
       // 5. Push
-      developer.log('Auto Commit: Pushing... (T+${stopwatch.elapsedMilliseconds}ms)');
-      final pushStopwatch = Stopwatch()..start();
       final pushResult = await ref
           .read(gitServiceProvider)
           .push(widget.project.path);
-      developer.log('Auto Commit: Push complete in ${pushStopwatch.elapsedMilliseconds}ms (T+${stopwatch.elapsedMilliseconds}ms)');
 
       developer.log(result);
       developer.log(pushResult);
@@ -363,30 +343,17 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     );
 
     String initialMessage = '';
-    final stopwatch = Stopwatch()..start();
-
     try {
-      developer.log(
-        'Manual Commit: Staging files... (T+${stopwatch.elapsedMilliseconds}ms)',
-      );
-      final addStopwatch = Stopwatch()..start();
+      developer.log('Manual Commit: Staging files...');
       await ref.read(gitServiceProvider).add(widget.project.path);
-      developer.log(
-        'Manual Commit: Staging complete in ${addStopwatch.elapsedMilliseconds}ms (T+${stopwatch.elapsedMilliseconds}ms)',
-      );
 
-      developer.log(
-        'Manual Commit: Getting git diff... (T+${stopwatch.elapsedMilliseconds}ms)',
-      );
-      final diffStopwatch = Stopwatch()..start();
+      developer.log('Manual Commit: Getting git diff...');
       // We use --cached because we just staged the files
       final diff = await ref.read(gitServiceProvider).runGitCommand([
         'diff',
         '--cached',
       ], widget.project.path);
-      developer.log(
-        'Manual Commit: Git diff retrieved in ${diffStopwatch.elapsedMilliseconds}ms (Length: ${diff.length}) (T+${stopwatch.elapsedMilliseconds}ms)',
-      );
+      developer.log('Manual Commit: Git diff length: ${diff.length}');
 
       if (diff.trim().isEmpty) {
         developer.log('Manual Commit: Diff is empty');
@@ -399,25 +366,17 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
         return;
       }
 
-      developer.log(
-        'Manual Commit: Generating commit message with Gemini... (T+${stopwatch.elapsedMilliseconds}ms)',
-      );
-      final geminiStopwatch = Stopwatch()..start();
+      developer.log('Manual Commit: Generating commit message with Gemini...');
       initialMessage = await geminiService.generateCommitMessage(
         settings.apiKey,
         diff,
       );
-      developer.log(
-        'Manual Commit: Message generated in ${geminiStopwatch.elapsedMilliseconds}ms (T+${stopwatch.elapsedMilliseconds}ms)',
-      );
-      developer.log('Manual Commit: Message content: $initialMessage');
+      developer.log('Manual Commit: Message generated: $initialMessage');
     } catch (e) {
       developer.log('Manual Commit: Error generating message: $e');
       initialMessage = 'Failed to generate message: $e';
     } finally {
-      developer.log(
-        'Manual Commit: Closing loading dialog (Total: ${stopwatch.elapsedMilliseconds}ms)',
-      );
+      developer.log('Manual Commit: Closing loading dialog');
       if (mounted) Navigator.pop(context); // Close loading
     }
 

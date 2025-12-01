@@ -18,47 +18,11 @@ class ProjectSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 250.w,
+      width: 200.w,
       color: context.semanticColors.sidebarBackground,
       child: Column(
         children: [
-          // App Logo/Title
-          Padding(
-            padding: EdgeInsets.all(24.w),
-            child: Row(
-              children: [
-                Container(
-                  width: 32.w,
-                  height: 32.w,
-                  decoration: BoxDecoration(
-                    color: context.semanticColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      'GP',
-                      style: TextStyle(
-                        color: context.semanticColors.textPrimary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.sp,
-                      ),
-                    ),
-                  ),
-                ),
-                12.sW,
-                Text(
-                  'GitPilot',
-                  style: TextStyle(
-                    color: context.semanticColors.textPrimary,
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          32.sH,
-          // Navigation Items
+          // 12.sH,
           _buildNavItem(context, 0, 'Home', 'assets/svg/house-blank.svg'),
           _buildNavItem(
             context,
@@ -172,8 +136,8 @@ class ProjectSidebar extends StatelessWidget {
             children: [
               SvgPicture.asset(
                 iconPath,
-                width: 20.sp,
-                height: 20.sp,
+                width: 18.sp,
+                height: 18.sp,
                 colorFilter: ColorFilter.mode(
                   isSelected
                       ? context.semanticColors.primary
