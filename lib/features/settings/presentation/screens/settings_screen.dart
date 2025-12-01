@@ -227,16 +227,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required List<Widget> children,
   }) {
     return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
         color: context.semanticColors.cardBackground.withOpacity(0.5),
         borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: context.semanticColors.border),
       ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: true,
-          title: Text(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
             title,
             style: TextStyle(
               color: context.semanticColors.textPrimary,
@@ -244,11 +245,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          iconColor: context.semanticColors.textSecondary,
-          collapsedIconColor: context.semanticColors.textSecondary,
-          childrenPadding: EdgeInsets.all(24.w).copyWith(top: 0),
-          children: children,
-        ),
+          24.sH,
+          ...children,
+        ],
       ),
     );
   }

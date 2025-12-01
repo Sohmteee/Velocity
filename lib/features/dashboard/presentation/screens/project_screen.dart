@@ -117,7 +117,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     // Poll every 5 seconds to catch any missed events or external changes
     _pollingTimer?.cancel();
     _pollingTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (mounted && !_isAutoCommitting) {
+      if (mounted && !_isAutoCommitting && !_isLoading) {
         // Only refresh status (fast), don't force sync (slow fetch)
         ref.invalidate(projectStatusProvider(widget.project.path));
       }
@@ -125,11 +125,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   }
 
   void _handleFileChange(String path) async {
-    // Skip refresh if auto-committing to avoid index.lock contention
-    if (_isAutoCommitting) {
-      debugPrint(
-        'ProjectScreen: Skipping refresh due to auto-commit in progress',
-      );
+    // Skip refresh if auto-committing OR loading (manual commit) to avoid index.lock contention
+    if (_isAutoCommitting || _isLoading) {
+      debugPrint('ProjectScreen: Skipping refresh due to active operation');
       return;
     }
 

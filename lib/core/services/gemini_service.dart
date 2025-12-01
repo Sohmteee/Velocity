@@ -12,25 +12,20 @@ class GeminiService {
     );
 
     // Truncate diff to avoid hitting token limits and speed up processing
-    // 4000 chars is usually enough context for a good summary
+    // Reduced to 2500 chars for faster processing
     String processedDiff = diff;
-    if (processedDiff.length > 4000) {
+    if (processedDiff.length > 2500) {
       processedDiff =
-          '${processedDiff.substring(0, 4000)}\n... (diff truncated)';
+          '${processedDiff.substring(0, 2500)}\n... (diff truncated)';
     }
 
     final prompt =
         '''
-You are an expert developer. Generate a concise, past-tense git commit message based on the following diff.
-
-Format rules:
-1. **PRIORITY**: Try to summarize the changes in a SINGLE line if possible.
-2. Only use a multi-line format (summary + bullet points) if the changes are complex or cover multiple distinct areas that cannot be captured in one line.
-3. If using multi-line:
-   - First line: Summary/heading (NO hyphen/bullet).
-   - Blank line.
-   - Details: Bulleted list (using -).
-4. Do not include any other text, just the commit message.
+Generate a concise git commit message for this diff.
+Format:
+- First line: Summary (max 50 chars, no period)
+- Blank line
+- Bullet points (max 3) for details if needed
 
 Diff:
 $processedDiff
