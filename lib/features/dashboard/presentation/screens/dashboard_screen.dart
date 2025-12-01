@@ -148,6 +148,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ref.read(projectTabsProvider.notifier).addTab(newProject);
     ref.read(activeTabPathProvider.notifier).set(path);
     ref.read(recentProjectsProvider.notifier).add(newProject);
+    ref.read(dashboardIndexProvider.notifier).setIndex(-1);
   }
 
   void _openProject(Project project) {
@@ -155,5 +156,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ref.read(projectTabsProvider.notifier).addTab(project);
     ref.read(activeTabPathProvider.notifier).set(project.path);
     ref.read(recentProjectsProvider.notifier).add(project);
+    ref.read(dashboardIndexProvider.notifier).setIndex(-1);
   }
 }
