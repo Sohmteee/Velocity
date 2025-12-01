@@ -348,9 +348,10 @@ class GitService {
   }
 
   Future<Map<String, int>> getSyncStatus(String path) async {
-    // This involves fetch, which is a network/write op (updates FETCH_HEAD).
-    // We remove the lock to prevent blocking local operations like add/commit.
-    // git fetch is generally safe to run concurrently with local index operations.
+    // We rely on local remote-tracking branches (e.g. origin/main) which are updated by
+    // git push and git fetch. We do NOT fetch here to avoid race conditions or
+    // network delays causing stale reads immediately after a push.
+    // Periodic fetching should be handled separately.
     try {
       // Check if there are any commits first
       try {
@@ -368,9 +369,7 @@ class GitService {
 
       if (remote == null) return {'ahead': 0, 'behind': 0};
 
-      // Fetch first to get latest status
-      await _shell.cd(path).run('git fetch');
-
+      // Calculate ahead/behind based on current local refs
       final aheadResult = await _shell
           .cd(path)
           .run('git rev-list --count @{u}..HEAD');
