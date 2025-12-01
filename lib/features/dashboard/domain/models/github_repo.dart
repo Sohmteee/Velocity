@@ -6,6 +6,7 @@ class GitHubRepo {
   final bool isPrivate;
   final String? language;
   final DateTime updatedAt;
+  final int stargazersCount;
   final String defaultBranch;
 
   GitHubRepo({
