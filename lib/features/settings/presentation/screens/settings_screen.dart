@@ -96,12 +96,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     Divider(color: context.semanticColors.border, height: 32.h),
                     _buildToggleRow(
-                      title: 'Auto commit',
+                      title: 'Auto-commit and Push',
                       subtitle:
-                          'Automatically commit and push after AI generates a message.',
+                          'Automatically commit and push changes after a set interval.',
                       value: settings.autoCommit,
                       onChanged: (val) => settingsNotifier.setAutoCommit(val),
                     ),
+                    if (settings.autoCommit) ...[
+                      Divider(
+                        color: context.semanticColors.border,
+                        height: 32.h,
+                      ),
+                      _buildDropdownRow(
+                        title: 'Auto-Commit Interval',
+                        subtitle: 'How often to automatically commit changes.',
+                        value: settings.autoCommitInterval,
+                        items: [
+                          '1 minute',
+                          '2 minutes',
+                          '5 minutes',
+                          '10 minutes',
+                          '15 minutes',
+                          '20 minutes',
+                          '30 minutes',
+                          '1 hour',
+                        ],
+                        onChanged: (val) =>
+                            settingsNotifier.setAutoCommitInterval(val!),
+                      ),
+                      Divider(
+                        color: context.semanticColors.border,
+                        height: 32.h,
+                      ),
+                      _buildToggleRow(
+                        title: 'Notify before auto-commit',
+                        subtitle:
+                            'Ask for confirmation before committing automatically.',
+                        value: settings.notifyBeforeAutoCommit,
+                        onChanged: (val) =>
+                            settingsNotifier.setNotifyBeforeAutoCommit(val),
+                      ),
+                    ],
                   ],
                 ),
                 16.sH,
@@ -131,30 +166,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       items: ['Low', 'Medium', 'High', 'Very High', 'Max'],
                       onChanged: (val) =>
                           settingsNotifier.setDiffTruncationLevel(val!),
-                    ),
-                  ],
-                ),
-                16.sH,
-                _buildSection(
-                  title: 'Notifications',
-                  children: [
-                    _buildDropdownRow(
-                      title: 'Gentle Nudge Interval',
-                      subtitle: 'Reminds you to commit uncommitted changes.',
-                      value: settings.nudgeInterval,
-                      items: [
-                        'Off',
-                        '1 minute',
-                        '2 minutes',
-                        '5 minutes',
-                        '10 minutes',
-                        '15 minutes',
-                        '20 minutes',
-                        '30 minutes',
-                        '1 hour',
-                      ],
-                      onChanged: (val) =>
-                          settingsNotifier.setNudgeInterval(val!),
                     ),
                   ],
                 ),

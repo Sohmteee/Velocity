@@ -6,13 +6,13 @@ import 'package:local_notifier/local_notifier.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 import 'package:window_manager/window_manager.dart';
 
-class NudgeService {
+class AutoCommitService {
   final Ref _ref;
   final Map<String, Timer> _activeTimers = {};
   final Map<String, bool> _isSnoozed = {};
   final Map<String, LocalNotification> _activeNotifications = {};
 
-  NudgeService(this._ref);
+  AutoCommitService(this._ref);
 
   final _commitRequestController = StreamController<String>.broadcast();
   Stream<String> get commitRequestStream => _commitRequestController.stream;
@@ -24,7 +24,7 @@ class NudgeService {
 
     if (_isSnoozed[path] == true) {
       debugPrint(
-        'NudgeService: Project $path was snoozed. Resetting snooze and starting timer.',
+        'AutoCommitService: Project $path was snoozed. Resetting snooze and starting timer.',
       );
       _isSnoozed[path] = false;
       // Start timer again since a new change happened after snooze
@@ -35,7 +35,7 @@ class NudgeService {
     // If timer is already running, do nothing (we count from the FIRST change)
     if (_activeTimers.containsKey(path)) {
       debugPrint(
-        'NudgeService: Timer already running for $path. Ignoring change.',
+        'AutoCommitService: Timer already running for $path. Ignoring change.',
       );
       return;
     }
@@ -55,16 +55,17 @@ class NudgeService {
 
   void _startTimer(String path) {
     final settings = _ref.read(settingsProvider);
-    final intervalStr = settings.nudgeInterval;
 
-    debugPrint(
-      'NudgeService: Attempting to start timer. Interval setting: "$intervalStr"',
-    );
-
-    if (intervalStr == 'Off') {
-      debugPrint('NudgeService: Nudge is Off.');
+    if (!settings.autoCommit) {
+      debugPrint('AutoCommitService: Auto-commit is disabled.');
       return;
     }
+
+    final intervalStr = settings.autoCommitInterval;
+
+    debugPrint(
+      'AutoCommitService: Attempting to start timer. Interval setting: "$intervalStr"',
+    );
 
     int minutes = 0;
     if (intervalStr.contains('hour')) {
@@ -74,17 +75,17 @@ class NudgeService {
     }
 
     if (minutes <= 0) {
-      debugPrint('NudgeService: Invalid interval minutes: $minutes');
+      debugPrint('AutoCommitService: Invalid interval minutes: $minutes');
       return;
     }
 
     debugPrint(
-      'NudgeService: Starting Nudge Timer for $path: $minutes minutes',
+      'AutoCommitService: Starting Auto-Commit Timer for $path: $minutes minutes',
     );
 
     _activeTimers[path] = Timer(Duration(minutes: minutes), () {
-      debugPrint('NudgeService: Timer Fired for $path');
-      _triggerNotification(path);
+      debugPrint('AutoCommitService: Timer Fired for $path');
+      _handleTimerFired(path);
       _activeTimers.remove(path);
     });
   }
@@ -94,22 +95,37 @@ class NudgeService {
     _activeTimers.remove(path);
   }
 
+  Future<void> _handleTimerFired(String path) async {
+    final settings = _ref.read(settingsProvider);
+
+    if (settings.notifyBeforeAutoCommit) {
+      await _triggerNotification(path);
+    } else {
+      // Silent mode: just do it
+      debugPrint(
+        'AutoCommitService: Silent mode. Committing immediately for $path',
+      );
+      _commitRequestController.add(path);
+    }
+  }
+
   Future<void> _triggerNotification(String path) async {
     try {
-      debugPrint('NudgeService: _triggerNotification called for $path');
+      debugPrint('AutoCommitService: _triggerNotification called for $path');
 
       // Sanitize path for identifier (remove special chars)
       final sanitizedPath = path.replaceAll(RegExp(r'[^\w]+'), '_');
-      debugPrint('NudgeService: Sanitized identifier: nudge_$sanitizedPath');
+      debugPrint(
+        'AutoCommitService: Sanitized identifier: autocommit_$sanitizedPath',
+      );
 
       final notification = LocalNotification(
-        identifier: 'nudge_$sanitizedPath',
-        title: 'Gentle Nudge 🌿',
-        body:
-            'It\'s been a while since your last commit. Want to save your progress?',
+        identifier: 'autocommit_$sanitizedPath',
+        title: 'Auto-Commit Ready 🚀',
+        body: 'Changes detected. Ready to auto-commit and push?',
         actions: [
-          LocalNotificationAction(text: 'Yes'),
-          LocalNotificationAction(text: 'Maybe Later'),
+          LocalNotificationAction(text: 'Proceed'),
+          LocalNotificationAction(text: 'Snooze'),
         ],
       );
 
@@ -117,44 +133,40 @@ class NudgeService {
       _activeNotifications[path] = notification;
 
       notification.onClick = () {
-        debugPrint('NudgeService: DEBUG: Notification onClick fired!');
-        debugPrint('NudgeService: Notification body clicked');
+        debugPrint('AutoCommitService: DEBUG: Notification onClick fired!');
         windowManager.show();
         windowManager.focus();
-        // Treat body click as "Yes" if they click the notification itself
+        // Treat body click as "Proceed"
         _handleCommitAction(path);
         _activeNotifications.remove(path);
       };
 
       notification.onClickAction = (actionIndex) {
         debugPrint(
-          'NudgeService: DEBUG: Notification onClickAction fired! Index: $actionIndex',
-        );
-        debugPrint(
-          'NudgeService: Notification action clicked. Index: $actionIndex',
+          'AutoCommitService: DEBUG: Notification onClickAction fired! Index: $actionIndex',
         );
         if (actionIndex == 0) {
-          // Yes
-          debugPrint('NudgeService: Handling "Yes" action');
+          // Proceed
+          debugPrint('AutoCommitService: Handling "Proceed" action');
           _handleCommitAction(path);
         } else if (actionIndex == 1) {
-          // Maybe Later
-          debugPrint('NudgeService: Handling "Maybe Later" action');
+          // Snooze
+          debugPrint('AutoCommitService: Handling "Snooze" action');
           snooze(path);
         }
         _activeNotifications.remove(path);
       };
 
-      debugPrint('NudgeService: Calling notification.show()');
+      debugPrint('AutoCommitService: Calling notification.show()');
       await notification.show();
-      debugPrint('NudgeService: notification.show() completed');
+      debugPrint('AutoCommitService: notification.show() completed');
     } catch (e, stack) {
-      debugPrint('NudgeService: Error showing notification: $e\n$stack');
+      debugPrint('AutoCommitService: Error showing notification: $e\n$stack');
     }
   }
 
   Future<void> _handleCommitAction(String path) async {
-    debugPrint('NudgeService: User clicked commit for $path');
+    debugPrint('AutoCommitService: User clicked commit for $path');
 
     // Bring app to foreground
     await windowManager.show();
@@ -163,6 +175,6 @@ class NudgeService {
     // Signal ProjectScreen to handle the actual commit logic
     _commitRequestController.add(path);
 
-    debugPrint('NudgeService: Commit request added to stream for $path');
+    debugPrint('AutoCommitService: Commit request added to stream for $path');
   }
 }

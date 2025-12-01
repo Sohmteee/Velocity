@@ -49,8 +49,13 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     await _repository.saveSettings(state);
   }
 
-  Future<void> setNudgeInterval(String value) async {
-    state = state.copyWith(nudgeInterval: value);
+  Future<void> setAutoCommitInterval(String value) async {
+    state = state.copyWith(autoCommitInterval: value);
+    await _repository.saveSettings(state);
+  }
+
+  Future<void> setNotifyBeforeAutoCommit(bool value) async {
+    state = state.copyWith(notifyBeforeAutoCommit: value);
     await _repository.saveSettings(state);
   }
 

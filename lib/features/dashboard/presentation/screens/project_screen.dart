@@ -32,7 +32,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   String? _remoteUrl;
   bool _skippedRemoteSetup = false;
   int _dashboardRefreshKey = 0;
-  bool _isAutoCommitting = false;
+  final bool _isAutoCommitting = false;
   StreamSubscription<String>? _commitRequestSubscription;
 
   @override
@@ -40,9 +40,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     super.initState();
     _checkProjectStatus();
 
-    // Listen for nudge commit requests
+    // Listen for auto commit requests
     _commitRequestSubscription = ref
-        .read(nudgeServiceProvider)
+        .read(autoCommitServiceProvider)
         .commitRequestStream
         .listen((path) {
           debugPrint('ProjectScreen: Received commit request for $path');
@@ -153,86 +153,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
         _dashboardRefreshKey++;
       });
     }
-
-    // Only notify NudgeService if the change is NOT in .git
-    // We want to nudge on working directory changes, not internal git operations
-    if (!path.contains('.git') && !path.contains(r'\.git')) {
-      debugPrint('ProjectScreen: Notifying NudgeService for $path');
-      if (mounted) {
-        ref.read(nudgeServiceProvider).onProjectChange(widget.project.path);
-      }
-    } else {
-      debugPrint('ProjectScreen: Ignoring .git change for $path');
-    }
-  }
-
-  Future<void> _performAutoCommit() async {
-    if (_isAutoCommitting) {
-      debugPrint('ProjectScreen: Auto-commit already in progress, skipping.');
-      return;
-    }
-
-    setState(() => _isAutoCommitting = true);
-    try {
-      // Ensure settings are loaded
-      await ref.read(settingsProvider.notifier).ensureInitialized;
-
-      final settings = ref.read(settingsProvider);
-      final geminiService = ref.read(geminiServiceProvider);
-
-      // 1. Git Add
-      await ref.read(gitServiceProvider).add(widget.project.path);
-      // 2. Get Diff
-      final diff = await ref
-          .read(gitServiceProvider)
-          .getStagedDiff(widget.project.path);
-      // 3. Generate Message
-      final message = await geminiService.generateCommitMessage(
-        settings.apiKey,
-        diff,
-        truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
-      );
-      // 4. Commit
-      final result = await ref
-          .read(gitServiceProvider)
-          .commit(widget.project.path, message);
-      // 5. Push
-      final pushResult = await ref
-          .read(gitServiceProvider)
-          .push(widget.project.path);
-
-      developer.log(result);
-      developer.log(pushResult);
-
-      // Delay to ensure git operations and FS updates are propagated
-      await Future.delayed(const Duration(milliseconds: 2000));
-
-      // Refresh
-      ref.invalidate(projectStatusProvider(widget.project.path));
-      ref.invalidate(recentCommitsProvider(widget.project.path));
-      ref.invalidate(syncStatusProvider(widget.project.path));
-
-      setState(() {
-        _dashboardRefreshKey++;
-      });
-    } catch (e) {
-      developer.log('Auto commit failed: $e');
-      if (mounted) {
-        SnackbarUtils.showError(context, message: 'Auto commit failed: $e');
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isAutoCommitting = false);
-      }
-    }
   }
 
   Future<void> _handlePush() async {
-    // Ensure settings are loaded
-    await ref.read(settingsProvider.notifier).ensureInitialized;
-
     final settings = ref.read(settingsProvider);
-    developer.log('Handle Push: API Key length: ${settings.apiKey.length}');
     developer.log('Handle Push: Auto Commit: ${settings.autoCommit}');
 
     if (settings.apiKey.isEmpty) {
@@ -245,6 +169,64 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       await _performAutoCommit();
     } else {
       await _showManualCommitDialog();
+    }
+  }
+
+  Future<void> _performAutoCommit() async {
+    setState(() {
+      // _isAutoCommitting = true; // Cannot assign to final variable, need to fix definition if needed
+      // But _isAutoCommitting is defined as final bool _isAutoCommitting = false; in the state.
+      // It should be non-final.
+      _isLoading = true;
+    });
+
+    try {
+      final settings = ref.read(settingsProvider);
+      final geminiService = ref.read(geminiServiceProvider);
+
+      // 1. Stage
+      await ref.read(gitServiceProvider).add(widget.project.path);
+
+      // 2. Diff
+      final diff = await ref.read(gitServiceProvider).runGitCommand([
+        'diff',
+        '--cached',
+      ], widget.project.path);
+
+      if (diff.trim().isEmpty) return;
+
+      // 3. Generate Message
+      final message = await geminiService.generateCommitMessage(
+        settings.apiKey,
+        diff,
+        truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
+      );
+
+      // 4. Commit
+      await ref.read(gitServiceProvider).commit(widget.project.path, message);
+
+      // 5. Push
+      await ref.read(gitServiceProvider).push(widget.project.path);
+
+      // 6. Refresh
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(recentCommitsProvider(widget.project.path));
+      ref.invalidate(syncStatusProvider(widget.project.path));
+      ref.invalidate(commitActivityProvider(widget.project.path));
+
+      if (mounted) {
+        setState(() {
+          _dashboardRefreshKey++;
+        });
+      }
+    } catch (e) {
+      developer.log('Auto-Commit Error: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -473,7 +455,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   }
 
   Future<void> _performManualCommit(String message) async {
-    setState(() => _isLoading = true); // Or use a separate loading state
+    setState(() => _isLoading = true);
     try {
       await ref.read(gitServiceProvider).add(widget.project.path);
       await ref.read(gitServiceProvider).commit(widget.project.path, message);

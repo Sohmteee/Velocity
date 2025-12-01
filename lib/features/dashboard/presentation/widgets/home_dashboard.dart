@@ -51,9 +51,9 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildWelcomeSection(),
-          48.sH,
+          36.sH,
           _buildActionCards(),
-          48.sH,
+          36.sH,
           _buildRecentWorkSection(),
         ],
       ),
@@ -75,7 +75,7 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
         ),
         16.sH,
         Text(
-          'Your automated git co-pilot. Get started by adding your first project repository. Zero setup required.',
+          'Your automated AI co-pilot. Get started by adding your first project repository. Zero setup required.',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: context.semanticColors.textSecondary,

@@ -7,7 +7,8 @@ class SettingsRepository {
   static const String _themeKey = 'theme_mode';
   static const String _openLastProjectKey = 'open_last_project';
   static const String _autoCommitKey = 'auto_commit';
-  static const String _nudgeIntervalKey = 'nudge_interval';
+  static const String _autoCommitIntervalKey = 'auto_commit_interval';
+  static const String _notifyBeforeAutoCommitKey = 'notify_before_auto_commit';
   static const String _diffTruncationLevelKey = 'diff_truncation_level';
   static const String _apiKeyKey = 'api_key';
 
@@ -30,7 +31,8 @@ class SettingsRepository {
       themeMode: prefs.getString(_themeKey) ?? 'Dark',
       openLastProject: prefs.getBool(_openLastProjectKey) ?? true,
       autoCommit: prefs.getBool(_autoCommitKey) ?? false,
-      nudgeInterval: prefs.getString(_nudgeIntervalKey) ?? '1 minute',
+      autoCommitInterval: prefs.getString(_autoCommitIntervalKey) ?? '1 minute',
+      notifyBeforeAutoCommit: prefs.getBool(_notifyBeforeAutoCommitKey) ?? true,
       diffTruncationLevel: prefs.getString(_diffTruncationLevelKey) ?? 'Medium',
       apiKey: apiKey,
     );
@@ -41,7 +43,11 @@ class SettingsRepository {
     await prefs.setString(_themeKey, settings.themeMode);
     await prefs.setBool(_openLastProjectKey, settings.openLastProject);
     await prefs.setBool(_autoCommitKey, settings.autoCommit);
-    await prefs.setString(_nudgeIntervalKey, settings.nudgeInterval);
+    await prefs.setString(_autoCommitIntervalKey, settings.autoCommitInterval);
+    await prefs.setBool(
+      _notifyBeforeAutoCommitKey,
+      settings.notifyBeforeAutoCommit,
+    );
     await prefs.setString(
       _diffTruncationLevelKey,
       settings.diffTruncationLevel,

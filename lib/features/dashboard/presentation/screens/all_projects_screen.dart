@@ -184,111 +184,215 @@ class _AllProjectsScreenState extends ConsumerState<AllProjectsScreen> {
   }
 }
 
-class _ProjectCard extends ConsumerWidget {
+class _ProjectCard extends ConsumerStatefulWidget {
   final Project project;
   final VoidCallback onTap;
 
   const _ProjectCard({required this.project, required this.onTap});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final recentCommitsAsync = ref.watch(recentCommitsProvider(project.path));
+  ConsumerState<_ProjectCard> createState() => _ProjectCardState();
+}
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12.r),
-        hoverColor: context.semanticColors.hoverBackground,
-        child: Container(
-          padding: EdgeInsets.all(24.w),
-          decoration: BoxDecoration(
-            color: context.semanticColors.cardBackground.withOpacity(0.5),
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: context.semanticColors.border.withOpacity(0.1),
+class _ProjectCardState extends ConsumerState<_ProjectCard> {
+  bool _isHovering = false;
+
+  Future<void> _showDeleteConfirmation(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: context.semanticColors.cardBackground,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+        insetPadding: 24.padAll,
+        contentPadding: 18.padAll,
+        actionsPadding: 14.padAll,
+        title: Text(
+          'Delete Project?',
+          style: TextStyle(
+            color: context.semanticColors.textPrimary,
+            fontSize: 20.sp,
+          ),
+        ),
+        content: Text(
+          'Remove "${widget.project.name}" from list? Files will not be deleted.',
+          style: TextStyle(
+            color: context.semanticColors.textSecondary,
+            fontSize: 14.sp,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: context.semanticColors.textSecondary,
+                fontSize: 14.sp,
+              ),
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(
+              'Delete',
+              style: TextStyle(color: Colors.red, fontSize: 14.sp),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      ref.read(recentProjectsProvider.notifier).remove(widget.project.path);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final recentCommitsAsync = ref.watch(
+      recentCommitsProvider(widget.project.path),
+    );
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovering = true),
+      onExit: (_) => setState(() => _isHovering = false),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(12.r),
+          hoverColor: context.semanticColors.hoverBackground,
+          child: Stack(
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 48.w,
-                    height: 48.w,
-                    padding: EdgeInsets.all(10.w),
-                    decoration: BoxDecoration(
-                      color: context.semanticColors.primary.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(8.r),
-                    ),
-                    child: SvgPicture.asset(
-                      'assets/svg/folder-open.svg',
-                      colorFilter: ColorFilter.mode(
-                        context.semanticColors.primary,
-                        BlendMode.srcIn,
-                      ),
-                    ),
+              Container(
+                padding: EdgeInsets.all(24.w),
+                decoration: BoxDecoration(
+                  color: context.semanticColors.cardBackground.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(
+                    color: context.semanticColors.border.withOpacity(0.1),
                   ),
-                  16.sW,
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        Text(
-                          project.name,
-                          style: TextStyle(
-                            color: context.semanticColors.textPrimary,
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
+                        Container(
+                          width: 48.w,
+                          height: 48.w,
+                          padding: EdgeInsets.all(10.w),
+                          decoration: BoxDecoration(
+                            color: context.semanticColors.primary.withOpacity(
+                              0.2,
+                            ),
+                            borderRadius: BorderRadius.circular(8.r),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          child: SvgPicture.asset(
+                            'assets/svg/folder-open.svg',
+                            colorFilter: ColorFilter.mode(
+                              context.semanticColors.primary,
+                              BlendMode.srcIn,
+                            ),
+                          ),
                         ),
-                        4.sH,
-                        Text(
-                          project.path,
-                          style: TextStyle(
-                            color: context.semanticColors.textSecondary,
-                            fontSize: 12.sp,
+                        16.sW,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.project.name,
+                                style: TextStyle(
+                                  color: context.semanticColors.textPrimary,
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              4.sH,
+                              Text(
+                                widget.project.path,
+                                style: TextStyle(
+                                  color: context.semanticColors.textSecondary,
+                                  fontSize: 12.sp,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              recentCommitsAsync.when(
-                data: (commits) {
-                  final lastCommitText = commits.isNotEmpty
-                      ? 'Last commit: ${timeago.format(DateTime.parse(commits.first['date']!).toLocal())}'
-                      : 'No commits yet';
-                  return Text(
-                    lastCommitText,
-                    style: TextStyle(
-                      color: context.semanticColors.textSecondary,
-                      fontSize: 13.sp,
+                    const Spacer(),
+                    recentCommitsAsync.when(
+                      data: (commits) {
+                        final lastCommitText = commits.isNotEmpty
+                            ? 'Last commit: ${timeago.format(DateTime.parse(commits.first['date']!).toLocal())}'
+                            : 'No commits yet';
+                        return Text(
+                          lastCommitText,
+                          style: TextStyle(
+                            color: context.semanticColors.textSecondary,
+                            fontSize: 13.sp,
+                          ),
+                        );
+                      },
+                      loading: () => Text(
+                        'Loading...',
+                        style: TextStyle(
+                          color: context.semanticColors.textSecondary,
+                          fontSize: 13.sp,
+                        ),
+                      ),
+                      error: (_, _) => Text(
+                        'Error loading status',
+                        style: TextStyle(
+                          color: Colors.red.withOpacity(0.7),
+                          fontSize: 13.sp,
+                        ),
+                      ),
                     ),
-                  );
-                },
-                loading: () => Text(
-                  'Loading...',
-                  style: TextStyle(
-                    color: context.semanticColors.textSecondary,
-                    fontSize: 13.sp,
-                  ),
-                ),
-                error: (_, _) => Text(
-                  'Error loading status',
-                  style: TextStyle(
-                    color: Colors.red.withOpacity(0.7),
-                    fontSize: 13.sp,
-                  ),
+                  ],
                 ),
               ),
+              if (_isHovering)
+                Positioned(
+                  bottom: 12.h,
+                  right: 12.w,
+                  child: InkWell(
+                    onTap: () => _showDeleteConfirmation(context),
+                    borderRadius: BorderRadius.circular(20.r),
+                    child: Container(
+                      padding: EdgeInsets.all(8.w),
+                      decoration: BoxDecoration(
+                        color: context.semanticColors.cardBackground,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: context.semanticColors.border,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: SvgPicture.asset(
+                        'assets/svg/trash.svg',
+                        width: 16.w,
+                        height: 16.w,
+                        colorFilter: const ColorFilter.mode(
+                          Colors.red,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:velocity/core/services/auto_commit_service.dart';
 import 'package:velocity/core/services/gemini_service.dart';
 import 'package:velocity/core/services/git_service.dart';
-import 'package:velocity/core/services/nudge_service.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 final gitServiceProvider = Provider<GitService>((ref) {
   return GitService();
@@ -16,8 +16,8 @@ final geminiServiceProvider = Provider<GeminiService>((ref) {
   return GeminiService();
 });
 
-final nudgeServiceProvider = Provider<NudgeService>((ref) {
-  final service = NudgeService(ref);
+final autoCommitServiceProvider = Provider<AutoCommitService>((ref) {
+  final service = AutoCommitService(ref);
 
   // Listen to git commits to stop timer
   final gitService = ref.watch(gitServiceProvider);
@@ -214,13 +214,33 @@ final projectTabsProvider =
     });
 
 class ActiveTabPathNotifier extends Notifier<String?> {
+  static const String _activeTabKey = 'active_tab_path';
+
   @override
   String? build() {
+    _loadActiveTab();
     return null;
   }
 
-  void set(String? path) {
+  Future<void> _loadActiveTab() async {
+    final prefs = await SharedPreferences.getInstance();
+    // Check if we should open last project
+    final openLast = prefs.getBool('open_last_project') ?? true;
+    if (!openLast) {
+      state = null;
+      return;
+    }
+    state = prefs.getString(_activeTabKey);
+  }
+
+  Future<void> set(String? path) async {
     state = path;
+    final prefs = await SharedPreferences.getInstance();
+    if (path != null) {
+      await prefs.setString(_activeTabKey, path);
+    } else {
+      await prefs.remove(_activeTabKey);
+    }
   }
 }
 
@@ -267,5 +287,5 @@ class CloneScreenArgumentsNotifier extends Notifier<CloneScreenArguments?> {
 
 final cloneScreenArgumentsProvider =
     NotifierProvider<CloneScreenArgumentsNotifier, CloneScreenArguments?>(() {
-  return CloneScreenArgumentsNotifier();
-});
+      return CloneScreenArgumentsNotifier();
+    });
