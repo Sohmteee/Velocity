@@ -1,6 +1,6 @@
 import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter/material.dart';
-import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/theme/semantic_theme_colors.dart';
 
 class WindowTitleBar extends StatelessWidget {
   const WindowTitleBar({super.key});

@@ -1,36 +1,36 @@
-name: gitpilot
+name: velocity
 description: "A new Flutter project."
-publish_to: 'none'
+publish_to: "none"
 version: 1.0.0+1
 environment:
   sdk: ^3.10.0
 dependencies:
+  bitsdojo_window: ^0.1.6
+  cupertino_icons: ^1.0.8
+  desktop_drop: ^0.4.4
+  file_picker: ^6.1.1
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
-  process_run: ^0.13.0
-  watcher: ^1.1.0
-  system_tray: ^2.0.2
-  local_notifier: ^0.1.5
-  google_generative_ai: ^0.4.0
-  shared_preferences: ^2.2.2
-  path: ^1.9.0
-  window_manager: ^0.3.8
-  flutter_screenutil: ^5.9.0
-  file_picker: ^6.1.1
-  google_fonts: ^6.1.0
-  flutter_svg: ^2.0.9
-  bitsdojo_window: ^0.1.6
-  timeago: ^3.7.1
-  flutter_riverpod: ^3.0.3
-  flutter_secure_storage: ^9.2.4
-  url_launcher: ^6.3.2
-  desktop_drop: ^0.4.4
   flutter_iconly: ^1.0.2
+  flutter_riverpod: ^3.0.3
+  flutter_screenutil: ^5.9.0
+  flutter_secure_storage: ^9.2.4
+  flutter_svg: ^2.0.9
+  google_fonts: ^6.1.0
+  google_generative_ai: ^0.4.0
+  local_notifier: ^0.1.5
+  path: ^1.9.1
+  process_run: ^0.13.0
+  shared_preferences: ^2.2.2
+  system_tray: ^2.0.2
+  timeago: ^3.7.1
+  url_launcher: ^6.3.2
+  watcher: ^1.1.0
+  window_manager: ^0.3.8
 dev_dependencies:
+  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
 flutter:
   uses-material-design: true
   assets:

@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.sohmtee" "\0"
-            VALUE "FileDescription", "gitpilot" "\0"
+            VALUE "FileDescription", "velocity" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "gitpilot" "\0"
+            VALUE "InternalName", "velocity" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2025 com.sohmtee. All rights reserved." "\0"
-            VALUE "OriginalFilename", "gitpilot.exe" "\0"
-            VALUE "ProductName", "gitpilot" "\0"
+            VALUE "OriginalFilename", "velocity.exe" "\0"
+            VALUE "ProductName", "velocity" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

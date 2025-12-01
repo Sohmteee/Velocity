@@ -3,16 +3,16 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gitpilot/core/providers/git_providers.dart';
-import 'package:gitpilot/core/services/watcher_service.dart';
-import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
-import 'package:gitpilot/core/utils/responsive.dart';
-import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
-import 'package:gitpilot/features/dashboard/presentation/screens/connect_repo_screen.dart';
-import 'package:gitpilot/features/dashboard/presentation/screens/initialize_git_screen.dart';
-import 'package:gitpilot/features/dashboard/presentation/widgets/project_overview.dart';
-import 'package:gitpilot/features/settings/presentation/providers/settings_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:velocity/core/providers/git_providers.dart';
+import 'package:velocity/core/services/watcher_service.dart';
+import 'package:velocity/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/dashboard/domain/models/project_model.dart';
+import 'package:velocity/features/dashboard/presentation/screens/connect_repo_screen.dart';
+import 'package:velocity/features/dashboard/presentation/screens/initialize_git_screen.dart';
+import 'package:velocity/features/dashboard/presentation/widgets/project_overview.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class ProjectScreen extends ConsumerStatefulWidget {
   final Project project;
@@ -297,7 +297,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               // Navigate to Settings
               ref
                   .read(dashboardIndexProvider.notifier)
-                  .setIndex(3); // Switch to Settings tab
+                  .setIndex(2); // Switch to Settings tab
               ref
                   .read(activeTabPathProvider.notifier)
                   .set(null); // Clear active project
@@ -339,19 +339,19 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
 
     String initialMessage = '';
     try {
-      developer.log('Staging files...');
+      developer.log('Manual Commit: Staging files...');
       await ref.read(gitServiceProvider).add(widget.project.path);
 
-      developer.log('Getting git diff...');
+      developer.log('Manual Commit: Getting git diff...');
       // We use --cached because we just staged the files
       final diff = await ref.read(gitServiceProvider).runGitCommand([
         'diff',
         '--cached',
       ], widget.project.path);
-      developer.log('Git diff length: ${diff.length}');
+      developer.log('Manual Commit: Git diff length: ${diff.length}');
 
       if (diff.trim().isEmpty) {
-        developer.log('Diff is empty');
+        developer.log('Manual Commit: Diff is empty');
         if (mounted) Navigator.pop(context); // Close loading
         if (mounted) {
           ScaffoldMessenger.of(
@@ -361,17 +361,17 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
         return;
       }
 
-      developer.log('Generating commit message with Gemini...');
+      developer.log('Manual Commit: Generating commit message with Gemini...');
       initialMessage = await geminiService.generateCommitMessage(
         settings.apiKey,
         diff,
       );
-      developer.log('Message generated: $initialMessage');
+      developer.log('Manual Commit: Message generated: $initialMessage');
     } catch (e) {
-      developer.log('Error generating message: $e');
+      developer.log('Manual Commit: Error generating message: $e');
       initialMessage = 'Failed to generate message: $e';
     } finally {
-      developer.log('Closing loading dialog');
+      developer.log('Manual Commit: Closing loading dialog');
       if (mounted) Navigator.pop(context); // Close loading
     }
 

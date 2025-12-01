@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gitpilot/features/settings/data/repositories/settings_repository.dart';
-import 'package:gitpilot/features/settings/domain/models/settings_model.dart';
+import 'package:velocity/features/settings/data/repositories/settings_repository.dart';
+import 'package:velocity/features/settings/domain/models/settings_model.dart';
 
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
   return SettingsRepository();

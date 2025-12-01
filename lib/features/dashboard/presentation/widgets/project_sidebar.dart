@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
-import 'package:gitpilot/core/utils/responsive.dart';
+import 'package:velocity/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/utils/responsive.dart';
 
 class ProjectSidebar extends StatelessWidget {
   final int selectedIndex;

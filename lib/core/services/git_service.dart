@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:gitpilot/core/utils/mutex.dart';
+import 'package:velocity/core/utils/mutex.dart';
 import 'package:process_run/shell.dart';
 
 class GitService {

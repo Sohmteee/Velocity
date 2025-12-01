@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gitpilot/core/services/gemini_service.dart';
-import 'package:gitpilot/core/services/git_service.dart';
-import 'package:gitpilot/core/services/nudge_service.dart';
-import 'package:gitpilot/features/dashboard/domain/models/project_model.dart';
+import 'package:velocity/core/services/gemini_service.dart';
+import 'package:velocity/core/services/git_service.dart';
+import 'package:velocity/core/services/nudge_service.dart';
+import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final gitServiceProvider = Provider<GitService>((ref) {

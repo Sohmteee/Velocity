@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:gitpilot/core/app_colors.dart';
-import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/app_colors.dart';
+import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {

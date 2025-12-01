@@ -1,7 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
-import 'package:gitpilot/core/utils/responsive.dart';
+import 'package:velocity/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/utils/responsive.dart';
 
 class NewProjectScreen extends StatefulWidget {
   final Function(String) onProjectSelected;

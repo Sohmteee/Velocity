@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:gitpilot/features/settings/domain/models/settings_model.dart';
+import 'package:velocity/features/settings/domain/models/settings_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SettingsRepository {

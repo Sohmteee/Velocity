@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:gitpilot/core/theme/semantic_theme_colors.dart';
-import 'package:gitpilot/core/utils/responsive.dart';
-import 'package:gitpilot/features/settings/domain/models/settings_model.dart';
-import 'package:gitpilot/features/settings/presentation/providers/settings_provider.dart';
+import 'package:velocity/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/settings/domain/models/settings_model.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});

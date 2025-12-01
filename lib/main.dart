@@ -2,12 +2,12 @@ import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:gitpilot/core/app_colors.dart';
-import 'package:gitpilot/core/services/tray_service.dart';
-import 'package:gitpilot/core/theme/app_theme.dart';
-import 'package:gitpilot/features/dashboard/presentation/screens/dashboard_screen.dart';
-import 'package:gitpilot/features/dashboard/presentation/widgets/window_title_bar.dart';
-import 'package:gitpilot/features/settings/presentation/providers/settings_provider.dart';
+import 'package:velocity/core/app_colors.dart';
+import 'package:velocity/core/services/tray_service.dart';
+import 'package:velocity/core/theme/app_theme.dart';
+import 'package:velocity/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:velocity/features/dashboard/presentation/widgets/window_title_bar.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 import 'package:local_notifier/local_notifier.dart';
 
 void main() async {
