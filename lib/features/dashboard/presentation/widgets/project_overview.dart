@@ -414,7 +414,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             if (widget.isAutoCommitting) ...[
               8.sH,
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                 decoration: BoxDecoration(
                   color: context.semanticColors.cardBackground.withOpacity(0.5),
                   borderRadius: BorderRadius.circular(8.r),
@@ -424,8 +424,8 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox(
-                      width: 12.w,
-                      height: 12.w,
+                      width: 16.w,
+                      height: 16.w,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(
@@ -433,12 +433,12 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         ),
                       ),
                     ),
-                    8.sW,
+                    12.sW,
                     Text(
-                      'Auto-committing...',
+                      'Auto-committing and pushing changes...',
                       style: TextStyle(
                         color: context.semanticColors.textPrimary,
-                        fontSize: 11.sp,
+                        fontSize: 13.sp,
                       ),
                     ),
                   ],
