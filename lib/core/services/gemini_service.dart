@@ -3,7 +3,11 @@ import 'dart:developer' as developer;
 import 'package:google_generative_ai/google_generative_ai.dart';
 
 class GeminiService {
-  Future<String> generateCommitMessage(String apiKey, String diff) async {
+  Future<String> generateCommitMessage(
+    String apiKey,
+    String diff, {
+    int truncationLimit = 5000,
+  }) async {
     if (apiKey.isEmpty) {
       throw Exception('API Key is empty');
     }
@@ -14,14 +18,14 @@ class GeminiService {
     );
 
     // Truncate diff to avoid hitting token limits and speed up processing
-    // Reduced to 5000 chars for faster processing
     String processedDiff = diff;
     developer.log('GeminiService: Original diff length: ${diff.length}');
+    developer.log('GeminiService: Truncation limit: $truncationLimit');
 
-    if (processedDiff.length > 5000) {
+    if (processedDiff.length > truncationLimit) {
       processedDiff =
-          '${processedDiff.substring(0, 5000)}\n... (diff truncated)';
-      developer.log('GeminiService: Diff truncated to 5000 chars');
+          '${processedDiff.substring(0, truncationLimit)}\n... (diff truncated)';
+      developer.log('GeminiService: Diff truncated to $truncationLimit chars');
     }
 
     final prompt =

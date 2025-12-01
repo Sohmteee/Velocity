@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/settings/domain/models/settings_model.dart';
@@ -46,10 +45,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return Column(
       children: [
-        // Header
-        _buildHeader(),
-
-        // Settings Content
         Expanded(
           child: SingleChildScrollView(
             padding: EdgeInsets.all(32.w), // Reduced padding
@@ -127,6 +122,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       },
                       onChanged: (val) => settingsNotifier.setApiKey(val),
                     ),
+                    Divider(color: context.semanticColors.border, height: 32.h),
+                    _buildDropdownRow(
+                      title: 'Diff Truncation Level',
+                      subtitle:
+                          'Controls how much context is sent to AI. Higher levels provide more context but use more tokens.',
+                      value: settings.diffTruncationLevel,
+                      items: ['Low', 'Medium', 'High', 'Very High', 'Max'],
+                      onChanged: (val) =>
+                          settingsNotifier.setDiffTruncationLevel(val!),
+                    ),
                   ],
                 ),
                 16.sH,
@@ -158,67 +163,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildHeader() {
-    return Container(
-      height: 70.h,
-      padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: context.semanticColors.border),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          // Search Bar
-          Container(
-            width: 300.w,
-            height: 38.h,
-            decoration: BoxDecoration(
-              color: context.semanticColors.cardBackground,
-              borderRadius: BorderRadius.circular(8.r),
-              border: Border.all(color: context.semanticColors.border),
-            ),
-            child: TextField(
-              style: TextStyle(
-                color: context.semanticColors.textPrimary,
-                fontSize: 13.sp,
-              ),
-              decoration: InputDecoration(
-                hintText: 'Search settings...',
-                hintStyle: TextStyle(
-                  color: context.semanticColors.textSecondary,
-                  fontSize: 13.sp,
-                ),
-                prefixIcon: Padding(
-                  padding: EdgeInsets.all(10.w),
-                  child: SvgPicture.asset(
-                    'assets/svg/search.svg',
-                    colorFilter: ColorFilter.mode(
-                      context.semanticColors.textSecondary,
-                      BlendMode.srcIn,
-                    ),
-                    width: 18.sp,
-                    height: 18.sp,
-                  ),
-                ),
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.only(bottom: 12.h),
-              ),
-            ),
-          ),
-          // const Spacer(),
-          // // Profile Icon
-          // CircleAvatar(
-          //   backgroundColor: Colors.amber[200],
-          //   radius: 18.r,
-          //   child: Icon(Icons.person, color: Colors.brown, size: 20.sp),
-          // ),
-        ],
-      ),
     );
   }
 

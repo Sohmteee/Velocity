@@ -54,6 +54,11 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     await _repository.saveSettings(state);
   }
 
+  Future<void> setDiffTruncationLevel(String value) async {
+    state = state.copyWith(diffTruncationLevel: value);
+    await _repository.saveSettings(state);
+  }
+
   Future<void> setApiKey(String value) async {
     debugPrint('Setting API Key. Length: ${value.length}');
     state = state.copyWith(apiKey: value);

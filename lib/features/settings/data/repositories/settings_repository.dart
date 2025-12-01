@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:velocity/features/settings/domain/models/settings_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:velocity/features/settings/domain/models/settings_model.dart';
 
 class SettingsRepository {
   static const String _themeKey = 'theme_mode';
   static const String _openLastProjectKey = 'open_last_project';
   static const String _autoCommitKey = 'auto_commit';
   static const String _nudgeIntervalKey = 'nudge_interval';
+  static const String _diffTruncationLevelKey = 'diff_truncation_level';
   static const String _apiKeyKey = 'api_key';
 
   final _secureStorage = const FlutterSecureStorage();
@@ -30,6 +31,7 @@ class SettingsRepository {
       openLastProject: prefs.getBool(_openLastProjectKey) ?? true,
       autoCommit: prefs.getBool(_autoCommitKey) ?? false,
       nudgeInterval: prefs.getString(_nudgeIntervalKey) ?? '1 minute',
+      diffTruncationLevel: prefs.getString(_diffTruncationLevelKey) ?? 'Medium',
       apiKey: apiKey,
     );
   }
@@ -40,6 +42,10 @@ class SettingsRepository {
     await prefs.setBool(_openLastProjectKey, settings.openLastProject);
     await prefs.setBool(_autoCommitKey, settings.autoCommit);
     await prefs.setString(_nudgeIntervalKey, settings.nudgeInterval);
+    await prefs.setString(
+      _diffTruncationLevelKey,
+      settings.diffTruncationLevel,
+    );
 
     try {
       await _secureStorage.write(key: _apiKeyKey, value: settings.apiKey);

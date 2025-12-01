@@ -190,6 +190,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       final message = await geminiService.generateCommitMessage(
         settings.apiKey,
         diff,
+        truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
       );
       // 4. Commit
       final result = await ref
@@ -369,6 +370,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       initialMessage = await geminiService.generateCommitMessage(
         settings.apiKey,
         diff,
+        truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
       );
       developer.log('Manual Commit: Message generated: $initialMessage');
     } catch (e) {
@@ -521,6 +523,23 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
         .replaceAll('Exception: ', '')
         .replaceAll(RegExp(r'^(error|fatal|hint):\s*', multiLine: true), '')
         .trim();
+  }
+
+  int _getTruncationLimit(String level) {
+    switch (level) {
+      case 'Low':
+        return 2500;
+      case 'Medium':
+        return 5000;
+      case 'High':
+        return 10000;
+      case 'Very High':
+        return 20000;
+      case 'Max':
+        return 1000000; // Effectively no limit
+      default:
+        return 5000;
+    }
   }
 
   @override

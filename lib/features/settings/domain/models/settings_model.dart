@@ -3,6 +3,7 @@ class SettingsModel {
   final bool openLastProject;
   final bool autoCommit;
   final String nudgeInterval;
+  final String diffTruncationLevel;
   final String apiKey;
 
   const SettingsModel({
@@ -10,6 +11,7 @@ class SettingsModel {
     this.openLastProject = true,
     this.autoCommit = false,
     this.nudgeInterval = '1 minute',
+    this.diffTruncationLevel = 'Medium',
     this.apiKey = '',
   });
 
@@ -18,6 +20,7 @@ class SettingsModel {
     bool? openLastProject,
     bool? autoCommit,
     String? nudgeInterval,
+    String? diffTruncationLevel,
     String? apiKey,
   }) {
     return SettingsModel(
@@ -25,6 +28,7 @@ class SettingsModel {
       openLastProject: openLastProject ?? this.openLastProject,
       autoCommit: autoCommit ?? this.autoCommit,
       nudgeInterval: nudgeInterval ?? this.nudgeInterval,
+      diffTruncationLevel: diffTruncationLevel ?? this.diffTruncationLevel,
       apiKey: apiKey ?? this.apiKey,
     );
   }
