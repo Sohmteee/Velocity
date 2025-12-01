@@ -25,6 +25,7 @@ class SettingsModel {
     bool? notifyBeforeAutoCommit,
     String? diffTruncationLevel,
     String? apiKey,
+    String? fontSize,
   }) {
     return SettingsModel(
       themeMode: themeMode ?? this.themeMode,
@@ -35,6 +36,7 @@ class SettingsModel {
           notifyBeforeAutoCommit ?? this.notifyBeforeAutoCommit,
       diffTruncationLevel: diffTruncationLevel ?? this.diffTruncationLevel,
       apiKey: apiKey ?? this.apiKey,
+      fontSize: fontSize ?? this.fontSize,
     );
   }
 }
