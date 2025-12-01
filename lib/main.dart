@@ -36,7 +36,7 @@ void main() async {
   final settingsRepo = SettingsRepository();
   final hasSeenOnboarding = await settingsRepo.getHasSeenOnboarding();
 
-  runApp(ProviderScope(child: VelocityApp(hasSeenOnboarding: false)));
+  runApp(ProviderScope(child: VelocityApp(hasSeenOnboarding: hasSeenOnboarding)));
 
   doWhenWindowReady(() {
     const initialSize = Size(1024, 740);

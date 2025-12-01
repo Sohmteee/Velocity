@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
 
-class InitializeGitScreen extends StatelessWidget {
+class InitializeGitScreen extends ConsumerWidget {
   final String projectPath;
   final VoidCallback onInitialize;
 
@@ -14,7 +17,7 @@ class InitializeGitScreen extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Column(
       children: [
         // Main Content
@@ -73,9 +76,15 @@ class InitializeGitScreen extends StatelessWidget {
                     width: double.infinity,
                     height: 52.h,
                     child: ElevatedButton.icon(
-                      onPressed: onInitialize,
+                      onPressed: () {
+                        // Set the project path in the provider
+                        ref.read(projectInitializationProvider.notifier).state =
+                            projectPath;
+                        // Navigate to Connect to GitHub screen (index 3)
+                        ref.read(dashboardIndexProvider.notifier).setIndex(3);
+                      },
                       icon: SvgPicture.asset(
-                        'assets/svg/add.svg',
+                        'assets/svg/github.svg',
                         width: 24.sp,
                         height: 24.sp,
                         colorFilter: const ColorFilter.mode(
@@ -84,7 +93,7 @@ class InitializeGitScreen extends StatelessWidget {
                         ),
                       ),
                       label: Text(
-                        'Initialize Git Repository',
+                        'Connect to GitHub',
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
@@ -97,6 +106,19 @@ class InitializeGitScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8.r),
                         ),
                         elevation: 0,
+                      ),
+                    ),
+                  ),
+                  16.sH,
+                  // Secondary Button (Initialize Locally)
+                  TextButton(
+                    onPressed: onInitialize,
+                    child: Text(
+                      'Initialize Locally',
+                      style: TextStyle(
+                        color: context.semanticColors.textSecondary,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),

@@ -8,6 +8,7 @@ import 'package:velocity/core/services/github_api_service.dart';
 import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
+import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
 
 class ConnectToGithubScreen extends ConsumerStatefulWidget {
   final VoidCallback onBack;
@@ -118,6 +119,44 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
     ref.read(dashboardIndexProvider.notifier).setIndex(4);
   }
 
+  Future<void> linkProjectToRepo(String projectPath) async {
+    if (selectedRepo == null) return;
+
+    setState(() {
+      isLoading = true;
+      error = null;
+    });
+
+    try {
+      final gitService = ref.read(gitServiceProvider);
+
+      // 1. Initialize Git
+      await gitService.init(projectPath);
+
+      // 2. Add Remote
+      await gitService.addRemote(projectPath, selectedRepo!.cloneUrl);
+
+      // 3. Clear initialization provider
+      ref.read(projectInitializationProvider.notifier).state = null;
+
+      // 4. Navigate back to project (index -1 is handled by sidebar logic usually,
+      // but here we want to go back to the project view.
+      // The sidebar logic sets activeTabPath.
+      // If we just set index to -1, it should show the active project.)
+      ref.read(dashboardIndexProvider.notifier).setIndex(-1);
+    } catch (e) {
+      setState(() {
+        error = 'Failed to link project: $e';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // Determine background color based on theme mode (approximated from context)
@@ -132,6 +171,9 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
     final secondaryTextColor = isDark
         ? const Color(0xFF94A3B8)
         : const Color(0xFF64748B); // slate-400/500
+
+    final projectPathToInit = ref.watch(projectInitializationProvider);
+    final isLinking = projectPathToInit != null;
 
     return Container(
       color: backgroundColor,
@@ -177,7 +219,9 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                           16.sH,
                           // Title
                           Text(
-                            'Connect to GitHub',
+                            isLinking
+                                ? 'Link Project to GitHub'
+                                : 'Connect to GitHub',
                             style: GoogleFonts.lexend(
                               color: textColor,
                               fontSize: 48.sp,
@@ -189,7 +233,9 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                           16.sH,
                           // Description
                           Text(
-                            'Sign in to your GitHub account to automatically list your private and public repositories, making cloning a breeze.',
+                            isLinking
+                                ? 'Sign in to choose a repository to link with your local project.'
+                                : 'Sign in to your GitHub account to automatically list your private and public repositories, making cloning a breeze.',
                             textAlign: TextAlign.center,
                             style: GoogleFonts.lexend(
                               color: secondaryTextColor,
@@ -277,7 +323,9 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                         children: [
                           // Header
                           Text(
-                            'Select GitHub Repository',
+                            isLinking
+                                ? 'Select Repository to Link'
+                                : 'Select GitHub Repository',
                             style: GoogleFonts.lexend(
                               color: textColor,
                               fontSize: 48.sp,
@@ -501,7 +549,13 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                             height: 48.h,
                             child: ElevatedButton(
                               onPressed: selectedRepo != null
-                                  ? cloneSelectedRepo
+                                  ? () {
+                                      if (isLinking) {
+                                        linkProjectToRepo(projectPathToInit);
+                                      } else {
+                                        cloneSelectedRepo();
+                                      }
+                                    }
                                   : null,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF195DE6),
@@ -524,7 +578,11 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Text('Select Destination Folder'),
+                                  Text(
+                                    isLinking
+                                        ? 'Link Repository'
+                                        : 'Select Destination Folder',
+                                  ),
                                   8.sW,
                                   Icon(Icons.arrow_forward, size: 20.sp),
                                 ],
