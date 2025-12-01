@@ -136,13 +136,50 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
       // 2. Add Remote
       await gitService.addRemote(projectPath, selectedRepo!.cloneUrl);
 
-      // 3. Clear initialization provider
+      // 3. Fetch from remote to check for existing commits
+      await gitService.runGitCommand(['fetch', 'origin'], projectPath);
+
+      final defaultBranch = selectedRepo!.defaultBranch;
+
+      // Check if remote branch exists
+      bool remoteBranchExists = false;
+      try {
+        await gitService.runGitCommand(
+          ['rev-parse', '--verify', 'origin/$defaultBranch'],
+          projectPath,
+        );
+        remoteBranchExists = true;
+      } catch (_) {
+        remoteBranchExists = false;
+      }
+
+      if (remoteBranchExists) {
+        // Remote is not empty, pull with unrelated histories
+        await gitService.runGitCommand([
+          'pull',
+          'origin',
+          defaultBranch,
+          '--allow-unrelated-histories',
+        ], projectPath);
+      } else {
+        // Remote is empty, set branch name and push
+        await gitService.runGitCommand(
+          ['branch', '-M', defaultBranch],
+          projectPath,
+        );
+        await gitService.runGitCommand(
+          ['push', '-u', 'origin', defaultBranch],
+          projectPath,
+        );
+      }
+
+      // 4. Clear initialization provider
       ref.read(projectInitializationProvider.notifier).state = null;
 
-      // 4. Restore active tab path so DashboardScreen knows what to show
+      // 5. Restore active tab path so DashboardScreen knows what to show
       ref.read(activeTabPathProvider.notifier).set(projectPath);
 
-      // 5. Navigate back to project
+      // 6. Navigate back to project
       ref.read(dashboardIndexProvider.notifier).setIndex(-1);
     } catch (e) {
       setState(() {

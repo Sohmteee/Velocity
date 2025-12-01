@@ -6,7 +6,7 @@ class GitHubRepo {
   final bool isPrivate;
   final String? language;
   final DateTime updatedAt;
-  final int stargazersCount;
+  final String defaultBranch;
 
   GitHubRepo({
     required this.name,
@@ -17,6 +17,7 @@ class GitHubRepo {
     this.language,
     required this.updatedAt,
     required this.stargazersCount,
+    required this.defaultBranch,
   });
 
   factory GitHubRepo.fromJson(Map<String, dynamic> json) {
@@ -29,6 +30,7 @@ class GitHubRepo {
       language: json['language'] as String?,
       updatedAt: DateTime.parse(json['updated_at'] as String),
       stargazersCount: json['stargazers_count'] as int? ?? 0,
+      defaultBranch: json['default_branch'] as String? ?? 'main',
     );
   }
 }
