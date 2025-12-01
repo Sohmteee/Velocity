@@ -32,7 +32,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   String? _remoteUrl;
   bool _skippedRemoteSetup = false;
   int _dashboardRefreshKey = 0;
-  final bool _isAutoCommitting = false;
+  bool _isAutoCommitting = false;
   StreamSubscription<String>? _commitRequestSubscription;
 
   @override
@@ -168,20 +168,79 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     if (settings.autoCommit) {
       await _performAutoCommit();
     } else {
-  Future<void> showMissingApiKeyDialog() async {
+      await _showManualCommitDialog();
+    }
+  }
+
+  Future<void> _performAutoCommit() async {
+    setState(() {
+      _isAutoCommitting = true;
+    });
+
+    try {
+      final settings = ref.read(settingsProvider);
+      final geminiService = ref.read(geminiServiceProvider);
+
+      // 1. Stage
+      await ref.read(gitServiceProvider).add(widget.project.path);
+
+      // 2. Diff
+      final diff = await ref.read(gitServiceProvider).runGitCommand([
+        'diff',
+        '--cached',
+      ], widget.project.path);
+
+      if (diff.trim().isEmpty) return;
+
+      // 3. Generate Message
+      final message = await geminiService.generateCommitMessage(
+        settings.apiKey,
+        diff,
+        truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
+      );
+
+      // 4. Commit
+      await ref.read(gitServiceProvider).commit(widget.project.path, message);
+
+      // 5. Push
+      await ref.read(gitServiceProvider).push(widget.project.path);
+
+      // 6. Refresh
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(recentCommitsProvider(widget.project.path));
+      ref.invalidate(syncStatusProvider(widget.project.path));
+      ref.invalidate(commitActivityProvider(widget.project.path));
+
+      if (mounted) {
+        setState(() {
+          _dashboardRefreshKey++;
+        });
+      }
+    } catch (e) {
+      developer.log('Auto-Commit Error: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isAutoCommitting = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _showMissingApiKeyDialog() async {
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: context.semanticColors.cardBackground.withOpacity(0.9),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12.r),
-          side: BorderSide(color: context.semanticColors.border),
-        ),
+        backgroundColor: context.semanticColors.cardBackground,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+        insetPadding: 24.padAll,
+        contentPadding: 18.padAll,
+        actionsPadding: 14.padAll,
         title: Text(
           'Gemini API Key Missing',
           style: TextStyle(
             color: context.semanticColors.textPrimary,
-            fontSize: 18.sp,
+            fontSize: 20.sp,
           ),
         ),
         content: Text(
@@ -214,11 +273,14 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               }
             },
             child: Text(
-              'I don\'t have a key',
-              style: TextStyle(color: context.semanticColors.primary),
+              'Get Key',
+              style: TextStyle(
+                color: context.semanticColors.textSecondary,
+                fontSize: 14.sp,
+              ),
             ),
           ),
-          ElevatedButton(
+          TextButton(
             onPressed: () {
               Navigator.pop(context);
               // Navigate to Settings
@@ -229,21 +291,20 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
                   .read(activeTabPathProvider.notifier)
                   .set(null); // Clear active project
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: context.semanticColors.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8.r),
+            child: Text(
+              'Enter Key',
+              style: TextStyle(
+                color: context.semanticColors.primary,
+                fontSize: 14.sp,
               ),
             ),
-            child: const Text('I have a key'),
           ),
         ],
       ),
     );
   }
 
-  Future<void> showManualCommitDialog() async {
+  Future<void> _showManualCommitDialog() async {
     final settings = ref.read(settingsProvider);
     final geminiService = ref.read(geminiServiceProvider);
 
@@ -290,7 +351,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       initialMessage = await geminiService.generateCommitMessage(
         settings.apiKey,
         diff,
-        truncationLimit: getTruncationLimit(settings.diffTruncationLevel),
+        truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
       );
       developer.log('Manual Commit: Message generated: $initialMessage');
     } catch (e) {
@@ -375,7 +436,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
           ElevatedButton.icon(
             onPressed: () async {
               Navigator.pop(context);
-              await performManualCommit(messageController.text);
+              await _performManualCommit(messageController.text);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: context.semanticColors.primary,
@@ -392,7 +453,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     );
   }
 
-  Future<void> performManualCommit(String message) async {
+  Future<void> _performManualCommit(String message) async {
     setState(() => _isLoading = true);
     try {
       await ref.read(gitServiceProvider).add(widget.project.path);
@@ -421,7 +482,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
             ),
             title: const Text('Error', style: TextStyle(color: Colors.red)),
             content: Text(
-              cleanErrorMessage(e.toString()),
+              _cleanErrorMessage(e.toString()),
               style: TextStyle(color: context.semanticColors.textPrimary),
             ),
             actions: [
@@ -438,14 +499,14 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     }
   }
 
-  String cleanErrorMessage(String message) {
+  String _cleanErrorMessage(String message) {
     return message
         .replaceAll('Exception: ', '')
         .replaceAll(RegExp(r'^(error|fatal|hint):\s*', multiLine: true), '')
         .trim();
   }
 
-  int getTruncationLimit(String level) {
+  int _getTruncationLimit(String level) {
     switch (level) {
       case 'Low':
         return 2500;
