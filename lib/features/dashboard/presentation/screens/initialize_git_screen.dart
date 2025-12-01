@@ -80,6 +80,8 @@ class InitializeGitScreen extends ConsumerWidget {
                         // Set the project path in the provider
                         ref.read(projectInitializationProvider.notifier).state =
                             projectPath;
+                        // Clear active tab to allow dashboard to switch views
+                        ref.read(activeTabPathProvider.notifier).set(null);
                         // Navigate to Connect to GitHub screen (index 3)
                         ref.read(dashboardIndexProvider.notifier).setIndex(3);
                       },

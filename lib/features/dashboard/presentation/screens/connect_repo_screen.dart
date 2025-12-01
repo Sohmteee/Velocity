@@ -11,7 +11,10 @@ class ConnectRepoScreen extends StatefulWidget {
     super.key,
     required this.onConnect,
     required this.onSkip,
+    this.onConnectToGitHub,
   });
+
+  final VoidCallback? onConnectToGitHub;
 
   @override
   State<ConnectRepoScreen> createState() => _ConnectRepoScreenState();
@@ -153,7 +156,42 @@ class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
                 ),
               ),
             ),
+            ),
             16.sH,
+            // Connect to GitHub Button
+            if (widget.onConnectToGitHub != null) ...[
+              SizedBox(
+                width: 480.w,
+                height: 48.h,
+                child: OutlinedButton.icon(
+                  onPressed: widget.onConnectToGitHub,
+                  icon: SvgPicture.asset(
+                    'assets/svg/github.svg',
+                    width: 20.sp,
+                    height: 20.sp,
+                    colorFilter: ColorFilter.mode(
+                      context.semanticColors.textPrimary,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                  label: Text(
+                    'Connect to GitHub',
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.bold,
+                      color: context.semanticColors.textPrimary,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: context.semanticColors.border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                  ),
+                ),
+              ),
+              16.sH,
+            ],
             // Skip Link
             TextButton(
               onPressed: widget.onSkip,
@@ -168,6 +206,6 @@ class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
           ],
         ),
       ),
-    );
+    )
   }
 }
