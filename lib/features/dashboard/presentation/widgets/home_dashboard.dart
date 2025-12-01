@@ -63,14 +63,29 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
   Widget _buildWelcomeSection() {
     return Column(
       children: [
-        Text(
-          'Welcome to Velocity',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: context.semanticColors.textPrimary,
-            fontSize: 32.sp,
-            fontWeight: FontWeight.bold,
-            letterSpacing: -0.5,
+        Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min, // Make the Row take minimum width
+            children: [
+              SvgPicture.asset(
+                'assets/svg/icon.svg',
+                width: 48.sp,
+                height: 48.sp,
+              ),
+              // Offset the text to create the overlap effect
+              Transform.translate(
+                offset: Offset(-(48.sp * 0.2), 0), // Adjust overlap
+                child: Text(
+                  'elocity',
+                  style: TextStyle(
+                    color: context.semanticColors.textPrimary,
+                    fontSize: 32.sp,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         16.sH,

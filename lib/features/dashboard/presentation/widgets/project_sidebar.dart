@@ -28,6 +28,8 @@ class ProjectSidebar extends ConsumerWidget {
       color: context.semanticColors.sidebarBackground,
       child: Column(
         children: [
+          12.sH,
+
           _buildNavItem(
             context,
             0,
