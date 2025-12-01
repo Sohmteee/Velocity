@@ -133,8 +133,16 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
       // 1. Initialize Git
       await gitService.init(projectPath);
 
-      // 2. Add Remote
-      await gitService.addRemote(projectPath, selectedRepo!.cloneUrl);
+      // 2. Add or Update Remote
+      final existingRemote = await gitService.getRemote(projectPath);
+      if (existingRemote != null) {
+        await gitService.runGitCommand(
+          ['remote', 'set-url', 'origin', selectedRepo!.cloneUrl],
+          projectPath,
+        );
+      } else {
+        await gitService.addRemote(projectPath, selectedRepo!.cloneUrl);
+      }
 
       // 3. Commit local changes to avoid "untracked files overwritten" error
       try {
