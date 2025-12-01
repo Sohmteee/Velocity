@@ -1,6 +1,8 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:path/path.dart' as p;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/github_api_service.dart';
@@ -147,36 +149,6 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Header
-        Padding(
-          padding: EdgeInsets.all(24.w),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: widget.onBack,
-                icon: const Icon(Icons.arrow_back),
-                color: context.semanticColors.textPrimary,
-              ),
-              16.sW,
-              Text(
-                'GitHub Repositories',
-                style: TextStyle(
-                  color: context.semanticColors.textPrimary,
-                  fontSize: 24.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const Spacer(),
-              if (_repos.isNotEmpty)
-                IconButton(
-                  onPressed: _loadRepos,
-                  icon: const Icon(Icons.refresh),
-                  color: context.semanticColors.textSecondary,
-                ),
-            ],
-          ),
-        ),
-
         // Content
         Expanded(
           child: _isLoading
@@ -187,53 +159,126 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
                 )
               : _repos.isEmpty
               ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // SvgPicture.asset(
-                      //   'assets/svg/github.svg', // Assuming we have one, or use Icon
-                      //   width: 64.w,
-                      //   height: 64.w,
-                      //   colorFilter: ColorFilter.mode(
-                      //     context.semanticColors.textSecondary,
-                      //     BlendMode.srcIn,
-                      //   ),
-                      // ),
-                      Icon(
-                        Icons.code, // Placeholder for GitHub icon
-                        size: 64.sp,
-                        color: context.semanticColors.textSecondary,
-                      ),
-                      24.sH,
-                      Text(
-                        'Connect to GitHub to see your repositories',
-                        style: TextStyle(
-                          color: context.semanticColors.textSecondary,
-                          fontSize: 16.sp,
-                        ),
-                      ),
-                      24.sH,
-                      ElevatedButton.icon(
-                        onPressed: _connectToGitHub,
-                        icon: const Icon(Icons.login),
-                        label: const Text('Connect to GitHub'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: context.semanticColors.primary,
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 24.w,
-                            vertical: 16.h,
+                  child: Container(
+                    constraints: BoxConstraints(maxWidth: 672.w), // max-w-2xl
+                    padding: EdgeInsets.all(40.w), // p-10
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // Logo
+                        Container(
+                          width: 80.w, // size-20
+                          height: 80.w,
+                          padding: EdgeInsets.all(16.w),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0F172A), // bg-slate-900
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(
+                                0xFF334155,
+                              ), // border-slate-700
+                              width: 2,
+                            ),
+                          ),
+                          child: SvgPicture.asset(
+                            'assets/svg/github.svg',
+                            colorFilter: const ColorFilter.mode(
+                              Colors.white,
+                              BlendMode.srcIn,
+                            ),
                           ),
                         ),
-                      ),
-                      if (_error != null) ...[
-                        24.sH,
+                        16.sH, // mb-4 (approx)
+                        // Title
                         Text(
-                          _error!,
-                          style: const TextStyle(color: Colors.red),
+                          'Connect to GitHub',
+                          style: GoogleFonts.lexend(
+                            color: context.semanticColors.textPrimary,
+                            fontSize: 48.sp, // text-5xl
+                            fontWeight: FontWeight.w900, // font-black
+                            letterSpacing: -1.5, // tracking-[-0.033em]
+                            height: 1.0, // leading-tight
+                          ),
                         ),
+                        16.sH,
+                        // Description
+                        Text(
+                          'Sign in to your GitHub account to automatically list your private and public repositories, making cloning a breeze.',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.lexend(
+                            color: const Color(0xFF94A3B8), // text-slate-400
+                            fontSize: 18.sp, // text-lg
+                            fontWeight: FontWeight.w400, // font-normal
+                            height: 1.5, // leading-normal
+                          ),
+                        ),
+                        48.sH, // mt-12
+                        // Button
+                        SizedBox(
+                          width: 320.w, // max-w-xs
+                          height: 48.h, // h-12
+                          child: ElevatedButton.icon(
+                            onPressed: _connectToGitHub,
+                            icon: SvgPicture.asset(
+                              'assets/svg/github.svg',
+                              width: 20.sp,
+                              height: 20.sp,
+                              colorFilter: const ColorFilter.mode(
+                                Colors.white,
+                                BlendMode.srcIn,
+                              ),
+                            ),
+                            label: const Text('Connect to GitHub'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(
+                                0xFF195DE6,
+                              ), // bg-primary
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  8.r,
+                                ), // rounded-lg
+                              ),
+                              textStyle: GoogleFonts.lexend(
+                                fontSize: 16.sp, // text-base
+                                fontWeight: FontWeight.w700, // font-bold
+                                letterSpacing: 0.24, // tracking-[0.015em]
+                              ),
+                            ),
+                          ),
+                        ),
+                        24.sH,
+                        // Link
+                        MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: GestureDetector(
+                            onTap: widget.onBack,
+                            child: Text(
+                              'Continue by pasting repository URL',
+                              style: GoogleFonts.lexend(
+                                color: const Color(
+                                  0xFF94A3B8,
+                                ), // text-slate-400
+                                fontSize: 14.sp, // text-sm
+                                fontWeight: FontWeight.w500, // font-medium
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_error != null) ...[
+                          24.sH,
+                          Text(
+                            _error!,
+                            style: GoogleFonts.lexend(
+                              color: Colors.red,
+                              fontSize: 14.sp,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 )
               : ListView.separated(

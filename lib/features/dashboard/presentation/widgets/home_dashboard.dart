@@ -11,7 +11,7 @@ import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 
-class HomeDashboard extends StatefulWidget {
+class HomeDashboard extends ConsumerStatefulWidget {
   final List<Project> recentProjects;
   final Function(Project) onProjectSelected;
   final VoidCallback onNewProject;
@@ -30,10 +30,10 @@ class HomeDashboard extends StatefulWidget {
   });
 
   @override
-  State<HomeDashboard> createState() => _HomeDashboardState();
+  ConsumerState<HomeDashboard> createState() => _HomeDashboardState();
 }
 
-class _HomeDashboardState extends State<HomeDashboard> {
+class _HomeDashboardState extends ConsumerState<HomeDashboard> {
   bool _isDragging = false;
   final TextEditingController _urlController = TextEditingController();
 
@@ -187,7 +187,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                 height: 20.sp,
                 colorFilter: ColorFilter.mode(githubFgColor, BlendMode.srcIn),
               ),
-              label: const Text('Connect with GitHub'),
+              label: const Text('Connect to GitHub'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: githubBgColor,
                 foregroundColor: githubFgColor,
@@ -276,11 +276,14 @@ class _HomeDashboardState extends State<HomeDashboard> {
               cursor: SystemMouseCursors.click,
               child: GestureDetector(
                 onTap: () {
-                  // Handle URL clone
-                  // For now we can just print or call a callback if we had one
-                  // But the user didn't specify what happens, just the UI.
-                  // I'll assume we need to implement cloning later or now.
-                  // Let's just leave it as UI for now or call a placeholder.
+                  if (_urlController.text.isNotEmpty) {
+                    ref
+                        .read(cloneScreenArgumentsProvider.notifier)
+                        .set(
+                          CloneScreenArguments(initialUrl: _urlController.text),
+                        );
+                    ref.read(dashboardIndexProvider.notifier).setIndex(4);
+                  }
                 },
                 child: Container(
                   width: 28.w,

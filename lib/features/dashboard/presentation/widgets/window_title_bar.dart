@@ -14,29 +14,32 @@ class WindowTitleBar extends ConsumerWidget {
     return Container(
       height: 38,
       color: context.semanticColors.background,
-      child: Row(
-        children: [
-          Material(
-            color: Colors.transparent,
-            child: Padding(
-              padding: 16.padL + 8.padR,
-              child: InkWell(
-                highlightColor: Colors.transparent,
-                splashColor: Colors.transparent,
-                onTap: () {
-                  ref.read(sidebarCollapsedProvider.notifier).toggle();
-                },
-                child: SvgPicture.asset(
-                  'assets/svg/sidebar.svg',
-                  height: 24.sp,
-                  color: context.semanticColors.textSecondary,
+      child: Container(
+        color: context.semanticColors.sidebarBackground,
+        child: Row(
+          children: [
+            Material(
+              color: Colors.transparent,
+              child: Padding(
+                padding: 16.padL + 8.padR,
+                child: InkWell(
+                  highlightColor: Colors.transparent,
+                  splashColor: Colors.transparent,
+                  onTap: () {
+                    ref.read(sidebarCollapsedProvider.notifier).toggle();
+                  },
+                  child: SvgPicture.asset(
+                    'assets/svg/sidebar.svg',
+                    height: 24.sp,
+                    color: context.semanticColors.textSecondary,
+                  ),
                 ),
               ),
             ),
-          ),
-          Expanded(child: MoveWindow()),
-          const WindowButtons(),
-        ],
+            Expanded(child: MoveWindow()),
+            const WindowButtons(),
+          ],
+        ),
       ),
     );
   }

@@ -7,7 +7,8 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/dashboard/presentation/screens/all_projects_screen.dart';
-import 'package:velocity/features/dashboard/presentation/screens/github_repos_screen.dart';
+import 'package:velocity/features/dashboard/presentation/screens/clone_repository_screen.dart';
+import 'package:velocity/features/dashboard/presentation/screens/connect_to_github_screen.dart';
 import 'package:velocity/features/dashboard/presentation/screens/project_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/home_dashboard.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_sidebar.dart';
@@ -135,11 +136,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       case 2: // Settings
         return const SettingsScreen();
       case 3: // GitHub Repos
-        return GitHubReposScreen(
+        return ConnectToGithubScreen(
           onBack: () {
             ref
                 .read(dashboardIndexProvider.notifier)
                 .setIndex(1); // Back to All Projects
+          },
+        );
+      case 4: // Clone Repository
+        final args = ref.watch(cloneScreenArgumentsProvider);
+        return CloneRepositoryScreen(
+          initialUrl: args?.initialUrl,
+          selectedRepo: args?.selectedRepo,
+          onBack: () {
+            // Reset arguments and go back to previous screen (likely Connect to GitHub or Home)
+            ref.read(cloneScreenArgumentsProvider.notifier).set(null);
+            // Default to Connect to GitHub for now, or we could track previous index
+            ref.read(dashboardIndexProvider.notifier).setIndex(3);
           },
         );
       default:

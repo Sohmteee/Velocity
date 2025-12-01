@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:velocity/core/services/gemini_service.dart';
 import 'package:velocity/core/services/git_service.dart';
 import 'package:velocity/core/services/nudge_service.dart';
+import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -245,3 +246,26 @@ final dashboardIndexProvider = NotifierProvider<DashboardIndexNotifier, int>(
     return DashboardIndexNotifier();
   },
 );
+
+class CloneScreenArguments {
+  final String? initialUrl;
+  final GitHubRepo? selectedRepo;
+
+  CloneScreenArguments({this.initialUrl, this.selectedRepo});
+}
+
+class CloneScreenArgumentsNotifier extends Notifier<CloneScreenArguments?> {
+  @override
+  CloneScreenArguments? build() {
+    return null;
+  }
+
+  void set(CloneScreenArguments? args) {
+    state = args;
+  }
+}
+
+final cloneScreenArgumentsProvider =
+    NotifierProvider<CloneScreenArgumentsNotifier, CloneScreenArguments?>(() {
+  return CloneScreenArgumentsNotifier();
+});
