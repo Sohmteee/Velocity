@@ -22,7 +22,7 @@ class ProjectSidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isCollapsed = ref.watch(sidebarCollapsedProvider);
     final width = isCollapsed ? 72.w : 200.w;
-    final activeProjects = ref.watch(projectTabsProvider);
+    final activeProjects = ref.watch(projectTabsProvider).reversed.toList();
     final activePath = ref.watch(activeTabPathProvider);
 
     return AnimatedContainer(
@@ -79,19 +79,42 @@ class ProjectSidebar extends ConsumerWidget {
                     title: project.name,
                     isActive: isActive,
                     onTap: () {
-                      ref.read(activeTabPathProvider.notifier).set(project.path);
+                      ref
+                          .read(activeTabPathProvider.notifier)
+                          .set(project.path);
                       ref.read(dashboardIndexProvider.notifier).setIndex(-1);
                     },
                     onClose: () {
-                      ref.read(projectTabsProvider.notifier).closeTab(project.path);
                       if (isActive) {
-                        ref.read(activeTabPathProvider.notifier).set(null);
-                        // If no tabs left, go to home? Or just stay null (empty view)
-                        // Usually we might want to go to home if the active tab is closed
-                        if (activeProjects.length <= 1) {
-                           ref.read(dashboardIndexProvider.notifier).setIndex(0);
+                        // Determine which tab to open next
+                        final allProjects = ref.read(projectTabsProvider);
+                        final index = allProjects.indexWhere(
+                          (p) => p.path == project.path,
+                        );
+
+                        if (allProjects.length <= 1) {
+                          // Closing the last tab, go to Home
+                          ref.read(dashboardIndexProvider.notifier).setIndex(0);
+                          ref.read(activeTabPathProvider.notifier).set(null);
+                        } else {
+                          // Open newer neighbor if exists, else older
+                          // List is [Oldest, ..., Newest]
+                          // If index < length - 1, there is a newer one at index + 1
+                          // Else, open index - 1
+                          Project nextProject;
+                          if (index < allProjects.length - 1) {
+                            nextProject = allProjects[index + 1];
+                          } else {
+                            nextProject = allProjects[index - 1];
+                          }
+                          ref
+                              .read(activeTabPathProvider.notifier)
+                              .set(nextProject.path);
                         }
                       }
+                      ref
+                          .read(projectTabsProvider.notifier)
+                          .closeTab(project.path);
                     },
                   );
                 },
@@ -221,7 +244,7 @@ class ProjectSidebar extends ConsumerWidget {
                   isSelected
                       ? context.semanticColors.primary
                       : context.semanticColors.textSecondary,
-                      BlendMode.srcIn,
+                  BlendMode.srcIn,
                 ),
               ),
               if (!isCollapsed) ...[
@@ -323,7 +346,9 @@ class _ActiveProjectItemState extends State<_ActiveProjectItem> {
                           ? context.semanticColors.primary
                           : context.semanticColors.textSecondary,
                       fontSize: 13.sp,
-                      fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w400,
+                      fontWeight: widget.isActive
+                          ? FontWeight.w600
+                          : FontWeight.w400,
                     ),
                   ),
                 ),
