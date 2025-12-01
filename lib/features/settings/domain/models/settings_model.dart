@@ -6,6 +6,7 @@ class SettingsModel {
   final bool notifyBeforeAutoCommit;
   final String diffTruncationLevel;
   final String apiKey;
+  final String fontSize;
 
   const SettingsModel({
     this.themeMode = 'Dark',
@@ -15,6 +16,7 @@ class SettingsModel {
     this.notifyBeforeAutoCommit = true,
     this.diffTruncationLevel = 'Medium',
     this.apiKey = '',
+    this.fontSize = 'Small',
   });
 
   SettingsModel copyWith({

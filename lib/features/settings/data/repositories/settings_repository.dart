@@ -11,6 +11,7 @@ class SettingsRepository {
   static const String _notifyBeforeAutoCommitKey = 'notify_before_auto_commit';
   static const String _diffTruncationLevelKey = 'diff_truncation_level';
   static const String _apiKeyKey = 'api_key';
+  static const String _fontSizeKey = 'font_size';
 
   final _secureStorage = const FlutterSecureStorage();
 
@@ -35,6 +36,7 @@ class SettingsRepository {
       notifyBeforeAutoCommit: prefs.getBool(_notifyBeforeAutoCommitKey) ?? true,
       diffTruncationLevel: prefs.getString(_diffTruncationLevelKey) ?? 'Medium',
       apiKey: apiKey,
+      fontSize: prefs.getString(_fontSizeKey) ?? 'Small',
     );
   }
 
@@ -51,7 +53,11 @@ class SettingsRepository {
     await prefs.setString(
       _diffTruncationLevelKey,
       settings.diffTruncationLevel,
+    await prefs.setString(
+      _diffTruncationLevelKey,
+      settings.diffTruncationLevel,
     );
+    await prefs.setString(_fontSizeKey, settings.fontSize);
 
     try {
       await _secureStorage.write(key: _apiKeyKey, value: settings.apiKey);
