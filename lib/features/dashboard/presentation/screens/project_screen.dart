@@ -8,6 +8,7 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/watcher_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/dashboard/presentation/screens/connect_repo_screen.dart';
 import 'package:velocity/features/dashboard/presentation/screens/initialize_git_screen.dart';
@@ -216,9 +217,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     } catch (e) {
       developer.log('Auto commit failed: $e');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Auto commit failed: $e')));
+        SnackbarUtils.showError(context, message: 'Auto commit failed: $e');
       }
     } finally {
       if (mounted) {
@@ -278,15 +277,17 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               try {
                 if (!await launchUrl(url)) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Could not launch URL')),
+                    SnackbarUtils.showError(
+                      context,
+                      message: 'Could not launch URL',
                     );
                   }
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error launching URL: $e')),
+                  SnackbarUtils.showError(
+                    context,
+                    message: 'Error launching URL: $e',
                   );
                 }
               }
@@ -359,9 +360,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
         developer.log('Manual Commit: Diff is empty');
         if (mounted) Navigator.pop(context); // Close loading
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('No changes to commit')));
+          SnackbarUtils.showInfo(context, message: 'No changes to commit');
         }
         return;
       }
