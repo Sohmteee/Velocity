@@ -400,19 +400,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             ),
           ],
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisAlignment: MainAxisAlignment.start,
+        Row(
           children: [
-            _buildHeaderAction(
-              'Push${aheadCount > 0 ? ' ($aheadCount)' : ''}',
-              'assets/svg/upload.svg',
-              isPrimary: true,
-              isDisabled: isPushDisabled,
-              onPressed: widget.onPush ?? () {},
-            ),
             if (widget.isAutoCommitting) ...[
-              8.sH,
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                 decoration: BoxDecoration(
@@ -444,7 +434,15 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   ],
                 ),
               ),
+              16.sW,
             ],
+            _buildHeaderAction(
+              'Push${aheadCount > 0 ? ' ($aheadCount)' : ''}',
+              'assets/svg/upload.svg',
+              isPrimary: true,
+              isDisabled: isPushDisabled,
+              onPressed: widget.onPush ?? () {},
+            ),
           ],
         ),
       ],
