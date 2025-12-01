@@ -114,12 +114,15 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            4.sH,
-            // Existing Header Section (Tabs & Actions)
-            _buildHeader(aheadCount, behindCount, status.isNotEmpty),
             24.sH,
-            // New Title Header
-            _buildTitleHeader(currentBranch),
+            // Title Header
+            // Title Header (includes Push button)
+            _buildTitleHeader(
+              currentBranch,
+              aheadCount,
+              behindCount,
+              status.isNotEmpty,
+            ),
             24.sH,
             // Grid Layout
             Expanded(
@@ -345,7 +348,14 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     }
   }
 
-  Widget _buildTitleHeader(String currentBranch) {
+  Widget _buildTitleHeader(
+    String currentBranch,
+    int aheadCount,
+    int behindCount,
+    bool hasChanges,
+  ) {
+    final isPushDisabled = !hasChanges && aheadCount == 0;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -390,121 +400,42 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             ),
           ],
         ),
-        if (widget.isAutoCommitting)
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-            decoration: BoxDecoration(
-              color: context.semanticColors.cardBackground.withOpacity(0.5),
-              borderRadius: BorderRadius.circular(8.r),
-              border: Border.all(color: context.semanticColors.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 16.w,
-                  height: 16.w,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      context.semanticColors.primary,
+        Row(
+          children: [
+            if (widget.isAutoCommitting) ...[
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: context.semanticColors.cardBackground.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(8.r),
+                  border: Border.all(color: context.semanticColors.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 16.w,
+                      height: 16.w,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          context.semanticColors.primary,
+                        ),
+                      ),
                     ),
-                  ),
+                    12.sW,
+                    Text(
+                      'Auto-committing...',
+                      style: TextStyle(
+                        color: context.semanticColors.textPrimary,
+                        fontSize: 13.sp,
+                      ),
+                    ),
+                  ],
                 ),
-                12.sW,
-                Text(
-                  'Auto-committing and pushing changes...',
-                  style: TextStyle(
-                    color: context.semanticColors.textPrimary,
-                    fontSize: 13.sp,
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildHeader(int aheadCount, int behindCount, bool hasChanges) {
-    final tabs = ref.watch(projectTabsProvider);
-    final activeTabPath = ref.watch(activeTabPathProvider);
-    final isPushDisabled = !hasChanges && aheadCount == 0;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        // Left: Project Tabs
-        Row(
-          children: [
-            ...tabs.map((project) {
-              final isActive = project.path == activeTabPath;
-              return Padding(
-                padding: EdgeInsets.only(right: 4.w),
-                child: InkWell(
-                  onTap: () {
-                    ref.read(activeTabPathProvider.notifier).set(project.path);
-                  },
-                  child: _buildProjectTab(
-                    name: project.name,
-                    isActive: isActive,
-                    onClose: () {
-                      ref
-                          .read(projectTabsProvider.notifier)
-                          .closeTab(project.path);
-                      if (isActive) {
-                        ref.read(activeTabPathProvider.notifier).set(null);
-                      }
-                    },
-                  ),
-                ),
-              );
-            }),
-            // InkWell(
-            //   onTap: widget.onAddTab, // Use the passed callback
-            //   borderRadius: BorderRadius.circular(4.r),
-            //   child: Padding(
-            //     padding: EdgeInsets.all(4.w),
-            //     child: SvgPicture.asset(
-            //       'assets/svg/plus-small.svg',
-            //       width: 20.w,
-            //       height: 20.w,
-            //       colorFilter: const ColorFilter.mode(
-            //         AppColors.textSecondary,
-            //         BlendMode.srcIn,
-            //       ),
-            //     ),
-            //   ),
-            // ),
-          ],
-        ),
-        // Right: Actions
-        Row(
-          children: [
-            // _buildHeaderAction(
-            //   'Fetch',
-            //   'assets/svg/rotate-reverse.svg',
-            //   onPressed: () async {
-            //     // Trigger a refresh
-            //     ref.invalidate(recentCommitsProvider(widget.project.path));
-            //     ref.invalidate(projectStatusProvider(widget.project.path));
-            //     ref.invalidate(syncStatusProvider(widget.project.path));
-            //     ref.invalidate(lastFetchDateProvider(widget.project.path));
-            //     ref.invalidate(commitActivityProvider(widget.project.path));
-
-            //     // Also run git fetch
-            //     final gitService = ref.read(gitServiceProvider);
-            //     await gitService.runGitCommand(['fetch'], widget.project.path);
-            //   },
-            // ),
-            // 16.sW,
-            // _buildHeaderAction(
-            //   'Pull${behindCount > 0 ? ' ($behindCount)' : ''}',
-            //   'assets/svg/download.svg',
-            //   onPressed: () {
-            //   },
-            // ),
-            // 16.sW,
+              ),
+              16.sW,
+            ],
             _buildHeaderAction(
               'Push${aheadCount > 0 ? ' ($aheadCount)' : ''}',
               'assets/svg/upload.svg',
@@ -512,77 +443,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               isDisabled: isPushDisabled,
               onPressed: widget.onPush ?? () {},
             ),
-            // 24.sW,
-            // CircleAvatar(
-            //   radius: 18.r,
-            //   backgroundColor: const Color(
-            //     0xFFE2B488,
-            //   ), // Beige color from image
-            //   child: const Icon(Icons.person, color: Colors.white),
-            // ),
           ],
         ),
       ],
-    );
-  }
-
-  Widget _buildProjectTab({
-    required String name,
-    required bool isActive,
-    required VoidCallback onClose,
-  }) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: isActive ? const Color(0xFF1D4ED8) : Colors.transparent,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(6.r),
-          topRight: Radius.circular(6.r),
-        ),
-      ),
-      child: Row(
-        children: [
-          SvgPicture.asset(
-            isActive ? 'assets/svg/folder-open.svg' : 'assets/svg/folder.svg',
-            width: 16.w,
-            height: 16.w,
-            colorFilter: ColorFilter.mode(
-              isActive ? Colors.white : context.semanticColors.textSecondary,
-              BlendMode.srcIn,
-            ),
-          ),
-          8.sW,
-          Text(
-            name,
-            style: TextStyle(
-              color: isActive
-                  ? Colors.white
-                  : context.semanticColors.textSecondary,
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          8.sW,
-          InkWell(
-            onTap: onClose,
-            borderRadius: BorderRadius.circular(4.r),
-            child: Padding(
-              padding: EdgeInsets.all(2.w),
-              child: SvgPicture.asset(
-                'assets/svg/circle-xmark.svg',
-                width: 14.w,
-                height: 14.w,
-                colorFilter: ColorFilter.mode(
-                  isActive
-                      ? Colors.white.withOpacity(0.7)
-                      : context.semanticColors.textSecondary,
-                  BlendMode.srcIn,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

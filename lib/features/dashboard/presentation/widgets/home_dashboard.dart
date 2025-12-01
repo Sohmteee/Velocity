@@ -548,7 +548,7 @@ class RecentProjectItem extends ConsumerWidget {
         borderRadius: BorderRadius.circular(12.r),
         hoverColor: context.semanticColors.hoverBackground,
         child: Container(
-          padding: EdgeInsets.all(16.w),
+          padding: EdgeInsets.all(12.w),
           decoration: BoxDecoration(
             color: context.semanticColors.cardBackground,
             borderRadius: BorderRadius.circular(12.r),
@@ -557,8 +557,8 @@ class RecentProjectItem extends ConsumerWidget {
           child: Row(
             children: [
               Container(
-                width: 48.w,
-                height: 48.w,
+                width: 42.w,
+                height: 42.w,
                 padding: EdgeInsets.all(12.w),
                 decoration: BoxDecoration(
                   color: context.semanticColors.primaryWithOpacity,
@@ -605,7 +605,7 @@ class RecentProjectItem extends ConsumerWidget {
                       'No commits yet',
                       style: TextStyle(
                         color: context.semanticColors.textSecondary,
-                        fontSize: 14.sp,
+                        fontSize: 12.sp,
                       ),
                     );
                   }
@@ -616,7 +616,7 @@ class RecentProjectItem extends ConsumerWidget {
                     'Last commit: ${timeago.format(lastCommitDate)}',
                     style: TextStyle(
                       color: context.semanticColors.textSecondary,
-                      fontSize: 14.sp,
+                      fontSize: 12.sp,
                     ),
                   );
                 },

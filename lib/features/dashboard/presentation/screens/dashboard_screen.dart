@@ -103,9 +103,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       return ProjectScreen(project: selectedProject);
     }
 
-    final sortedProjectsAsync = ref.watch(sortedProjectsProvider);
-    final recentProjectsList = ref.watch(recentProjectsProvider);
-    final recentProjects = sortedProjectsAsync.value ?? recentProjectsList;
+    final recentProjects = ref.watch(recentProjectsProvider);
 
     switch (selectedIndex) {
       case 0: // Home
