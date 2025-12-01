@@ -57,7 +57,7 @@ class ProjectSidebar extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'ACTIVE',
+                    'TABS',
                     style: TextStyle(
                       color: context.semanticColors.textSecondary,
                       fontSize: 11.sp,

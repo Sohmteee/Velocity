@@ -75,6 +75,11 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     await _repository.saveSettings(state);
   }
 
+  Future<void> setWatcherMode(String value) async {
+    state = state.copyWith(watcherMode: value);
+    await _repository.saveSettings(state);
+  }
+
   Future<void> clearAllData() async {
     await _repository.clearAllData();
     // Reset state to default

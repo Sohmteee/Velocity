@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
-import 'package:velocity/core/services/watcher_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
@@ -25,8 +24,6 @@ class ProjectScreen extends ConsumerStatefulWidget {
 }
 
 class _ProjectScreenState extends ConsumerState<ProjectScreen> {
-  final WatcherService _watcherService = WatcherService();
-
   bool _isLoading = true;
   bool _isGitRepo = false;
   String? _remoteUrl;
@@ -68,7 +65,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     _debounceTimer?.cancel();
     _pollingTimer?.cancel();
     _commitRequestSubscription?.cancel();
-    _watcherService.stopWatching(widget.project.path);
+    _watcherSubscription?.cancel();
     super.dispose();
   }
 
@@ -94,24 +91,31 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
       });
 
       if (_isGitRepo) {
-        _startWatching();
+        _startListeningToWatcher();
       }
     }
   }
 
   Timer? _debounceTimer;
   Timer? _pollingTimer;
+  StreamSubscription? _watcherSubscription;
 
-  void _startWatching() {
-    debugPrint('ProjectScreen: Starting watcher for ${widget.project.path}');
+  void _startListeningToWatcher() {
+    debugPrint(
+      'ProjectScreen: Listening to global watcher for ${widget.project.path}',
+    );
 
-    // 1. File System Watcher (Primary)
-    _watcherService.watch(widget.project.path, (path) {
-      if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-      // Reduce debounce to 500ms for snappier updates
-      _debounceTimer = Timer(const Duration(milliseconds: 500), () {
-        _handleFileChange(path);
-      });
+    final watcherService = ref.read(watcherServiceProvider);
+
+    _watcherSubscription?.cancel();
+    _watcherSubscription = watcherService.events.listen((path) {
+      if (path.startsWith(widget.project.path)) {
+        if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
+        // Reduce debounce to 500ms for snappier updates
+        _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+          _handleFileChange(path);
+        });
+      }
     });
 
     // 2. Polling Fallback (Secondary)

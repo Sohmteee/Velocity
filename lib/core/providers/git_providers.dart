@@ -5,8 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:velocity/core/services/auto_commit_service.dart';
 import 'package:velocity/core/services/gemini_service.dart';
 import 'package:velocity/core/services/git_service.dart';
+import 'package:velocity/core/services/watcher_service.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 final gitServiceProvider = Provider<GitService>((ref) {
   return GitService();
@@ -17,16 +19,38 @@ final geminiServiceProvider = Provider<GeminiService>((ref) {
 });
 
 final autoCommitServiceProvider = Provider<AutoCommitService>((ref) {
-  final service = AutoCommitService(ref);
+  final gitService = ref.watch(gitServiceProvider);
+  final geminiService = ref.watch(geminiServiceProvider);
+
+  final service = AutoCommitService(ref, gitService, geminiService);
 
   // Listen to git commits to stop timer
-  final gitService = ref.watch(gitServiceProvider);
-  final sub = gitService.onCommit.listen((path) {
+  final commitSub = gitService.onCommit.listen((path) {
     service.onCommit(path);
   });
 
+  // Listen to watcher events
+  final watcherService = ref.watch(watcherServiceProvider);
+  final watcherSub = watcherService.events.listen((eventPath) {
+    // Find which project this event belongs to
+    final tabs = ref.read(projectTabsProvider);
+    for (final project in tabs) {
+      if (eventPath.startsWith(project.path)) {
+        service.onProjectChange(project.path);
+        break;
+      }
+    }
+
+    // Also check active tab if not in tabs list (though it should be)
+    final activeTab = ref.read(activeTabPathProvider);
+    if (activeTab != null && eventPath.startsWith(activeTab)) {
+      service.onProjectChange(activeTab);
+    }
+  });
+
   ref.onDispose(() {
-    sub.cancel();
+    commitSub.cancel();
+    watcherSub.cancel();
   });
 
   return service;
@@ -310,3 +334,52 @@ final addProjectTriggerProvider =
     NotifierProvider<AddProjectTriggerNotifier, int>(() {
       return AddProjectTriggerNotifier();
     });
+
+// Watcher Management
+final watcherServiceProvider = Provider<WatcherService>((ref) {
+  final service = WatcherService();
+  ref.onDispose(() => service.dispose());
+  return service;
+});
+
+final watcherManagerProvider = NotifierProvider<WatcherManagerNotifier, void>(
+  () {
+    return WatcherManagerNotifier();
+  },
+);
+
+class WatcherManagerNotifier extends Notifier<void> {
+  @override
+  void build() {
+    final watcherService = ref.watch(watcherServiceProvider);
+    final settings = ref.watch(settingsProvider);
+    final tabs = ref.watch(projectTabsProvider);
+    final activeTab = ref.watch(activeTabPathProvider);
+
+    // Determine which paths should be watched
+    final Set<String> desiredPaths = {};
+
+    if (settings.watcherMode == 'All Open Tabs') {
+      for (final project in tabs) {
+        desiredPaths.add(project.path);
+      }
+    } else {
+      // Active Tab Only
+      if (activeTab != null) {
+        desiredPaths.add(activeTab);
+      }
+    }
+
+    // Start watching
+    for (final path in desiredPaths) {
+      watcherService.watch(path);
+    }
+
+    // Cleanup on dispose (when dependencies change or app closes)
+    ref.onDispose(() {
+      for (final path in desiredPaths) {
+        watcherService.stopWatching(path);
+      }
+    });
+  }
+}

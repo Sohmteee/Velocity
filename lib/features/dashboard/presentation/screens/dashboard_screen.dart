@@ -28,6 +28,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final tabs = ref.watch(projectTabsProvider);
     final selectedIndex = ref.watch(dashboardIndexProvider);
 
+    // Ensure WatcherManager is active
+    ref.watch(watcherManagerProvider);
+
     ref.listen(addProjectTriggerProvider, (previous, next) {
       if (next > (previous ?? 0)) {
         _pickProjectFolder();

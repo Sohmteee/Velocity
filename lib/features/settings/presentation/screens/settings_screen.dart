@@ -104,6 +104,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           settingsNotifier.setOpenLastProject(val),
                     ),
                     Divider(color: context.semanticColors.border, height: 32.h),
+                    _buildDropdownRow(
+                      title: 'Watcher Mode',
+                      subtitle: 'Choose how file changes are monitored.',
+                      value: settings.watcherMode,
+                      items: ['Active Tab Only', 'All Open Tabs'],
+                      onChanged: (val) => settingsNotifier.setWatcherMode(val!),
+                    ),
+                    Divider(color: context.semanticColors.border, height: 32.h),
                     _buildToggleRow(
                       title: 'Auto-commit and Push',
                       subtitle:
@@ -194,7 +202,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Delete All Data',
+                            'Clear Data',
                             style: TextStyle(
                               color: Colors.red,
                               fontSize: 14.sp,
@@ -224,7 +232,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 ),
                               ),
                               child: Text(
-                                'Delete All Data',
+                                'Clear Data',
                                 style: TextStyle(
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.bold,
@@ -253,7 +261,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete All Data?'),
+        title: const Text('Clear Data?'),
         content: const Text(
           'This action cannot be undone. All your settings, projects, and history will be permanently deleted.',
         ),
@@ -265,7 +273,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Delete'),
+            child: const Text('Clear'),
           ),
         ],
       ),
@@ -351,7 +359,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         Container(
           padding: EdgeInsets.symmetric(
-            horizontal: 12.w,
+            horizontal: 8.w,
             vertical: 2.h,
           ), // Reduced vertical padding
           decoration: BoxDecoration(
@@ -359,25 +367,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             borderRadius: BorderRadius.circular(6.r),
             border: Border.all(color: context.semanticColors.border),
           ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: value,
-              dropdownColor: context.semanticColors.sidebarBackground,
-              icon: Icon(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: value,
+                  dropdownColor: context.semanticColors.background,
+                  focusColor: context.semanticColors.background,
+                  icon: SizedBox.shrink(),
+                  style: TextStyle(
+                    color: context.semanticColors.textPrimary,
+                    fontSize: 13.sp,
+                  ),
+                  onChanged: onChanged,
+                  isDense: true,
+                  items: items.map((String item) {
+                    return DropdownMenuItem<String>(
+                      value: item,
+                      child: Padding(
+                        padding: 4.padH,
+                        child: Center(child: Text(item)),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              Icon(
                 Icons.keyboard_arrow_down,
                 color: context.semanticColors.textSecondary,
                 size: 16.sp,
               ),
-              style: TextStyle(
-                color: context.semanticColors.textPrimary,
-                fontSize: 13.sp,
-              ), // Reduced font size
-              onChanged: onChanged,
-              isDense: true, // Compact mode
-              items: items.map((String item) {
-                return DropdownMenuItem<String>(value: item, child: Text(item));
-              }).toList(),
-            ),
+            ],
           ),
         ),
       ],

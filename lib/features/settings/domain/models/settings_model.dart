@@ -8,15 +8,18 @@ class SettingsModel {
   final String apiKey;
   final String fontSize;
 
+  final String watcherMode; // 'Active Tab Only' or 'All Open Tabs'
+
   const SettingsModel({
-    this.themeMode = 'Dark',
+    this.themeMode = 'System',
     this.openLastProject = true,
     this.autoCommit = false,
-    this.autoCommitInterval = '1 minute',
+    this.autoCommitInterval = '15 Minutes',
     this.notifyBeforeAutoCommit = true,
     this.diffTruncationLevel = 'Medium',
     this.apiKey = '',
     this.fontSize = 'Small',
+    this.watcherMode = 'Active Tab Only',
   });
 
   SettingsModel copyWith({
@@ -28,6 +31,7 @@ class SettingsModel {
     String? diffTruncationLevel,
     String? apiKey,
     String? fontSize,
+    String? watcherMode,
   }) {
     return SettingsModel(
       themeMode: themeMode ?? this.themeMode,
@@ -39,6 +43,7 @@ class SettingsModel {
       diffTruncationLevel: diffTruncationLevel ?? this.diffTruncationLevel,
       apiKey: apiKey ?? this.apiKey,
       fontSize: fontSize ?? this.fontSize,
+      watcherMode: watcherMode ?? this.watcherMode,
     );
   }
 }

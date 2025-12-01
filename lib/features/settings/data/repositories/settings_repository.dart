@@ -12,6 +12,7 @@ class SettingsRepository {
   static const String _diffTruncationLevelKey = 'diff_truncation_level';
   static const String _apiKeyKey = 'api_key';
   static const String _fontSizeKey = 'font_size';
+  static const String _watcherModeKey = 'watcher_mode';
 
   final _secureStorage = const FlutterSecureStorage();
 
@@ -37,6 +38,7 @@ class SettingsRepository {
       diffTruncationLevel: prefs.getString(_diffTruncationLevelKey) ?? 'Medium',
       apiKey: apiKey,
       fontSize: prefs.getString(_fontSizeKey) ?? 'Small',
+      watcherMode: prefs.getString(_watcherModeKey) ?? 'Active Tab Only',
     );
   }
 
@@ -55,6 +57,7 @@ class SettingsRepository {
       settings.diffTruncationLevel,
     );
     await prefs.setString(_fontSizeKey, settings.fontSize);
+    await prefs.setString(_watcherModeKey, settings.watcherMode);
 
     try {
       await _secureStorage.write(key: _apiKeyKey, value: settings.apiKey);
