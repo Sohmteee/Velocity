@@ -260,7 +260,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                 InkWell(
                                   onTap: () async {
                                     if (remoteUrl != null) {
-                                      final uri = Uri.parse(remoteUrl);
+                                      final uri = Uri.parse(
+                                        remoteUrl.replaceAll('.git', ''),
+                                      );
                                       if (await canLaunchUrl(uri)) {
                                         await launchUrl(uri);
                                       }
