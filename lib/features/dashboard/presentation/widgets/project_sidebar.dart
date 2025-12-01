@@ -22,7 +22,7 @@ class ProjectSidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isCollapsed = ref.watch(sidebarCollapsedProvider);
     final width = isCollapsed ? 72.w : 200.w;
-    final recentProjects = ref.watch(recentProjectsProvider);
+    final activeProjects = ref.watch(projectTabsProvider);
     final activePath = ref.watch(activeTabPathProvider);
 
     return AnimatedContainer(
@@ -48,7 +48,7 @@ class ProjectSidebar extends ConsumerWidget {
             isCollapsed,
           ),
 
-          if (!isCollapsed && recentProjects.isNotEmpty) ...[
+          if (!isCollapsed && activeProjects.isNotEmpty) ...[
             24.sH,
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 24.w),
@@ -56,7 +56,7 @@ class ProjectSidebar extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'RECENT',
+                    'ACTIVE',
                     style: TextStyle(
                       color: context.semanticColors.textSecondary,
                       fontSize: 11.sp,
@@ -70,20 +70,30 @@ class ProjectSidebar extends ConsumerWidget {
             8.sH,
             Expanded(
               child: ListView.builder(
-                itemCount: recentProjects.length > 10
-                    ? 5
-                    : recentProjects.length,
+                itemCount: activeProjects.length,
                 padding: EdgeInsets.zero,
                 itemBuilder: (context, index) {
-                  final project = recentProjects[index];
+                  final project = activeProjects[index];
                   final isActive = project.path == activePath;
-                  return _buildRecentItem(context, project.name, isActive, () {
-                    // Open project logic
-                    ref.read(projectTabsProvider.notifier).addTab(project);
-                    ref.read(activeTabPathProvider.notifier).set(project.path);
-                    ref.read(recentProjectsProvider.notifier).add(project);
-                    ref.read(dashboardIndexProvider.notifier).setIndex(-1);
-                  });
+                  return _ActiveProjectItem(
+                    title: project.name,
+                    isActive: isActive,
+                    onTap: () {
+                      ref.read(activeTabPathProvider.notifier).set(project.path);
+                      ref.read(dashboardIndexProvider.notifier).setIndex(-1);
+                    },
+                    onClose: () {
+                      ref.read(projectTabsProvider.notifier).closeTab(project.path);
+                      if (isActive) {
+                        ref.read(activeTabPathProvider.notifier).set(null);
+                        // If no tabs left, go to home? Or just stay null (empty view)
+                        // Usually we might want to go to home if the active tab is closed
+                        if (activeProjects.length <= 1) {
+                           ref.read(dashboardIndexProvider.notifier).setIndex(0);
+                        }
+                      }
+                    },
+                  );
                 },
               ),
             ),
@@ -211,7 +221,7 @@ class ProjectSidebar extends ConsumerWidget {
                   isSelected
                       ? context.semanticColors.primary
                       : context.semanticColors.textSecondary,
-                  BlendMode.srcIn,
+                      BlendMode.srcIn,
                 ),
               ),
               if (!isCollapsed) ...[
@@ -233,71 +243,109 @@ class ProjectSidebar extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Widget _buildRecentItem(
-    BuildContext context,
-    String title,
-    bool isActive,
-    VoidCallback onTap,
-  ) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 10.h),
-          decoration: isActive
-              ? BoxDecoration(
-                  border: Border(
-                    left: BorderSide(
-                      color: context.semanticColors.primary,
-                      width: 3.w,
-                    ),
-                  ),
-                  gradient: LinearGradient(
-                    colors: [
-                      context.semanticColors.primaryWithOpacity.withOpacity(
-                        0.1,
+class _ActiveProjectItem extends StatefulWidget {
+  final String title;
+  final bool isActive;
+  final VoidCallback onTap;
+  final VoidCallback onClose;
+
+  const _ActiveProjectItem({
+    required this.title,
+    required this.isActive,
+    required this.onTap,
+    required this.onClose,
+  });
+
+  @override
+  State<_ActiveProjectItem> createState() => _ActiveProjectItemState();
+}
+
+class _ActiveProjectItemState extends State<_ActiveProjectItem> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: widget.onTap,
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 10.h),
+            decoration: widget.isActive
+                ? BoxDecoration(
+                    border: Border(
+                      left: BorderSide(
+                        color: context.semanticColors.primary,
+                        width: 3.w,
                       ),
-                      Colors.transparent,
-                    ],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                  ),
-                )
-              : null,
-          child: Row(
-            children: [
-              SvgPicture.asset(
-                isActive
-                    ? 'assets/svg/folder-open.svg'
-                    : 'assets/svg/folder.svg',
-                width: 16.sp,
-                height: 16.sp,
-                colorFilter: ColorFilter.mode(
-                  isActive
-                      ? context.semanticColors.primary
-                      : context.semanticColors.textSecondary,
-                  BlendMode.srcIn,
-                ),
-              ),
-              12.sW,
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: isActive
+                    ),
+                    gradient: LinearGradient(
+                      colors: [
+                        context.semanticColors.primaryWithOpacity.withOpacity(
+                          0.1,
+                        ),
+                        Colors.transparent,
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                  )
+                : null,
+            child: Row(
+              children: [
+                SvgPicture.asset(
+                  widget.isActive
+                      ? 'assets/svg/folder-open.svg'
+                      : 'assets/svg/folder.svg',
+                  width: 16.sp,
+                  height: 16.sp,
+                  colorFilter: ColorFilter.mode(
+                    widget.isActive
                         ? context.semanticColors.primary
                         : context.semanticColors.textSecondary,
-                    fontSize: 13.sp,
-                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+                    BlendMode.srcIn,
                   ),
                 ),
-              ),
-            ],
+                12.sW,
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: widget.isActive
+                          ? context.semanticColors.primary
+                          : context.semanticColors.textSecondary,
+                      fontSize: 13.sp,
+                      fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+                if (_isHovered)
+                  InkWell(
+                    onTap: widget.onClose,
+                    borderRadius: BorderRadius.circular(12.r),
+                    child: Padding(
+                      padding: EdgeInsets.all(4.w),
+                      child: SvgPicture.asset(
+                        'assets/svg/circle-xmark.svg',
+                        width: 14.sp,
+                        height: 14.sp,
+                        colorFilter: ColorFilter.mode(
+                          context.semanticColors.textSecondary,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

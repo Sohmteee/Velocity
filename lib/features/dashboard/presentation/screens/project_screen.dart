@@ -137,6 +137,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     // Force refresh status to trigger UI update immediately
     ref.invalidate(projectStatusProvider(widget.project.path));
 
+    // Notify AutoCommitService of change
+    ref.read(autoCommitServiceProvider).onProjectChange(widget.project.path);
+
     // Only refresh sync status (fetch) if .git changes
     // But ignore FETCH_HEAD and remote refs to avoid infinite loops where fetch triggers a change which triggers fetch
     if (path.contains('.git') || path.contains(r'\.git')) {
