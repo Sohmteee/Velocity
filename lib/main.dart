@@ -52,24 +52,27 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
   void initState() {
     super.initState();
     TrayService().onMenuItemSelected = (action) {
-      if (!mounted) return;
-      switch (action) {
-        case 'home':
-          ref.read(dashboardIndexProvider.notifier).setIndex(0);
-          ref.read(activeTabPathProvider.notifier).set(null);
-          break;
-        case 'all_projects':
-          ref.read(dashboardIndexProvider.notifier).setIndex(1);
-          ref.read(activeTabPathProvider.notifier).set(null);
-          break;
-        case 'settings':
-          ref.read(dashboardIndexProvider.notifier).setIndex(2);
-          ref.read(activeTabPathProvider.notifier).set(null);
-          break;
-        case 'add_project':
-          ref.read(addProjectTriggerProvider.notifier).trigger();
-          break;
-      }
+      // Schedule on next frame to avoid blocking the tray callback
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        switch (action) {
+          case 'home':
+            ref.read(dashboardIndexProvider.notifier).setIndex(0);
+            ref.read(activeTabPathProvider.notifier).set(null);
+            break;
+          case 'all_projects':
+            ref.read(dashboardIndexProvider.notifier).setIndex(1);
+            ref.read(activeTabPathProvider.notifier).set(null);
+            break;
+          case 'settings':
+            ref.read(dashboardIndexProvider.notifier).setIndex(2);
+            ref.read(activeTabPathProvider.notifier).set(null);
+            break;
+          case 'add_project':
+            ref.read(addProjectTriggerProvider.notifier).trigger();
+            break;
+        }
+      });
     };
   }
 
