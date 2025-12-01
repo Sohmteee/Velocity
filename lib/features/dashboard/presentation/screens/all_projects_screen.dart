@@ -247,14 +247,32 @@ class _ProjectCardState extends ConsumerState<_ProjectCard> {
       // Remove from recent projects
       ref.read(recentProjectsProvider.notifier).remove(path);
 
-      // Remove from open tabs
-      ref.read(projectTabsProvider.notifier).closeTab(path);
-
       // Check if it was the active tab
       final activePath = ref.read(activeTabPathProvider);
       if (activePath == path) {
-        ref.read(activeTabPathProvider.notifier).set(null);
+        final allProjects = ref.read(projectTabsProvider);
+        final index = allProjects.indexWhere((p) => p.path == path);
+
+        if (allProjects.length <= 1) {
+          // Closing the last tab, go to Home
+          ref.read(dashboardIndexProvider.notifier).setIndex(0);
+          ref.read(activeTabPathProvider.notifier).set(null);
+        } else {
+          // User Rule:
+          // 1. If first tab (index 0), go to next (index 1)
+          // 2. If not first tab, go to previous (index - 1)
+          Project nextProject;
+          if (index == 0) {
+            nextProject = allProjects[index + 1];
+          } else {
+            nextProject = allProjects[index - 1];
+          }
+          ref.read(activeTabPathProvider.notifier).set(nextProject.path);
+        }
       }
+
+      // Remove from open tabs
+      ref.read(projectTabsProvider.notifier).closeTab(path);
     }
   }
 

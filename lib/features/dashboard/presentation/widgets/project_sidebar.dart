@@ -99,12 +99,11 @@ class ProjectSidebar extends ConsumerWidget {
                           ref.read(dashboardIndexProvider.notifier).setIndex(0);
                           ref.read(activeTabPathProvider.notifier).set(null);
                         } else {
-                          // Open newer neighbor if exists, else older
-                          // List is [Oldest, ..., Newest]
-                          // If index < length - 1, there is a newer one at index + 1
-                          // Else, open index - 1
+                          // User Rule:
+                          // 1. If first tab (index 0), go to next (index 1)
+                          // 2. If not first tab, go to previous (index - 1)
                           Project nextProject;
-                          if (index < allProjects.length - 1) {
+                          if (index == 0) {
                             nextProject = allProjects[index + 1];
                           } else {
                             nextProject = allProjects[index - 1];
