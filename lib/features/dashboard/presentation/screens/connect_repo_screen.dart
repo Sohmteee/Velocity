@@ -156,7 +156,6 @@ class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
                 ),
               ),
             ),
-            ),
             16.sH,
             // Connect to GitHub Button
             if (widget.onConnectToGitHub != null) ...[
