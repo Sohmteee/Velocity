@@ -9,6 +9,7 @@ import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
+import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
 import 'package:velocity/features/dashboard/presentation/screens/connect_repo_screen.dart';
 import 'package:velocity/features/dashboard/presentation/screens/initialize_git_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_overview.dart';

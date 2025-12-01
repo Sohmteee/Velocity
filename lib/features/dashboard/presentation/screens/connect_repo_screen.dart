@@ -205,6 +205,6 @@ class _ConnectRepoScreenState extends State<ConnectRepoScreen> {
           ],
         ),
       ),
-    )
+    );
   }
 }
