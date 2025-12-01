@@ -203,11 +203,11 @@ class AutoCommitService {
       // 5. Push
       await _gitService.push(path);
 
-      _showNotification(
-        path,
-        'Auto-Commit Success',
-        'Successfully committed and pushed changes.',
-      );
+      // _showNotification(
+      //   path,
+      //   'Auto-Commit Success',
+      //   'Successfully committed and pushed changes.',
+      // );
     } catch (e) {
       debugPrint('AutoCommitService: Error: $e');
       _showNotification(path, 'Auto-Commit Failed', 'Error: $e');
