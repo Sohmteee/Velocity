@@ -13,7 +13,19 @@ final settingsProvider = NotifierProvider<SettingsNotifier, SettingsModel>(
   SettingsNotifier.new,
 );
 
-final settingsScrollTriggerProvider = StateProvider<bool>((ref) => false);
+class SettingsScrollTriggerNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) {
+    state = value;
+  }
+}
+
+final settingsScrollTriggerProvider =
+    NotifierProvider<SettingsScrollTriggerNotifier, bool>(
+      SettingsScrollTriggerNotifier.new,
+    );
 
 class SettingsNotifier extends Notifier<SettingsModel> {
   late SettingsRepository _repository;
