@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
@@ -24,7 +23,7 @@ class ProjectSidebar extends ConsumerWidget {
     final width = isCollapsed ? 72.w : 200.w;
 
     return AnimatedContainer(
-      duration: 200.ms,
+      duration: const Duration(milliseconds: 200),
       width: width,
       color: context.semanticColors.sidebarBackground,
       child: Column(
@@ -92,24 +91,21 @@ class ProjectSidebar extends ConsumerWidget {
                           BlendMode.srcIn,
                         ),
                       ),
-                      12.sW
-                          .animate(target: isCollapsed ? 0 : 1)
-                          .width(end: 12.w, curve: Curves.easeInOut),
-                      Text(
-                            'Settings',
-                            style: TextStyle(
-                              color: selectedIndex == 2
-                                  ? context.semanticColors.primary
-                                  : context.semanticColors.textSecondary,
-                              fontSize: 14.sp,
-                              fontWeight: selectedIndex == 2
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                            ),
-                          )
-                          .animate(target: isCollapsed ? 0 : 1)
-                          .fade(curve: Curves.easeInOut)
-                          .slideX(begin: -0.2, end: 0, curve: Curves.easeInOut),
+                      if (!isCollapsed) ...[
+                        12.sW,
+                        Text(
+                          'Settings',
+                          style: TextStyle(
+                            color: selectedIndex == 2
+                                ? context.semanticColors.primary
+                                : context.semanticColors.textSecondary,
+                            fontSize: 14.sp,
+                            fontWeight: selectedIndex == 2
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -173,24 +169,19 @@ class ProjectSidebar extends ConsumerWidget {
                   BlendMode.srcIn,
                 ),
               ),
-              12.sW
-                  .animate(target: isCollapsed ? 0 : 1)
-                  .width(end: 12.w, curve: Curves.easeInOut),
-              Text(
-                    title,
-                    style: TextStyle(
-                      color: isSelected
-                          ? context.semanticColors.primary
-                          : context.semanticColors.textSecondary,
-                      fontSize: 14.sp,
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                    ),
-                  )
-                  .animate(target: isCollapsed ? 0 : 1)
-                  .fade(curve: Curves.easeInOut)
-                  .slideX(begin: -0.2, end: 0, curve: Curves.easeInOut),
+              if (!isCollapsed) ...[
+                12.sW,
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: isSelected
+                        ? context.semanticColors.primary
+                        : context.semanticColors.textSecondary,
+                    fontSize: 14.sp,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

@@ -3,11 +3,12 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:timeago/timeago.dart' as timeago;
+import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
-import 'package:timeago/timeago.dart' as timeago;
 
 class ProjectOverview extends ConsumerStatefulWidget {
   final Project project;
@@ -250,21 +251,39 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                   ],
                                 ),
                               ),
-                              16.sH, // Increased spacing
+                              16.sH,
                               _buildDetailRow(
                                 'Remote',
-                                Text(
-                                  remoteUrl?.replaceAll('https://', '') ??
-                                      'No remote',
-                                  style: TextStyle(
-                                    color: context.semanticColors.primary,
-                                    // decoration: TextDecoration.underline,
-                                    fontSize: 13.sp,
+                                InkWell(
+                                  onTap: () async {
+                                    if (remoteUrl != null) {
+                                      final uri = Uri.parse(remoteUrl);
+                                      if (await canLaunchUrl(uri)) {
+                                        await launchUrl(uri);
+                                      }
+                                    }
+                                  },
+                                  hoverColor: Colors.transparent,
+                                  highlightColor: Colors.transparent,
+                                  splashColor: Colors.transparent,
+                                  child: Text(
+                                    remoteUrl?.replaceAll('https://', '') ??
+                                        'No remote',
+                                    style: TextStyle(
+                                      color: context.semanticColors.primary,
+                                      decoration: remoteUrl != null
+                                          ? TextDecoration.underline
+                                          : null,
+                                      decorationColor: remoteUrl != null
+                                          ? context.semanticColors.primary
+                                          : null,
+                                      fontSize: 13.sp,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              16.sH, // Increased spacing
+                              16.sH,
                               _buildDetailRow(
                                 'Created',
                                 Text(
@@ -277,7 +296,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                   ),
                                 ),
                               ),
-                              16.sH, // Increased spacing
+                              16.sH,
                               _buildDetailRow(
                                 'Last Commit',
                                 Text(

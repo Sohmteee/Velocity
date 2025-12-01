@@ -18,12 +18,14 @@ class WindowTitleBar extends ConsumerWidget {
         children: [
           Material(
             color: Colors.transparent,
-            child: InkWell(
-              onTap: () {
-                ref.read(sidebarCollapsedProvider.notifier).toggle();
-              },
-              child: Padding(
-                padding: 16.padL + 8.padR,
+            child: Padding(
+              padding: 16.padL + 8.padR,
+              child: InkWell(
+                highlightColor: Colors.transparent,
+                splashColor: Colors.transparent,
+                onTap: () {
+                  ref.read(sidebarCollapsedProvider.notifier).toggle();
+                },
                 child: SvgPicture.asset(
                   'assets/svg/sidebar.svg',
                   height: 24.sp,

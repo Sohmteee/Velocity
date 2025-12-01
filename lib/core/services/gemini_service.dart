@@ -14,14 +14,14 @@ class GeminiService {
     );
 
     // Truncate diff to avoid hitting token limits and speed up processing
-    // Reduced to 2500 chars for faster processing
+    // Reduced to 5000 chars for faster processing
     String processedDiff = diff;
     developer.log('GeminiService: Original diff length: ${diff.length}');
 
-    if (processedDiff.length > 2500) {
+    if (processedDiff.length > 5000) {
       processedDiff =
-          '${processedDiff.substring(0, 2500)}\n... (diff truncated)';
-      developer.log('GeminiService: Diff truncated to 2500 chars');
+          '${processedDiff.substring(0, 5000)}\n... (diff truncated)';
+      developer.log('GeminiService: Diff truncated to 5000 chars');
     }
 
     final prompt =
