@@ -1,25 +1,35 @@
 import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 
-class WindowTitleBar extends StatelessWidget {
+class WindowTitleBar extends ConsumerWidget {
   const WindowTitleBar({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       height: 38,
       color: context.semanticColors.background,
       child: Row(
         children: [
-          Padding(
-            padding: 16.padL,
-            child: SvgPicture.asset(
-              'assets/svg/sidebar.svg',
-              height: 24.sp,
-              color: context.semanticColors.textSecondary,
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () {
+                ref.read(sidebarCollapsedProvider.notifier).toggle();
+              },
+              child: Padding(
+                padding: 16.padL + 8.padR,
+                child: SvgPicture.asset(
+                  'assets/svg/sidebar.svg',
+                  height: 24.sp,
+                  color: context.semanticColors.textSecondary,
+                ),
+              ),
             ),
           ),
           Expanded(child: MoveWindow()),
