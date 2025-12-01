@@ -55,6 +55,21 @@ class VelocityApp extends ConsumerWidget {
         break;
     }
 
+    double textScaleFactor;
+    switch (settings.fontSize) {
+      case 'Small':
+        textScaleFactor = 0.8;
+        break;
+      case 'Medium':
+        textScaleFactor = 1.0;
+        break;
+      case 'Large':
+        textScaleFactor = 1.2;
+        break;
+      default:
+        textScaleFactor = 1;
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         return ScreenUtilInit(
@@ -68,6 +83,14 @@ class VelocityApp extends ConsumerWidget {
               themeMode: themeMode,
               theme: AppTheme.light,
               darkTheme: AppTheme.dark,
+              builder: (context, child) {
+                return MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+                  child: child!,
+                );
+              },
               home: WindowBorder(
                 color: AppColors.border,
                 width: 1,

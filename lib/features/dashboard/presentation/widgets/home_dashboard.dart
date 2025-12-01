@@ -152,7 +152,7 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
     final githubFgColor = isDark ? Colors.black : Colors.white;
 
     return Container(
-      height: 348.h,
+      height: 358.h,
       padding: EdgeInsets.all(32.w),
       decoration: BoxDecoration(
         color: context.semanticColors.cardBackground,
@@ -340,7 +340,7 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
     final githubFgColor = isDark ? Colors.black : Colors.white;
 
     return Container(
-      height: 340.h,
+      height: 358.h,
       decoration: BoxDecoration(
         color: isActiveDrop
             ? context.semanticColors.primary.withOpacity(0.1)
