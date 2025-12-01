@@ -28,6 +28,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final tabs = ref.watch(projectTabsProvider);
     final selectedIndex = ref.watch(dashboardIndexProvider);
 
+    ref.listen(addProjectTriggerProvider, (previous, next) {
+      if (next > (previous ?? 0)) {
+        _pickProjectFolder();
+      }
+    });
+
     // If there's an active tab, show the project screen
     final selectedProject = activeTabPath != null
         ? tabs.firstWhere(

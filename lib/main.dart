@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:local_notifier/local_notifier.dart';
 import 'package:velocity/core/app_colors.dart';
+import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/tray_service.dart';
 import 'package:velocity/core/theme/app_theme.dart';
 import 'package:velocity/features/dashboard/presentation/screens/dashboard_screen.dart';
@@ -39,11 +40,41 @@ void main() async {
   });
 }
 
-class VelocityApp extends ConsumerWidget {
+class VelocityApp extends ConsumerStatefulWidget {
   const VelocityApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<VelocityApp> createState() => _VelocityAppState();
+}
+
+class _VelocityAppState extends ConsumerState<VelocityApp> {
+  @override
+  void initState() {
+    super.initState();
+    TrayService().onMenuItemSelected = (action) {
+      if (!mounted) return;
+      switch (action) {
+        case 'home':
+          ref.read(dashboardIndexProvider.notifier).setIndex(0);
+          ref.read(activeTabPathProvider.notifier).set(null);
+          break;
+        case 'all_projects':
+          ref.read(dashboardIndexProvider.notifier).setIndex(1);
+          ref.read(activeTabPathProvider.notifier).set(null);
+          break;
+        case 'settings':
+          ref.read(dashboardIndexProvider.notifier).setIndex(2);
+          ref.read(activeTabPathProvider.notifier).set(null);
+          break;
+        case 'add_project':
+          ref.read(addProjectTriggerProvider.notifier).trigger();
+          break;
+      }
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
 
     ThemeMode themeMode;

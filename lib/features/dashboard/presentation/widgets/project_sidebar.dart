@@ -45,7 +45,7 @@ class ProjectSidebar extends ConsumerWidget {
             context,
             1,
             'All Projects',
-            'assets/svg/folder-open.svg',
+            'assets/svg/folder.svg',
             isCollapsed,
           ),
 

@@ -289,7 +289,7 @@ class _ProjectCardState extends ConsumerState<_ProjectCard> {
                             borderRadius: BorderRadius.circular(8.r),
                           ),
                           child: SvgPicture.asset(
-                            'assets/svg/folder-open.svg',
+                            'assets/svg/folder.svg',
                             colorFilter: ColorFilter.mode(
                               context.semanticColors.primary,
                               BlendMode.srcIn,

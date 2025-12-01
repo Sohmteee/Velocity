@@ -296,3 +296,17 @@ final cloneScreenArgumentsProvider =
     NotifierProvider<CloneScreenArgumentsNotifier, CloneScreenArguments?>(() {
       return CloneScreenArgumentsNotifier();
     });
+
+class AddProjectTriggerNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void trigger() {
+    state++;
+  }
+}
+
+final addProjectTriggerProvider =
+    NotifierProvider<AddProjectTriggerNotifier, int>(() {
+      return AddProjectTriggerNotifier();
+    });
