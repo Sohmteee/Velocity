@@ -13,6 +13,7 @@ class SettingsRepository {
   static const String _apiKeyKey = 'api_key';
   static const String _fontSizeKey = 'font_size';
   static const String _watcherModeKey = 'watcher_mode';
+  static const String _hasSeenOnboardingKey = 'has_seen_onboarding';
 
   final _secureStorage = const FlutterSecureStorage();
 
@@ -24,7 +25,6 @@ class SettingsRepository {
       apiKey = await _secureStorage.read(key: _apiKeyKey) ?? '';
     } catch (e) {
       // Fallback to shared preferences if secure storage fails
-
       debugPrint('Error reading from secure storage: $e');
       apiKey = prefs.getString(_apiKeyKey) ?? '';
     }
@@ -40,6 +40,16 @@ class SettingsRepository {
       fontSize: prefs.getString(_fontSizeKey) ?? 'Small',
       watcherMode: prefs.getString(_watcherModeKey) ?? 'Active Tab Only',
     );
+  }
+
+  Future<bool> getHasSeenOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_hasSeenOnboardingKey) ?? false;
+  }
+
+  Future<void> setHasSeenOnboarding(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_hasSeenOnboardingKey, value);
   }
 
   Future<void> saveSettings(SettingsModel settings) async {
@@ -63,7 +73,6 @@ class SettingsRepository {
       await _secureStorage.write(key: _apiKeyKey, value: settings.apiKey);
     } catch (e) {
       // Fallback to shared preferences if secure storage fails
-
       debugPrint('Error writing to secure storage: $e');
       await prefs.setString(_apiKeyKey, settings.apiKey);
     }
@@ -71,7 +80,14 @@ class SettingsRepository {
 
   Future<void> clearAllData() async {
     final prefs = await SharedPreferences.getInstance();
+    
+    // Preserve onboarding flag
+    final hasSeenOnboarding = prefs.getBool(_hasSeenOnboardingKey) ?? false;
+    
     await prefs.clear();
     await _secureStorage.deleteAll();
+    
+    // Restore onboarding flag
+    await prefs.setBool(_hasSeenOnboardingKey, hasSeenOnboarding);
   }
 }
