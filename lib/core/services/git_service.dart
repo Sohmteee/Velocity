@@ -358,42 +358,43 @@ class GitService {
   Future<Map<String, int>> getSyncStatus(String path) async {
     // This involves fetch, which is a network/write op (updates FETCH_HEAD).
     // So we should keep it locked.
-    return _lock.protect(() async {
+    // This involves fetch, which is a network/write op (updates FETCH_HEAD).
+    // We remove the lock to prevent blocking local operations like add/commit.
+    // git fetch is generally safe to run concurrently with local index operations.
+    try {
+      // Check if there are any commits first
       try {
-        // Check if there are any commits first
-        try {
-          await _shell.cd(path).run('git rev-parse HEAD');
-        } catch (_) {
-          return {'ahead': 0, 'behind': 0};
-        }
-
-        // Check if remote exists
-        String? remote;
-        try {
-          var res = await _shell.cd(path).run('git remote get-url origin');
-          remote = res.outText.trim();
-        } catch (_) {}
-
-        if (remote == null) return {'ahead': 0, 'behind': 0};
-
-        // Fetch first to get latest status
-        await _shell.cd(path).run('git fetch');
-
-        final aheadResult = await _shell
-            .cd(path)
-            .run('git rev-list --count @{u}..HEAD');
-        final behindResult = await _shell
-            .cd(path)
-            .run('git rev-list --count HEAD..@{u}');
-
-        return {
-          'ahead': int.tryParse(aheadResult.outText.trim()) ?? 0,
-          'behind': int.tryParse(behindResult.outText.trim()) ?? 0,
-        };
-      } catch (e) {
+        await _shell.cd(path).run('git rev-parse HEAD');
+      } catch (_) {
         return {'ahead': 0, 'behind': 0};
       }
-    });
+
+      // Check if remote exists
+      String? remote;
+      try {
+        var res = await _shell.cd(path).run('git remote get-url origin');
+        remote = res.outText.trim();
+      } catch (_) {}
+
+      if (remote == null) return {'ahead': 0, 'behind': 0};
+
+      // Fetch first to get latest status
+      await _shell.cd(path).run('git fetch');
+
+      final aheadResult = await _shell
+          .cd(path)
+          .run('git rev-list --count @{u}..HEAD');
+      final behindResult = await _shell
+          .cd(path)
+          .run('git rev-list --count HEAD..@{u}');
+
+      return {
+        'ahead': int.tryParse(aheadResult.outText.trim()) ?? 0,
+        'behind': int.tryParse(behindResult.outText.trim()) ?? 0,
+      };
+    } catch (e) {
+      return {'ahead': 0, 'behind': 0};
+    }
   }
 
   Future<bool> isGitRepo(String path) async {

@@ -137,8 +137,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     ref.invalidate(projectStatusProvider(widget.project.path));
 
     // Only refresh sync status (fetch) if .git changes
+    // But ignore FETCH_HEAD and remote refs to avoid infinite loops where fetch triggers a change which triggers fetch
     if (path.contains('.git') || path.contains(r'\.git')) {
-      ref.invalidate(syncStatusProvider(widget.project.path));
+      if (!path.contains('FETCH_HEAD') &&
+          !path.contains('refs/remotes') &&
+          !path.contains(r'refs\remotes')) {
+        ref.invalidate(syncStatusProvider(widget.project.path));
+      }
     }
 
     // Also update the key to trigger widget rebuilds if needed
