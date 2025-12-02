@@ -21,12 +21,15 @@ class ConnectToGithubScreen extends ConsumerStatefulWidget {
       _ConnectToGithubScreenState();
 }
 
-class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
+class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
+    with WidgetsBindingObserver {
   final TextEditingController searchController = TextEditingController();
+  bool _isCreatingRepo = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(connectToGithubProvider.notifier).checkAuthAndLoad();
     });
@@ -35,9 +38,20 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     searchController.removeListener(_onSearchChanged);
     searchController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _isCreatingRepo) {
+      setState(() {
+        _isCreatingRepo = false;
+      });
+      ref.read(connectToGithubProvider.notifier).loadRepos();
+    }
   }
 
   void _onSearchChanged() {
@@ -364,6 +378,9 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                                 height: 42.h,
                                 child: ElevatedButton.icon(
                                   onPressed: () async {
+                                    setState(() {
+                                      _isCreatingRepo = true;
+                                    });
                                     final Uri url = Uri.parse(
                                       'https://github.com/new',
                                     );
