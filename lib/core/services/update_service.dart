@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
@@ -90,11 +91,14 @@ class UpdateService {
         'assets/svg/update.svg',
         width: 24.sp,
         height: 24.sp,
-        colorFilter: ColorFilter.mode(Colors.blue, BlendMode.srcIn),
+        colorFilter: ColorFilter.mode(
+          context.semanticColors.primary,
+          BlendMode.srcIn,
+        ),
       ),
-      primaryColor: Colors.blue,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      foregroundColor: Theme.of(context).colorScheme.onSurface,
+      primaryColor: context.semanticColors.primary,
+      backgroundColor: context.semanticColors.background,
+      foregroundColor: context.semanticColors.textPrimary,
       callbacks: ToastificationCallbacks(
         onTap: (toastItem) {
           _launchUrl(url);
