@@ -32,7 +32,12 @@ void main() async {
   final hasSeenOnboarding = await settingsRepo.getHasSeenOnboarding();
 
   runApp(
-    ProviderScope(child: VelocityApp(hasSeenOnboarding: hasSeenOnboarding)),
+    ProviderScope(
+      overrides: [
+        onboardingCompletedProvider.overrideWith((ref) => hasSeenOnboarding),
+      ],
+      child: const VelocityApp(),
+    ),
   );
 
   doWhenWindowReady(() {
@@ -45,8 +50,7 @@ void main() async {
 }
 
 class VelocityApp extends ConsumerStatefulWidget {
-  final bool hasSeenOnboarding;
-  const VelocityApp({super.key, required this.hasSeenOnboarding});
+  const VelocityApp({super.key});
 
   @override
   ConsumerState<VelocityApp> createState() => _VelocityAppState();
@@ -56,13 +60,6 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
   @override
   void initState() {
     super.initState();
-
-    // Initialize the provider with the passed value
-    // We use addPostFrameCallback to ensure the provider is ready
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(onboardingCompletedProvider.notifier).state =
-          widget.hasSeenOnboarding;
-    });
   }
 
   @override
