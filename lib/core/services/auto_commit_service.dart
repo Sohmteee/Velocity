@@ -59,26 +59,13 @@ class AutoCommitService {
       }
     });
   }
-
-  final _commitRequestController = StreamController<String>.broadcast();
-  Stream<String> get commitRequestStream => _commitRequestController.stream;
-
-  final _statusController =
-      StreamController<({String path, String status})>.broadcast();
-  Stream<({String path, String status})> get statusStream =>
-      _statusController.stream;
-
-  void onProjectChange(String path) {
-    if (_isSnoozed[path] == true) {
-      debugPrint(
-        'AutoCommitService: Project $path was snoozed. Resetting snooze and starting timer.',
       );
       _isSnoozed[path] = false;
       _startTimer(path);
       return;
     }
 
-    if (_activeTimers.containsKey(path)) {
+    void if (_activeTimers.containsKey(path)) {
       debugPrint(
         'AutoCommitService: Timer already running for $path. Ignoring change.',
       );
@@ -238,75 +225,6 @@ class AutoCommitService {
       _isCommitting[path] = false;
       return;
     }
-    // Reset flag if we have a key (or attempt to proceed)
-    _hasNotifiedMissingKey[path] = false;
-
-    try {
-      // 1. Stage
-      _statusController.add((path: path, status: 'Staging changes...'));
-      await _gitService.add(path);
-
-      // 2. Diff
-      _statusController.add((path: path, status: 'Calculating diff...'));
-      final diff = await _gitService.runGitCommand(['diff', '--cached'], path);
-
-      if (diff.trim().isEmpty) {
-        debugPrint('AutoCommitService: No changes to commit.');
-        return;
-      }
-
-      // 3. Generate Message
-      _statusController.add((
-        path: path,
-        status: 'Generating commit message...',
-      ));
-      final message = await _geminiService.generateCommitMessage(
-        settings.apiKey,
-        diff,
-        truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
-      );
-
-      // 4. Atomicity Check: Verify diff hasn't changed
-      final currentDiff = await _gitService.runGitCommand([
-        'diff',
-        '--cached',
-      ], path);
-      if (diff != currentDiff) {
-        debugPrint(
-          'AutoCommitService: Diff changed during generation. Aborting commit to prevent data inconsistency.',
-        );
-        _showNotification(
-          path,
-          'Auto-Commit Aborted',
-          'Files were modified during message generation. Please try again.',
-        );
-        return;
-      }
-
-      // 5. Commit
-      _statusController.add((path: path, status: 'Committing...'));
-      await _gitService.commit(path, message);
-
-      // 6. Push
-      _statusController.add((path: path, status: 'Pushing changes...'));
-      await _gitService.push(path);
-
-      // _showNotification(
-      //   path,
-      //   'Auto-Commit Success',
-      //   'Successfully committed and pushed changes.',
-      // );
-    } catch (e) {
-      debugPrint('AutoCommitService: Error: $e');
-      _showNotification(path, 'Auto-Commit Failed', 'Error: $e');
-    } finally {
-      _isCommitting[path] = false;
-      _statusController.add((path: path, status: ''));
-    }
-  }
-
-  int _getTruncationLimit(String level) {
-    switch (level) {
       case 'Low':
         return 2500;
       case 'Medium':
