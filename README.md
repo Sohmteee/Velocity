@@ -1,6 +1,6 @@
-# GitPilot
+# Velocity
 
-**GitPilot** (formerly Velocity) is a modern, AI-powered desktop Git client built with Flutter. It streamlines your development workflow by integrating smart features like AI-generated commit messages, automated commits, and seamless GitHub synchronization into a beautiful, native desktop interface.
+**Velocity** is a modern, AI-powered desktop Git client built with Flutter. It streamlines your development workflow by integrating smart features like AI-generated commit messages, automated commits, and seamless GitHub synchronization into a beautiful, native desktop interface.
 
 ## 🚀 Features
 
@@ -33,8 +33,8 @@
 
 1.  **Clone the repository:**
     ```bash
-    git clone https://github.com/yourusername/gitpilot.git
-    cd gitpilot
+    git clone https://github.com/yourusername/velocity.git
+    cd velocity
     ```
 
 2.  **Install dependencies:**
@@ -51,7 +51,7 @@
 ## ⚙️ Configuration
 
 ### Setting up AI Features
-1.  Launch GitPilot.
+1.  Launch Velocity.
 2.  Navigate to **Settings** (Gear icon).
 3.  Enter your **Gemini API Key** in the designated field.
 4.  (Optional) Configure your GitHub Personal Access Token for private repo access.
