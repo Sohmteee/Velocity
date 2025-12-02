@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -567,7 +568,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6.r),
                   borderSide: BorderSide(color: context.semanticColors.primary),
-                ),
                 ),
                 errorText: errorText,
               ),
