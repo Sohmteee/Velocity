@@ -1,16 +1,71 @@
-# velocity
+# GitPilot
 
-A new Flutter project.
+**GitPilot** (formerly Velocity) is a modern, AI-powered desktop Git client built with Flutter. It streamlines your development workflow by integrating smart features like AI-generated commit messages, automated commits, and seamless GitHub synchronization into a beautiful, native desktop interface.
 
-## Getting Started
+## 🚀 Features
 
-This project is a starting point for a Flutter application.
+*   **🤖 AI-Powered Commit Messages**: Leverage Google's Gemini AI to automatically generate concise and descriptive commit messages based on your file changes.
+*   **🔄 Smart Auto-Commit**: Optional background service to automatically commit changes, keeping your history granular and safe.
+*   **🐙 GitHub Integration**: Seamlessly connect, clone, and manage your GitHub repositories directly from the app.
+*   **📊 Project Dashboard**: A centralized hub to manage all your local and remote projects with real-time status updates.
+*   **👀 Real-time File Watching**: Automatically detects file changes and updates the UI instantly.
+*   **🖥️ Native Desktop Experience**: Built for performance and aesthetics on Windows (and macOS/Linux compatible).
+*   **💻 Integrated Terminal**: Execute custom Git commands without leaving the application.
+*   **🔔 Local Notifications**: Stay updated with non-intrusive desktop notifications for important events.
 
-A few resources to get you started if this is your first Flutter project:
+## 🛠️ Tech Stack
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+*   **Framework**: [Flutter](https://flutter.dev/) (Dart)
+*   **State Management**: [Riverpod](https://riverpod.dev/)
+*   **AI Engine**: [Google Generative AI SDK](https://pub.dev/packages/google_generative_ai) (Gemini)
+*   **Git Operations**: `process_run` & Native Git CLI
+*   **UI Components**: Custom modern UI with `flutter_animate`, `flutter_svg`, and `google_fonts`.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## 🏁 Getting Started
+
+### Prerequisites
+
+*   **Flutter SDK**: Ensure you have Flutter installed (`flutter doctor`).
+*   **Git**: Git must be installed and accessible in your system PATH.
+*   **Gemini API Key**: To use AI features, you'll need an API key from [Google AI Studio](https://aistudio.google.com/).
+
+### Installation
+
+1.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/yourusername/gitpilot.git
+    cd gitpilot
+    ```
+
+2.  **Install dependencies:**
+    ```bash
+    flutter pub get
+    ```
+
+3.  **Run the application:**
+    ```bash
+    flutter run -d windows
+    ```
+    *(Or use `macos` / `linux` if you are on those platforms)*
+
+## ⚙️ Configuration
+
+### Setting up AI Features
+1.  Launch GitPilot.
+2.  Navigate to **Settings** (Gear icon).
+3.  Enter your **Gemini API Key** in the designated field.
+4.  (Optional) Configure your GitHub Personal Access Token for private repo access.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1.  Fork the project
+2.  Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3.  Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4.  Push to the branch (`git push origin feature/AmazingFeature`)
+5.  Open a Pull Request
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
