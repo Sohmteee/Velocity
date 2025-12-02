@@ -198,23 +198,26 @@ class ProjectSidebar extends ConsumerWidget {
             ),
           ),
           if (!isCollapsed)
-            Padding(
-              padding: EdgeInsets.only(bottom: 12.h),
-              child: FutureBuilder<PackageInfo>(
-                future: PackageInfo.fromPlatform(),
-                builder: (context, snapshot) {
-                  if (!snapshot.hasData) return const SizedBox.shrink();
-                  return Text(
-                    'v${snapshot.data!.version}',
-                    style: TextStyle(
-                      color: context.semanticColors.textSecondary.withOpacity(
-                        0.5,
+            FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const SizedBox.shrink();
+                return Padding(
+                  padding: 12.padB + 4.padR,
+                  child: Align(
+                    alignment: Alignment.bottomRight,
+                    child: Text(
+                      'v${snapshot.data!.version}',
+                      style: TextStyle(
+                        color: context.semanticColors.textSecondary.withOpacity(
+                          0.5,
+                        ),
+                        fontSize: 10.sp,
                       ),
-                      fontSize: 10.sp,
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
         ],
       ),
