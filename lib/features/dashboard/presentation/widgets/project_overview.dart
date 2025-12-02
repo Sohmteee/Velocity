@@ -683,7 +683,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                 const TextSpan(text: ' '),
                                 TextSpan(
                                   text: stats.split(' ')[1],
-                                  style: const TextStyle(color: Colors.red),
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                  ),
                                 ),
                               ],
                             ),
