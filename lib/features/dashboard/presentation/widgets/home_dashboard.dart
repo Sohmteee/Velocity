@@ -625,70 +625,12 @@ class RecentProjectItem extends ConsumerWidget {
                   final lastCommitDate = DateTime.parse(
                     commits.first['date'] ?? DateTime.now().toIso8601String(),
                   );
-                  final lastCommit = commits.first;
-                  final message = lastCommit['message'] ?? 'No message';
-                  final author = lastCommit['author'] ?? 'Unknown';
-                  final hash = lastCommit['hash'] ?? '';
 
-                  return Tooltip(
-                    waitDuration: const Duration(milliseconds: 500),
-                    showDuration: const Duration(seconds: 5),
-                    padding: EdgeInsets.all(12.w),
-                    decoration: BoxDecoration(
-                      color: context.semanticColors.cardBackground,
-                      borderRadius: BorderRadius.circular(8.r),
-                      border: Border.all(color: context.semanticColors.border),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    richMessage: TextSpan(
-                      children: [
-                        TextSpan(
-                          text: '$message\n',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.sp,
-                            color: context.semanticColors.textPrimary,
-                          ),
-                        ),
-                        TextSpan(
-                          text: '\n$author',
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: context.semanticColors.textSecondary,
-                          ),
-                        ),
-                        TextSpan(
-                          text: ' • ${timeago.format(lastCommitDate)}',
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: context.semanticColors.textSecondary,
-                          ),
-                        ),
-                        if (hash.isNotEmpty)
-                          TextSpan(
-                            text: '\n$hash',
-                            style: TextStyle(
-                              fontSize: 10.sp,
-                              fontFamily: GoogleFonts.lexend().fontFamily,
-                              color: context.semanticColors.textSecondary
-                                  .withOpacity(0.7),
-                              height: 1.5,
-                            ),
-                          ),
-                      ],
-                    ),
-                    child: Text(
-                      'Last commit: ${timeago.format(lastCommitDate)}',
-                      style: TextStyle(
-                        color: context.semanticColors.textSecondary,
-                        fontSize: 12.sp,
-                      ),
+                  return Text(
+                    'Last commit: ${timeago.format(lastCommitDate)}',
+                    style: TextStyle(
+                      color: context.semanticColors.textSecondary,
+                      fontSize: 12.sp,
                     ),
                   );
                 },
