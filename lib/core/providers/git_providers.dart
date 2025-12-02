@@ -6,6 +6,7 @@ import 'package:velocity/core/services/auto_commit_service.dart';
 import 'package:velocity/core/services/gemini_service.dart';
 import 'package:velocity/core/services/git_service.dart';
 import 'package:velocity/core/services/watcher_service.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
@@ -32,6 +33,9 @@ final autoCommitServiceProvider = Provider<AutoCommitService>((ref) {
   // Listen to watcher events
   final watcherService = ref.watch(watcherServiceProvider);
   final watcherSub = watcherService.events.listen((eventPath) {
+    // Ignore .git changes for auto-commit
+    if (eventPath.contains('.git') || eventPath.contains(r'\.git')) return;
+
     // Find which project this event belongs to
     final tabs = ref.read(projectTabsProvider);
     for (final project in tabs) {
@@ -102,7 +106,7 @@ final lastFetchDateProvider = FutureProvider.family<DateTime?, String>((
   return await gitService.getLastFetchDate(path);
 });
 
-final syncStatusProvider = FutureProvider.family<Map<String, int>, String>((
+final syncStatusProvider = FutureProvider.family<Map<String, int>?, String>((
   ref,
   path,
 ) async {
@@ -281,22 +285,21 @@ final activeTabPathProvider = NotifierProvider<ActiveTabPathNotifier, String?>(
   },
 );
 
-class DashboardIndexNotifier extends Notifier<int> {
+class DashboardTabNotifier extends Notifier<DashboardTab> {
   @override
-  int build() {
-    return 0;
+  DashboardTab build() {
+    return DashboardTab.home;
   }
 
-  void setIndex(int index) {
-    state = index;
+  void setTab(DashboardTab tab) {
+    state = tab;
   }
 }
 
-final dashboardIndexProvider = NotifierProvider<DashboardIndexNotifier, int>(
-  () {
-    return DashboardIndexNotifier();
-  },
-);
+final dashboardTabProvider =
+    NotifierProvider<DashboardTabNotifier, DashboardTab>(() {
+      return DashboardTabNotifier();
+    });
 
 class CloneScreenArguments {
   final String? initialUrl;

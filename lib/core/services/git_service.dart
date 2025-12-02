@@ -80,25 +80,9 @@ class GitService {
         if (error.contains('no upstream branch') ||
             error.contains('set-upstream')) {
           try {
-            // Get current branch
-            // Note: getCurrentBranch is also protected, but Mutex allows re-entry?
-            // No, simple Mutex deadlocks on re-entry. We must NOT call protected methods from within protected methods.
-            // We need to extract the logic or use a reentrant lock.
-            // For now, let's duplicate the logic or use a private method.
-
-            // Re-implement getCurrentBranch logic here to avoid deadlock
-            String branch = 'master';
-            try {
-              var res = await _shell.cd(path).run('git branch --show-current');
-              if (res.outText.trim().isNotEmpty) {
-                branch = res.outText.trim();
-              } else {
-                res = await _shell
-                    .cd(path)
-                    .run('git rev-parse --abbrev-ref HEAD');
-                branch = res.outText.trim();
-              }
-            } catch (_) {}
+            // Get current branch safely without re-entering mutex
+            // We can call _getCurrentBranchInternal directly as it doesn't use the lock
+            final branch = await _getCurrentBranchInternal(path);
 
             // Push with set-upstream
             var result = await _shell
@@ -151,8 +135,12 @@ class GitService {
   }
 
   Future<String> getCurrentBranch(String path) async {
+    return _getCurrentBranchInternal(path);
+  }
+
+  Future<String> _getCurrentBranchInternal(String path) async {
     try {
-      // Try getting the current branch name directly (works for unborn branches too)
+      // Try getting the current branch name directly
       var result = await _shell.cd(path).run('git branch --show-current');
       final branch = result.outText.trim();
       if (branch.isNotEmpty) return branch;
@@ -161,8 +149,30 @@ class GitService {
       result = await _shell.cd(path).run('git rev-parse --abbrev-ref HEAD');
       return result.outText.trim();
     } catch (e) {
-      // Default to master for new/empty repos if detection fails
-      return 'master';
+      // Try to detect default branch from remote if possible
+      try {
+        var result = await _shell
+            .cd(path)
+            .run('git symbolic-ref refs/remotes/origin/HEAD');
+        final remoteRef = result.outText.trim();
+        if (remoteRef.isNotEmpty) {
+          return remoteRef.split('/').last;
+        }
+      } catch (_) {}
+
+      // Try 'main' first, then 'master'
+      try {
+        await _shell.cd(path).run('git rev-parse --verify main');
+        return 'main';
+      } catch (_) {
+        try {
+          await _shell.cd(path).run('git rev-parse --verify master');
+          return 'master';
+        } catch (_) {
+          // Default to main if all else fails
+          return 'main';
+        }
+      }
     }
   }
 
@@ -347,7 +357,7 @@ class GitService {
     }
   }
 
-  Future<Map<String, int>> getSyncStatus(String path) async {
+  Future<Map<String, int>?> getSyncStatus(String path) async {
     // We rely on local remote-tracking branches (e.g. origin/main) which are updated by
     // git push and git fetch. We do NOT fetch here to avoid race conditions or
     // network delays causing stale reads immediately after a push.
@@ -357,6 +367,7 @@ class GitService {
       try {
         await _shell.cd(path).run('git rev-parse HEAD');
       } catch (_) {
+        // No commits yet
         return {'ahead': 0, 'behind': 0};
       }
 
@@ -367,7 +378,10 @@ class GitService {
         remote = res.outText.trim();
       } catch (_) {}
 
-      if (remote == null) return {'ahead': 0, 'behind': 0};
+      if (remote == null) {
+        // No remote configured
+        return null;
+      }
 
       // Calculate ahead/behind based on current local refs
       final aheadResult = await _shell
@@ -382,7 +396,8 @@ class GitService {
         'behind': int.tryParse(behindResult.outText.trim()) ?? 0,
       };
     } catch (e) {
-      return {'ahead': 0, 'behind': 0};
+      // Error getting sync status (e.g. no upstream branch set)
+      return null;
     }
   }
 

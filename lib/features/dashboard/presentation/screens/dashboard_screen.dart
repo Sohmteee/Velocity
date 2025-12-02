@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/dashboard/presentation/screens/all_projects_screen.dart';
 import 'package:velocity/features/dashboard/presentation/screens/clone_repository_screen.dart';
@@ -26,7 +27,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget build(BuildContext context) {
     final activeTabPath = ref.watch(activeTabPathProvider);
     final tabs = ref.watch(projectTabsProvider);
-    final selectedIndex = ref.watch(dashboardIndexProvider);
+    final selectedTab = ref.watch(dashboardTabProvider);
 
     // Ensure WatcherManager is active
     ref.watch(watcherManagerProvider);
@@ -55,7 +56,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           _pickProjectFolder();
         },
         const SingleActivator(LogicalKeyboardKey.comma, control: true): () {
-          ref.read(dashboardIndexProvider.notifier).setIndex(2);
+          ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.settings);
           ref.read(activeTabPathProvider.notifier).set(null);
         },
       },
@@ -67,16 +68,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             children: [
               // Sidebar
               ProjectSidebar(
-                selectedIndex: selectedIndex,
-                onItemSelected: (index) {
-                  ref.read(dashboardIndexProvider.notifier).setIndex(index);
-                  if (index == 0 || index == 1) {
+                selectedTab: selectedTab,
+                onItemSelected: (tab) {
+                  ref.read(dashboardTabProvider.notifier).setTab(tab);
+                  if (tab == DashboardTab.home ||
+                      tab == DashboardTab.allProjects) {
                     // Clear active tab when going to Home/All Projects
                     ref.read(activeTabPathProvider.notifier).set(null);
                   }
                 },
                 onSettings: () {
-                  ref.read(dashboardIndexProvider.notifier).setIndex(2);
+                  ref
+                      .read(dashboardTabProvider.notifier)
+                      .setTab(DashboardTab.settings);
                   ref.read(activeTabPathProvider.notifier).set(null);
                 },
               ),
@@ -87,11 +91,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   children: [
                     // Content Area
                     Expanded(
-                      child: _buildContent(
-                        selectedProject,
-                        tabs,
-                        selectedIndex,
-                      ),
+                      child: _buildContent(selectedProject, tabs, selectedTab),
                     ),
                   ],
                 ),
@@ -106,7 +106,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget _buildContent(
     Project? selectedProject,
     List<Project> tabs,
-    int selectedIndex,
+    DashboardTab selectedTab,
   ) {
     if (selectedProject != null) {
       return ProjectScreen(project: selectedProject);
@@ -114,8 +114,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     final recentProjects = ref.watch(recentProjectsProvider);
 
-    switch (selectedIndex) {
-      case 0: // Home
+    switch (selectedTab) {
+      case DashboardTab.home: // Home
         return HomeDashboard(
           recentProjects: recentProjects,
           onProjectSelected: (project) {
@@ -124,33 +124,39 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           onNewProject: _pickProjectFolder,
           onFileDropped: _addProject,
           onViewAll: () {
-            ref.read(dashboardIndexProvider.notifier).setIndex(1);
+            ref
+                .read(dashboardTabProvider.notifier)
+                .setTab(DashboardTab.allProjects);
           },
           onConnectGitHub: () {
-            ref.read(dashboardIndexProvider.notifier).setIndex(3);
+            ref
+                .read(dashboardTabProvider.notifier)
+                .setTab(DashboardTab.githubRepos);
           },
         );
-      case 1: // All Projects
+      case DashboardTab.allProjects: // All Projects
         return AllProjectsScreen(
           onNewProject: _pickProjectFolder,
           onProjectSelected: (project) {
             _openProject(project);
           },
           onConnectGitHub: () {
-            ref.read(dashboardIndexProvider.notifier).setIndex(3);
+            ref
+                .read(dashboardTabProvider.notifier)
+                .setTab(DashboardTab.githubRepos);
           },
         );
-      case 2: // Settings
+      case DashboardTab.settings: // Settings
         return const SettingsScreen();
-      case 3: // GitHub Repos
+      case DashboardTab.githubRepos: // GitHub Repos
         return ConnectToGithubScreen(
           onBack: () {
             ref
-                .read(dashboardIndexProvider.notifier)
-                .setIndex(1); // Back to All Projects
+                .read(dashboardTabProvider.notifier)
+                .setTab(DashboardTab.allProjects); // Back to All Projects
           },
         );
-      case 4: // Clone Repository
+      case DashboardTab.cloneRepo: // Clone Repository
         final args = ref.watch(cloneScreenArgumentsProvider);
         return CloneRepositoryScreen(
           initialUrl: args?.initialUrl,
@@ -159,7 +165,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             // Reset arguments and go back to previous screen (likely Connect to GitHub or Home)
             ref.read(cloneScreenArgumentsProvider.notifier).set(null);
             // Default to Connect to GitHub for now, or we could track previous index
-            ref.read(dashboardIndexProvider.notifier).setIndex(3);
+            ref
+                .read(dashboardTabProvider.notifier)
+                .setTab(DashboardTab.githubRepos);
           },
         );
       default:
@@ -183,7 +191,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ref.read(projectTabsProvider.notifier).addTab(newProject);
     ref.read(activeTabPathProvider.notifier).set(path);
     ref.read(recentProjectsProvider.notifier).add(newProject);
-    ref.read(dashboardIndexProvider.notifier).setIndex(-1);
+    // No need to set index, activeTabPath overrides it
   }
 
   void _openProject(Project project) {
@@ -191,6 +199,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ref.read(projectTabsProvider.notifier).addTab(project);
     ref.read(activeTabPathProvider.notifier).set(project.path);
     ref.read(recentProjectsProvider.notifier).add(project);
-    ref.read(dashboardIndexProvider.notifier).setIndex(-1);
+    // No need to set index, activeTabPath overrides it
   }
 }

@@ -9,6 +9,7 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/services/tray_service.dart';
 import 'package:velocity/core/theme/app_theme.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/window_title_bar.dart';
 import 'package:velocity/features/onboarding/presentation/screens/onboarding_screen.dart';
@@ -73,15 +74,15 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
         if (!mounted) return;
         switch (action) {
           case 'home':
-            ref.read(dashboardIndexProvider.notifier).setIndex(0);
+            ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
             ref.read(activeTabPathProvider.notifier).set(null);
             break;
           case 'all_projects':
-            ref.read(dashboardIndexProvider.notifier).setIndex(1);
+            ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.allProjects);
             ref.read(activeTabPathProvider.notifier).set(null);
             break;
           case 'settings':
-            ref.read(dashboardIndexProvider.notifier).setIndex(2);
+            ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.settings);
             ref.read(activeTabPathProvider.notifier).set(null);
             break;
           case 'add_project':
@@ -130,7 +131,7 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
     return LayoutBuilder(
       builder: (context, constraints) {
         return ScreenUtilInit(
-          designSize: constraints.biggest * 1.25,
+          designSize: const Size(1280, 800),
           minTextAdapt: true,
           splitScreenMode: true,
           builder: (context, child) {

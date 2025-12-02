@@ -10,12 +10,17 @@ class WatcherService {
   final _eventController = StreamController<String>.broadcast();
   Stream<String> get events => _eventController.stream;
 
-  void watch(String path) {
+  void watch(String path, {List<String> ignorePatterns = const []}) {
     if (_subscriptions.containsKey(path)) return;
 
     debugPrint('WatcherService: Starting watch for $path');
     final watcher = DirectoryWatcher(path);
     _subscriptions[path] = watcher.events.listen((event) {
+      // Check ignore patterns
+      if (ignorePatterns.any((pattern) => event.path.contains(pattern))) {
+        return;
+      }
+
       // We allow .git changes to detect commits/pushes/fetches for UI refresh
       // if (event.path.contains('.git') || event.path.contains(r'\.git')) return;
 

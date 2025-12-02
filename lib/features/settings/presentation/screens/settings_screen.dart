@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/settings/domain/models/settings_model.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
@@ -311,7 +312,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         );
         // Reset navigation
-        ref.read(dashboardIndexProvider.notifier).setIndex(0);
+        ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
         ref.read(activeTabPathProvider.notifier).set(null);
       }
     }

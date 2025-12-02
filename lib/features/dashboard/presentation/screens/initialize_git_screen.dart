@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
 
 class InitializeGitScreen extends ConsumerWidget {
@@ -83,7 +84,9 @@ class InitializeGitScreen extends ConsumerWidget {
                         // Clear active tab to allow dashboard to switch views
                         ref.read(activeTabPathProvider.notifier).set(null);
                         // Navigate to Connect to GitHub screen (index 3)
-                        ref.read(dashboardIndexProvider.notifier).setIndex(3);
+                        ref
+                            .read(dashboardTabProvider.notifier)
+                            .setTab(DashboardTab.githubRepos);
                       },
                       icon: SvgPicture.asset(
                         'assets/svg/github.svg',

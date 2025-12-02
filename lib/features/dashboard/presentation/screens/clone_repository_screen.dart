@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 
@@ -115,7 +116,9 @@ class _CloneRepositoryScreenState extends ConsumerState<CloneRepositoryScreen> {
       ref.read(projectTabsProvider.notifier).addTab(newProject);
       ref.read(activeTabPathProvider.notifier).set(projectPath);
       ref.read(recentProjectsProvider.notifier).add(newProject);
-      ref.read(dashboardIndexProvider.notifier).setIndex(-1); // Clear sidebar
+      ref
+          .read(dashboardTabProvider.notifier)
+          .setTab(DashboardTab.project); // Clear sidebar
 
       // Navigate back/home
       widget.onBack();
@@ -355,7 +358,8 @@ class _CloneRepositoryScreenState extends ConsumerState<CloneRepositoryScreen> {
                       width: double.infinity,
                       height: 48.h,
                       child: ElevatedButton(
-                        onPressed: (_isLoading ||
+                        onPressed:
+                            (_isLoading ||
                                 _destinationController.text.trim().isEmpty)
                             ? null
                             : _cloneRepository,

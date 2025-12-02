@@ -9,6 +9,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 
 class HomeDashboard extends ConsumerStatefulWidget {
@@ -297,7 +298,9 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
                         .set(
                           CloneScreenArguments(initialUrl: _urlController.text),
                         );
-                    ref.read(dashboardIndexProvider.notifier).setIndex(4);
+                    ref
+                        .read(dashboardTabProvider.notifier)
+                        .setTab(DashboardTab.cloneRepo);
                   }
                 },
                 child: Container(

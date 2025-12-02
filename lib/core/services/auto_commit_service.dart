@@ -15,8 +15,48 @@ class AutoCommitService {
   final Map<String, Timer> _activeTimers = {};
   final Map<String, bool> _isSnoozed = {};
   final Map<String, LocalNotification> _activeNotifications = {};
+  final Map<String, bool> _hasNotifiedMissingKey = {};
 
-  AutoCommitService(this._ref, this._gitService, this._geminiService);
+  AutoCommitService(this._ref, this._gitService, this._geminiService) {
+    // Listen for interval changes to update timers
+    _ref.listen<String>(settingsProvider.select((s) => s.autoCommitInterval), (
+      previous,
+      next,
+    ) {
+      if (previous != next) {
+        debugPrint(
+          'AutoCommitService: Interval changed from $previous to $next. Restarting timers.',
+        );
+        final paths = _activeTimers.keys.toList();
+        for (final path in paths) {
+          _startTimer(path);
+        }
+      }
+    });
+
+    // Listen for autoCommit enable/disable
+    _ref.listen<bool>(settingsProvider.select((s) => s.autoCommit), (
+      previous,
+      next,
+    ) {
+      if (previous != next) {
+        debugPrint('AutoCommitService: Auto-commit enabled changed to $next');
+        if (next) {
+          // Enabled: Restart timers for all active projects?
+          // We don't track "active projects" here easily, but we can restart existing timers if any were paused?
+          // Actually, if it was disabled, _activeTimers should be empty.
+          // But we might want to trigger a check for all open tabs.
+          // For now, we just rely on new changes triggering timers.
+        } else {
+          // Disabled: Cancel all timers
+          final paths = _activeTimers.keys.toList();
+          for (final path in paths) {
+            _stopTimer(path);
+          }
+        }
+      }
+    });
+  }
 
   final _commitRequestController = StreamController<String>.broadcast();
   Stream<String> get commitRequestStream => _commitRequestController.stream;
@@ -44,6 +84,7 @@ class AutoCommitService {
   void onCommit(String path) {
     _stopTimer(path);
     _isSnoozed[path] = false;
+    _hasNotifiedMissingKey[path] = false;
   }
 
   void snooze(String path) {
@@ -76,6 +117,9 @@ class AutoCommitService {
       debugPrint('AutoCommitService: Invalid interval minutes: $minutes');
       return;
     }
+
+    // Cancel existing timer if any
+    _activeTimers[path]?.cancel();
 
     debugPrint(
       'AutoCommitService: Starting Auto-Commit Timer for $path: $minutes minutes',
@@ -170,13 +214,18 @@ class AutoCommitService {
 
     if (settings.apiKey.isEmpty) {
       debugPrint('AutoCommitService: API Key missing. Aborting.');
-      _showNotification(
-        path,
-        'Auto-Commit Failed',
-        'Gemini API Key is missing. Please check settings.',
-      );
+      if (_hasNotifiedMissingKey[path] != true) {
+        _showNotification(
+          path,
+          'Auto-Commit Failed',
+          'Gemini API Key is missing. Please check settings.',
+        );
+        _hasNotifiedMissingKey[path] = true;
+      }
       return;
     }
+    // Reset flag if we have a key (or attempt to proceed)
+    _hasNotifiedMissingKey[path] = false;
 
     try {
       // 1. Stage
@@ -197,10 +246,27 @@ class AutoCommitService {
         truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
       );
 
-      // 4. Commit
+      // 4. Atomicity Check: Verify diff hasn't changed
+      final currentDiff = await _gitService.runGitCommand([
+        'diff',
+        '--cached',
+      ], path);
+      if (diff != currentDiff) {
+        debugPrint(
+          'AutoCommitService: Diff changed during generation. Aborting commit to prevent data inconsistency.',
+        );
+        _showNotification(
+          path,
+          'Auto-Commit Aborted',
+          'Files were modified during message generation. Please try again.',
+        );
+        return;
+      }
+
+      // 5. Commit
       await _gitService.commit(path, message);
 
-      // 5. Push
+      // 6. Push
       await _gitService.push(path);
 
       // _showNotification(

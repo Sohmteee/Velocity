@@ -5,6 +5,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 
 class AllProjectsScreen extends ConsumerStatefulWidget {
@@ -255,7 +256,7 @@ class _ProjectCardState extends ConsumerState<_ProjectCard> {
 
         if (allProjects.length <= 1) {
           // Closing the last tab, go to Home
-          ref.read(dashboardIndexProvider.notifier).setIndex(0);
+          ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
           ref.read(activeTabPathProvider.notifier).set(null);
         } else {
           // User Rule:

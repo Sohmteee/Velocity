@@ -5,16 +5,17 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 
 class ProjectSidebar extends ConsumerWidget {
-  final int selectedIndex;
-  final Function(int) onItemSelected;
+  final DashboardTab selectedTab;
+  final Function(DashboardTab) onItemSelected;
   final VoidCallback onSettings;
 
   const ProjectSidebar({
     super.key,
-    required this.selectedIndex,
+    required this.selectedTab,
     required this.onItemSelected,
     required this.onSettings,
   });
@@ -36,14 +37,14 @@ class ProjectSidebar extends ConsumerWidget {
 
           _buildNavItem(
             context,
-            0,
+            DashboardTab.home,
             'Home',
             'assets/svg/house-blank.svg',
             isCollapsed,
           ),
           _buildNavItem(
             context,
-            1,
+            DashboardTab.allProjects,
             'All Projects',
             'assets/svg/folder.svg',
             isCollapsed,
@@ -84,7 +85,9 @@ class ProjectSidebar extends ConsumerWidget {
                           .read(activeTabPathProvider.notifier)
                           .set(project.path);
                       ref.read(recentProjectsProvider.notifier).add(project);
-                      ref.read(dashboardIndexProvider.notifier).setIndex(-1);
+                      ref
+                          .read(dashboardTabProvider.notifier)
+                          .setTab(DashboardTab.project);
                     },
                     onClose: () {
                       if (isActive) {
@@ -96,7 +99,9 @@ class ProjectSidebar extends ConsumerWidget {
 
                         if (allProjects.length <= 1) {
                           // Closing the last tab, go to Home
-                          ref.read(dashboardIndexProvider.notifier).setIndex(0);
+                          ref
+                              .read(dashboardTabProvider.notifier)
+                              .setTab(DashboardTab.home);
                           ref.read(activeTabPathProvider.notifier).set(null);
                         } else {
                           // User Rule:
@@ -136,7 +141,7 @@ class ProjectSidebar extends ConsumerWidget {
                     horizontal: isCollapsed ? 0 : 24.w,
                     vertical: 16.h,
                   ),
-                  decoration: selectedIndex == 2
+                  decoration: selectedTab == DashboardTab.settings
                       ? BoxDecoration(
                           border: Border(
                             left: BorderSide(
@@ -164,7 +169,7 @@ class ProjectSidebar extends ConsumerWidget {
                         width: 20.sp,
                         height: 20.sp,
                         colorFilter: ColorFilter.mode(
-                          selectedIndex == 2
+                          selectedTab == DashboardTab.settings
                               ? context.semanticColors.primary
                               : context.semanticColors.textSecondary,
                           BlendMode.srcIn,
@@ -175,11 +180,11 @@ class ProjectSidebar extends ConsumerWidget {
                         Text(
                           'Settings',
                           style: TextStyle(
-                            color: selectedIndex == 2
+                            color: selectedTab == DashboardTab.settings
                                 ? context.semanticColors.primary
                                 : context.semanticColors.textSecondary,
                             fontSize: 14.sp,
-                            fontWeight: selectedIndex == 2
+                            fontWeight: selectedTab == DashboardTab.settings
                                 ? FontWeight.w600
                                 : FontWeight.w500,
                           ),
@@ -198,16 +203,16 @@ class ProjectSidebar extends ConsumerWidget {
 
   Widget _buildNavItem(
     BuildContext context,
-    int index,
+    DashboardTab tab,
     String title,
     String iconPath,
     bool isCollapsed,
   ) {
-    final isSelected = selectedIndex == index;
+    final isSelected = selectedTab == tab;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => onItemSelected(index),
+        onTap: () => onItemSelected(tab),
         child: Container(
           width: double.infinity,
           padding: EdgeInsets.symmetric(

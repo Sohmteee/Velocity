@@ -7,6 +7,7 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/github_api_service.dart';
 import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
 
@@ -116,7 +117,7 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
     ref
         .read(cloneScreenArgumentsProvider.notifier)
         .set(CloneScreenArguments(selectedRepo: selectedRepo));
-    ref.read(dashboardIndexProvider.notifier).setIndex(4);
+    ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.cloneRepo);
   }
 
   Future<void> linkProjectToRepo(String projectPath) async {
@@ -136,10 +137,12 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
       // 2. Add or Update Remote
       final existingRemote = await gitService.getRemote(projectPath);
       if (existingRemote != null) {
-        await gitService.runGitCommand(
-          ['remote', 'set-url', 'origin', selectedRepo!.cloneUrl],
-          projectPath,
-        );
+        await gitService.runGitCommand([
+          'remote',
+          'set-url',
+          'origin',
+          selectedRepo!.cloneUrl,
+        ], projectPath);
       } else {
         await gitService.addRemote(projectPath, selectedRepo!.cloneUrl);
       }
@@ -208,7 +211,7 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
       ref.read(activeTabPathProvider.notifier).set(projectPath);
 
       // 6. Navigate back to project
-      ref.read(dashboardIndexProvider.notifier).setIndex(-1);
+      ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
     } catch (e) {
       setState(() {
         error = 'Failed to link project: $e';
@@ -351,8 +354,8 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                                     .read(cloneScreenArgumentsProvider.notifier)
                                     .set(CloneScreenArguments());
                                 ref
-                                    .read(dashboardIndexProvider.notifier)
-                                    .setIndex(4);
+                                    .read(dashboardTabProvider.notifier)
+                                    .setTab(DashboardTab.cloneRepo);
                               },
                               child: Text(
                                 'Continue by pasting repository URL',

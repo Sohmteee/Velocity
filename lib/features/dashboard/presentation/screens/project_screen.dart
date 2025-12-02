@@ -8,6 +8,7 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
 import 'package:velocity/features/dashboard/presentation/screens/connect_repo_screen.dart';
@@ -295,8 +296,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
               Navigator.pop(context);
               // Navigate to Settings
               ref
-                  .read(dashboardIndexProvider.notifier)
-                  .setIndex(2); // Switch to Settings tab
+                  .read(dashboardTabProvider.notifier)
+                  .setTab(DashboardTab.settings); // Switch to Settings tab
               ref
                   .read(activeTabPathProvider.notifier)
                   .set(null); // Clear active project
@@ -579,7 +580,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
           // Clear active tab to allow dashboard to switch views
           ref.read(activeTabPathProvider.notifier).set(null);
           // Navigate to Connect to GitHub screen (index 3)
-          ref.read(dashboardIndexProvider.notifier).setIndex(3);
+          ref
+              .read(dashboardTabProvider.notifier)
+              .setTab(DashboardTab.githubRepos);
         },
       );
     }

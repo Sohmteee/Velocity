@@ -9,6 +9,7 @@ import 'package:velocity/core/services/github_api_service.dart';
 import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 
@@ -129,8 +130,8 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
       ref.read(activeTabPathProvider.notifier).set(projectPath);
       ref.read(recentProjectsProvider.notifier).add(newProject);
       ref
-          .read(dashboardIndexProvider.notifier)
-          .setIndex(-1); // Clear sidebar selection
+          .read(dashboardTabProvider.notifier)
+          .setTab(DashboardTab.project); // Clear sidebar selection
 
       // Navigate back or to the project
       widget.onBack();
