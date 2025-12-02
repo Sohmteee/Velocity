@@ -46,18 +46,28 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: 40.padH + 20.padV,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildWelcomeSection(),
-          36.sH,
-          _buildActionCards(),
-          36.sH,
-          _buildRecentWorkSection(),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: 40.padH + 20.padT + 10.padB,
+          child: _buildWelcomeSection(),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: 40.padH + 20.padB + 10.padT,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                36.sH,
+                _buildActionCards(),
+                36.sH,
+                _buildRecentWorkSection(),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
