@@ -542,7 +542,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               fillColor: context.semanticColors.sidebarBackground,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 12.w,
-                vertical: 10.h,
+                vertical: 6.h,
               ),
               suffixIcon: isPassword
                   ? IconButton(
