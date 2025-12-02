@@ -683,75 +683,135 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
   }
 
   Widget _buildCommitItem(Map<String, String> commit) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        CircleAvatar(
-          radius: 14.r,
-          backgroundColor: Colors.grey[800],
-          child: Text(
-            commit['author']?.substring(0, 1).toUpperCase() ?? '?',
-            style: TextStyle(color: Colors.white, fontSize: 11.sp),
+    final message = commit['message'] ?? '';
+    final author = commit['author'] ?? 'Unknown';
+    final date = DateTime.parse(
+      commit['date'] ?? DateTime.now().toIso8601String(),
+    ).toLocal();
+    final hash = commit['hash'] ?? '';
+
+    return Tooltip(
+      waitDuration: const Duration(milliseconds: 500),
+      showDuration: const Duration(seconds: 5),
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: context.semanticColors.cardBackground,
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: context.semanticColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
           ),
-        ),
-        12.sW,
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                commit['message'] ?? '',
-                style: TextStyle(
-                  color: context.semanticColors.textPrimary,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w500,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        ],
+      ),
+      richMessage: TextSpan(
+        children: [
+          TextSpan(
+            text: '$message\n',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 13.sp,
+              color: context.semanticColors.textPrimary,
+            ),
+          ),
+          TextSpan(
+            text: '\n$author',
+            style: TextStyle(
+              fontSize: 12.sp,
+              color: context.semanticColors.textSecondary,
+            ),
+          ),
+          TextSpan(
+            text: ' • ${timeago.format(date)}',
+            style: TextStyle(
+              fontSize: 12.sp,
+              color: context.semanticColors.textSecondary,
+            ),
+          ),
+          if (hash.isNotEmpty)
+            TextSpan(
+              text: '\n$hash',
+              style: TextStyle(
+                fontSize: 10.sp,
+                fontFamily: 'monospace',
+                color: context.semanticColors.textSecondary.withOpacity(0.7),
+                height: 1.5,
               ),
-              4.sH,
-              Row(
-                children: [
-                  Text(
-                    '${commit['author']} committed ${timeago.format(DateTime.parse(commit['date'] ?? DateTime.now().toIso8601String()).toLocal())}',
-                    style: TextStyle(
-                      color: context.semanticColors.textSecondary,
-                      fontSize: 11.sp,
-                    ),
+            ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 14.r,
+            backgroundColor: Colors.grey[800],
+            child: Text(
+              author.substring(0, 1).toUpperCase(),
+              style: TextStyle(color: Colors.white, fontSize: 11.sp),
+            ),
+          ),
+          12.sW,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  message,
+                  style: TextStyle(
+                    color: context.semanticColors.textPrimary,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w500,
                   ),
-                  8.sW,
-                  Text(
-                    '·',
-                    style: TextStyle(
-                      color: context.semanticColors.textSecondary,
-                      fontSize: 11.sp,
-                    ),
-                  ),
-                  8.sW,
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 4.w,
-                      vertical: 1.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.semanticColors.primaryWithOpacity,
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                    child: Text(
-                      commit['hash']?.substring(0, 7) ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                4.sH,
+                Row(
+                  children: [
+                    Text(
+                      '$author committed ${timeago.format(date)}',
                       style: TextStyle(
-                        color: context.semanticColors.primary,
-                        fontFamily: 'monospace',
-                        fontSize: 10.sp,
+                        color: context.semanticColors.textSecondary,
+                        fontSize: 11.sp,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    8.sW,
+                    Text(
+                      '·',
+                      style: TextStyle(
+                        color: context.semanticColors.textSecondary,
+                        fontSize: 11.sp,
+                      ),
+                    ),
+                    8.sW,
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 4.w,
+                        vertical: 1.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.semanticColors.primaryWithOpacity,
+                        borderRadius: BorderRadius.circular(4.r),
+                      ),
+                      child: Text(
+                        hash.substring(0, 7),
+                        style: TextStyle(
+                          color: context.semanticColors.primary,
+                          fontFamily: 'monospace',
+                          fontSize: 10.sp,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
