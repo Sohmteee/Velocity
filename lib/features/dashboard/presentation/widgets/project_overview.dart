@@ -669,12 +669,23 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         ),
                         if (stats.isNotEmpty) ...[
                           8.sW,
-                          Text(
-                            stats,
-                            style: TextStyle(
-                              color: context.semanticColors.textSecondary,
-                              fontSize: 12.sp,
-                              fontFamily: 'monospace',
+                          RichText(
+                            text: TextSpan(
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontFamily: 'monospace',
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: stats.split(' ')[0],
+                                  style: const TextStyle(color: Colors.green),
+                                ),
+                                const TextSpan(text: ' '),
+                                TextSpan(
+                                  text: stats.split(' ')[1],
+                                  style: const TextStyle(color: Colors.red),
+                                ),
+                              ],
                             ),
                           ),
                         ],
