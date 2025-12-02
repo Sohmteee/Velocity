@@ -132,7 +132,7 @@ class ProjectSidebar extends ConsumerWidget {
 
           // Settings Item
           Padding(
-            padding: EdgeInsets.only(bottom: 24.h),
+            padding: EdgeInsets.only(bottom: 2.h),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
@@ -199,7 +199,7 @@ class ProjectSidebar extends ConsumerWidget {
           ),
           if (!isCollapsed)
             Padding(
-              padding: EdgeInsets.only(bottom: 16.h),
+              padding: EdgeInsets.only(bottom: 12.h),
               child: FutureBuilder<PackageInfo>(
                 future: PackageInfo.fromPlatform(),
                 builder: (context, snapshot) {
