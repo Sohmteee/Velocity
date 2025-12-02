@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon/icon.png" width="150" alt="Velocity Logo" />
+</p>
+
 # Velocity
 
 **Velocity** is a modern, AI-powered desktop Git client built with Flutter. It streamlines your development workflow by integrating smart features like AI-generated commit messages, automated commits, and seamless GitHub synchronization into a beautiful, native desktop interface.
@@ -33,8 +37,8 @@
 
 1.  **Clone the repository:**
     ```bash
-    git clone https://github.com/yourusername/velocity.git
-    cd velocity
+    git clone https://github.com/sohmteee/gitpilot.git
+    cd gitpilot
     ```
 
 2.  **Install dependencies:**
