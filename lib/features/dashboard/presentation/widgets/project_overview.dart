@@ -429,7 +429,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     ),
                     12.sW,
                     Text(
-                      'Auto-committing and pushing changes...',
+                      'Auto-committing...',
                       style: TextStyle(
                         color: context.semanticColors.textPrimary,
                         fontSize: 13.sp,

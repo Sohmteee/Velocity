@@ -189,10 +189,44 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       return;
     }
 
-    if (settings.autoCommit) {
-      await _performAutoCommit();
+    // Check if there are changes to commit
+    final statusAsync = ref.read(projectStatusProvider(widget.project.path));
+    final status = statusAsync.value ?? [];
+    final hasChanges = status.isNotEmpty;
+
+    if (!hasChanges) {
+      // No changes to commit, just push
+      await _performPushOnly();
     } else {
-      await _showManualCommitDialog();
+      if (settings.autoCommit) {
+        await _performAutoCommit();
+      } else {
+        await _showManualCommitDialog();
+      }
+    }
+  }
+
+  Future<void> _performPushOnly() async {
+    setState(() => _isAutoCommitting = true); // Reuse this flag for UI spinner
+    try {
+      await ref.read(gitServiceProvider).push(widget.project.path);
+
+      // Refresh
+      ref.invalidate(syncStatusProvider(widget.project.path));
+      ref.invalidate(commitActivityProvider(widget.project.path));
+
+      if (mounted) {
+        setState(() {
+          _dashboardRefreshKey++;
+        });
+        SnackbarUtils.showSuccess(context, message: 'Pushed successfully');
+      }
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(context, message: 'Push failed: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _isAutoCommitting = false);
     }
   }
 
