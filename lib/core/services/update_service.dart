@@ -1,19 +1,25 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class UpdateService {
   static const String _releasesUrl =
       'https://api.github.com/repos/Sohmteee/Velocity/releases/latest';
 
-  Future<void> checkForUpdates(BuildContext context) async {
+  Future<void> checkForUpdates(BuildContext context, WidgetRef ref) async {
     try {
+      // 0. Check if updates are enabled in settings
+      final settings = ref.read(settingsProvider);
+      if (!settings.checkForUpdates) return;
+
       // 1. Get current app version
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = packageInfo.version;
@@ -84,10 +90,7 @@ class UpdateService {
         'assets/svg/update.svg',
         width: 24.sp,
         height: 24.sp,
-        colorFilter: ColorFilter.mode(
-          Colors.blue,
-          BlendMode.srcIn,
-        ),
+        colorFilter: ColorFilter.mode(Colors.blue, BlendMode.srcIn),
       ),
       primaryColor: Colors.blue,
       backgroundColor: Theme.of(context).colorScheme.surface,

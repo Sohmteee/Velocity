@@ -1,26 +1,4 @@
 class SettingsModel {
-  final String themeMode;
-  final bool openLastProject;
-  final bool autoCommit;
-  final String autoCommitInterval;
-  final bool notifyBeforeAutoCommit;
-  final String diffTruncationLevel;
-class SettingsModel {
-  final String themeMode;
-  final bool openLastProject;
-  final bool autoCommit;
-  final String autoCommitInterval;
-  final bool notifyBeforeAutoCommit;
-  final String diffTruncationLevel;
-  final String apiKey;
-  final String fontSize;
-
-  final String watcherMode; // 'Active Tab Only' or 'All Open Tabs'
-  final bool checkForUpdates;
-
-  const SettingsModel({
-    this.themeMode = 'System',
-    this.openLastProject = true,
     this.autoCommit = false,
     this.autoCommitInterval = '15 Minutes',
     this.notifyBeforeAutoCommit = true,

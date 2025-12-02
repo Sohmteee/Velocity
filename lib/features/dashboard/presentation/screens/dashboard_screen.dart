@@ -29,7 +29,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.initState();
     // Check for updates after the first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      UpdateService().checkForUpdates(context);
+      UpdateService().checkForUpdates(context, ref);
     });
   }
 
