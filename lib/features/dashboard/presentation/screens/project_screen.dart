@@ -70,11 +70,12 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
               });
             }
           }
-          }
         });
 
     // Check initial status
-    final currentStatus = ref.read(autoCommitServiceProvider).getStatus(widget.project.path);
+    final currentStatus = ref
+        .read(autoCommitServiceProvider)
+        .getStatus(widget.project.path);
     if (currentStatus != null) {
       setState(() {
         _isAutoCommitting = true;
@@ -281,7 +282,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
 
   Future<void> _performAutoCommit() async {
     // Delegate to service
-    await ref.read(autoCommitServiceProvider).performAutoCommit(widget.project.path);
+    await ref
+        .read(autoCommitServiceProvider)
+        .performAutoCommit(widget.project.path);
   }
 
   void _cancelAutoCommit() {
