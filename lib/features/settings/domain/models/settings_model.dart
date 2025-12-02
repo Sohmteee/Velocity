@@ -5,10 +5,18 @@ class SettingsModel {
   final String autoCommitInterval;
   final bool notifyBeforeAutoCommit;
   final String diffTruncationLevel;
+class SettingsModel {
+  final String themeMode;
+  final bool openLastProject;
+  final bool autoCommit;
+  final String autoCommitInterval;
+  final bool notifyBeforeAutoCommit;
+  final String diffTruncationLevel;
   final String apiKey;
   final String fontSize;
 
   final String watcherMode; // 'Active Tab Only' or 'All Open Tabs'
+  final bool checkForUpdates;
 
   const SettingsModel({
     this.themeMode = 'System',
@@ -20,6 +28,7 @@ class SettingsModel {
     this.apiKey = '',
     this.fontSize = 'Medium',
     this.watcherMode = 'Active Tab Only',
+    this.checkForUpdates = true,
   });
 
   SettingsModel copyWith({
@@ -32,6 +41,7 @@ class SettingsModel {
     String? apiKey,
     String? fontSize,
     String? watcherMode,
+    bool? checkForUpdates,
   }) {
     return SettingsModel(
       themeMode: themeMode ?? this.themeMode,
@@ -44,6 +54,7 @@ class SettingsModel {
       apiKey: apiKey ?? this.apiKey,
       fontSize: fontSize ?? this.fontSize,
       watcherMode: watcherMode ?? this.watcherMode,
+      checkForUpdates: checkForUpdates ?? this.checkForUpdates,
     );
   }
 }

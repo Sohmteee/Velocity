@@ -13,6 +13,7 @@ class SettingsRepository {
   static const String _apiKeyKey = 'api_key';
   static const String _fontSizeKey = 'font_size';
   static const String _watcherModeKey = 'watcher_mode';
+  static const String _checkForUpdatesKey = 'check_for_updates';
   static const String _hasSeenOnboardingKey = 'has_seen_onboarding';
 
   final _secureStorage = const FlutterSecureStorage();
@@ -40,6 +41,7 @@ class SettingsRepository {
       apiKey: apiKey,
       fontSize: prefs.getString(_fontSizeKey) ?? 'Medium',
       watcherMode: prefs.getString(_watcherModeKey) ?? 'Active Tab Only',
+      checkForUpdates: prefs.getBool(_checkForUpdatesKey) ?? true,
     );
   }
 
@@ -69,6 +71,7 @@ class SettingsRepository {
     );
     await prefs.setString(_fontSizeKey, settings.fontSize);
     await prefs.setString(_watcherModeKey, settings.watcherMode);
+    await prefs.setBool(_checkForUpdatesKey, settings.checkForUpdates);
 
     try {
       await _secureStorage.write(key: _apiKeyKey, value: settings.apiKey);
