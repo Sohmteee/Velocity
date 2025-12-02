@@ -62,6 +62,11 @@ class AutoCommitService {
   final _commitRequestController = StreamController<String>.broadcast();
   Stream<String> get commitRequestStream => _commitRequestController.stream;
 
+  final _statusController =
+      StreamController<({String path, String status})>.broadcast();
+  Stream<({String path, String status})> get statusStream =>
+      _statusController.stream;
+
   void onProjectChange(String path) {
     if (_isSnoozed[path] == true) {
       debugPrint(
@@ -229,6 +234,7 @@ class AutoCommitService {
         );
         _hasNotifiedMissingKey[path] = true;
       }
+      _isCommitting[path] = false;
       return;
     }
     // Reset flag if we have a key (or attempt to proceed)
@@ -236,9 +242,11 @@ class AutoCommitService {
 
     try {
       // 1. Stage
+      _statusController.add((path: path, status: 'Staging changes...'));
       await _gitService.add(path);
 
       // 2. Diff
+      _statusController.add((path: path, status: 'Calculating diff...'));
       final diff = await _gitService.runGitCommand(['diff', '--cached'], path);
 
       if (diff.trim().isEmpty) {
@@ -247,6 +255,10 @@ class AutoCommitService {
       }
 
       // 3. Generate Message
+      _statusController.add((
+        path: path,
+        status: 'Generating commit message...',
+      ));
       final message = await _geminiService.generateCommitMessage(
         settings.apiKey,
         diff,
@@ -271,9 +283,11 @@ class AutoCommitService {
       }
 
       // 5. Commit
+      _statusController.add((path: path, status: 'Committing...'));
       await _gitService.commit(path, message);
 
       // 6. Push
+      _statusController.add((path: path, status: 'Pushing changes...'));
       await _gitService.push(path);
 
       // _showNotification(
@@ -286,6 +300,7 @@ class AutoCommitService {
       _showNotification(path, 'Auto-Commit Failed', 'Error: $e');
     } finally {
       _isCommitting[path] = false;
+      _statusController.add((path: path, status: ''));
     }
   }
 
