@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
@@ -196,6 +197,25 @@ class ProjectSidebar extends ConsumerWidget {
               ),
             ),
           ),
+          if (!isCollapsed)
+            Padding(
+              padding: EdgeInsets.only(bottom: 16.h),
+              child: FutureBuilder<PackageInfo>(
+                future: PackageInfo.fromPlatform(),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) return const SizedBox.shrink();
+                  return Text(
+                    'v${snapshot.data!.version}',
+                    style: TextStyle(
+                      color: context.semanticColors.textSecondary.withOpacity(
+                        0.5,
+                      ),
+                      fontSize: 10.sp,
+                    ),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.2] - 2025-12-02
+
+### Added
+
+- **Version Display**: Added the current application version number (e.g., v1.0.2) to the bottom of the sidebar for easy verification.
+
 ## [1.0.1] - 2025-12-02
 
 ### Added
