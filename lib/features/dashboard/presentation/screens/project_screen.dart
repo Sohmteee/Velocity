@@ -25,7 +25,8 @@ class ProjectScreen extends ConsumerStatefulWidget {
   ConsumerState<ProjectScreen> createState() => _ProjectScreenState();
 }
 
-class _ProjectScreenState extends ConsumerState<ProjectScreen> {
+class _ProjectScreenState extends ConsumerState<ProjectScreen>
+    with WidgetsBindingObserver {
   bool _isLoading = true;
   bool _isGitRepo = false;
   String? _remoteUrl;
@@ -37,6 +38,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _checkProjectStatus();
 
     // Listen for auto commit requests
@@ -68,7 +70,17 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
     _pollingTimer?.cancel();
     _commitRequestSubscription?.cancel();
     _watcherSubscription?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _pollingTimer?.cancel();
+    } else if (state == AppLifecycleState.resumed) {
+      _startListeningToWatcher();
+    }
   }
 
   Future<void> _checkProjectStatus() async {
@@ -468,7 +480,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
   }
 
   Future<void> _performManualCommit(String message) async {
-    setState(() => _isLoading = true);
+    // Don't set _isLoading = true here to avoid full screen blocking
+    // We can use _isAutoCommitting (maybe rename to _isCommitting) to show progress in ProjectOverview
+    setState(() => _isAutoCommitting = true);
     try {
       await ref.read(gitServiceProvider).add(widget.project.path);
       await ref.read(gitServiceProvider).commit(widget.project.path, message);
@@ -509,7 +523,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) setState(() => _isAutoCommitting = false);
     }
   }
 
