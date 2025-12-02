@@ -695,7 +695,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       showDuration: const Duration(seconds: 5),
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: context.semanticColors.cardBackground,
+        color: context.semanticColors.background,
         borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: context.semanticColors.border),
         boxShadow: [
