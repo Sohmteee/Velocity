@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:velocity/core/providers/git_providers.dart';
+import 'package:velocity/core/services/github_api_service.dart';
+import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 
 class ConnectToGithubState {
