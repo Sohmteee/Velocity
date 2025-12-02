@@ -76,7 +76,7 @@ class UpdateService {
       style: ToastificationStyle.flat,
       title: const Text('Update Available'),
       description: Text(
-        'A new version ($newVersion) of Velocity is available.',
+        'A new version ($newVersion) of Velocity is available. Click to download',
       ),
       alignment: Alignment.bottomRight,
       autoCloseDuration: const Duration(seconds: 10),
