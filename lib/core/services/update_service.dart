@@ -81,9 +81,13 @@ class UpdateService {
       context: context,
       type: ToastificationType.info,
       style: ToastificationStyle.flat,
-      title: const Text('Update Available'),
+      title: Text(
+        'Update Available',
+        style: TextStyle(fontSize: 18.sp),
+      ),
       description: Text(
         'A new version ($newVersion) of Velocity is available. Click to download',
+        style: TextStyle(fontSize: 16.sp, color: context.semanticColors.textPrimary.withOpacity(0.8)),
       ),
       alignment: Alignment.bottomRight,
       autoCloseDuration: const Duration(seconds: 10),
