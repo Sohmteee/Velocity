@@ -1,0 +1,225 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:velocity/core/providers/git_providers.dart';
+import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
+
+class ConnectToGithubState {
+  final bool isLoading;
+  final List<GitHubRepo> repos;
+  final List<GitHubRepo> filteredRepos;
+  final GitHubRepo? selectedRepo;
+  final String? error;
+  final String searchQuery;
+
+  ConnectToGithubState({
+    this.isLoading = false,
+    this.repos = const [],
+    this.filteredRepos = const [],
+    this.selectedRepo,
+    this.error,
+    this.searchQuery = '',
+  });
+
+  ConnectToGithubState copyWith({
+    bool? isLoading,
+    List<GitHubRepo>? repos,
+    List<GitHubRepo>? filteredRepos,
+    GitHubRepo? selectedRepo,
+    String? error,
+    String? searchQuery,
+  }) {
+    return ConnectToGithubState(
+      isLoading: isLoading ?? this.isLoading,
+      repos: repos ?? this.repos,
+      filteredRepos: filteredRepos ?? this.filteredRepos,
+      selectedRepo: selectedRepo ?? this.selectedRepo,
+      error: error ?? this.error,
+      searchQuery: searchQuery ?? this.searchQuery,
+    );
+  }
+
+  // Helper to clear error
+  ConnectToGithubState clearError() {
+    return ConnectToGithubState(
+      isLoading: isLoading,
+      repos: repos,
+      filteredRepos: filteredRepos,
+      selectedRepo: selectedRepo,
+      error: null,
+      searchQuery: searchQuery,
+    );
+  }
+}
+
+class ConnectToGithubNotifier extends StateNotifier<ConnectToGithubState> {
+  final Ref ref;
+
+  ConnectToGithubNotifier(this.ref) : super(ConnectToGithubState());
+
+  void setSearchQuery(String query) {
+    final filtered = state.repos.where((repo) {
+      return repo.name.toLowerCase().contains(query.toLowerCase());
+    }).toList();
+    state = state.copyWith(searchQuery: query, filteredRepos: filtered);
+  }
+
+  void selectRepo(GitHubRepo? repo) {
+    state = state.copyWith(selectedRepo: repo);
+  }
+
+  void setError(String error) {
+    state = state.copyWith(error: error, isLoading: false);
+  }
+
+  void setLoading(bool loading) {
+    state = state.copyWith(isLoading: loading);
+  }
+
+  Future<void> loadRepos() async {
+    state = state.copyWith(isLoading: true).clearError();
+    try {
+      final apiService = ref.read(gitHubApiServiceProvider);
+      final repos = await apiService.getRepositories(perPage: 100);
+      state = state.copyWith(
+        isLoading: false,
+        repos: repos,
+        filteredRepos: repos,
+      );
+      // Re-apply filter if query exists
+      if (state.searchQuery.isNotEmpty) {
+        setSearchQuery(state.searchQuery);
+      }
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Failed to load repositories: $e',
+      );
+    }
+  }
+
+  Future<void> connect() async {
+    state = state.copyWith(isLoading: true).clearError();
+    try {
+      final authService = ref.read(gitHubAuthServiceProvider);
+      final token = await authService.authenticate();
+      if (token != null) {
+        await loadRepos();
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'Authentication failed',
+        );
+      }
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Error connecting to GitHub: $e',
+      );
+    }
+  }
+
+  Future<void> checkAuthAndLoad() async {
+    final authService = ref.read(gitHubAuthServiceProvider);
+    final isAuthenticated = await authService.isAuthenticated();
+
+    if (isAuthenticated) {
+      loadRepos();
+    }
+  }
+
+  Future<void> linkProjectToRepo(String projectPath) async {
+    if (state.selectedRepo == null) return;
+
+    state = state.copyWith(isLoading: true).clearError();
+
+    try {
+      final gitService = ref.read(gitServiceProvider);
+      final selectedRepo = state.selectedRepo!;
+
+      // 1. Initialize Git
+      await gitService.init(projectPath);
+
+      // 2. Add or Update Remote
+      final existingRemote = await gitService.getRemote(projectPath);
+      if (existingRemote != null) {
+        await gitService.runGitCommand([
+          'remote',
+          'set-url',
+          'origin',
+          selectedRepo.cloneUrl,
+        ], projectPath);
+      } else {
+        await gitService.addRemote(projectPath, selectedRepo.cloneUrl);
+      }
+
+      // 3. Commit local changes to avoid "untracked files overwritten" error
+      try {
+        await gitService.add(projectPath);
+        // Check if there are changes to commit
+        final status = await gitService.runGitCommand([
+          'status',
+          '--porcelain',
+        ], projectPath);
+        if (status.trim().isNotEmpty) {
+          await gitService.commit(projectPath, 'Initial commit before linking');
+        }
+      } catch (e) {
+        // Ignore commit errors (e.g. if nothing to commit) but log it
+        // debugPrint('LinkProject: Failed to commit local changes: $e');
+      }
+
+      // 4. Fetch from remote to check for existing commits
+      await gitService.runGitCommand(['fetch', 'origin'], projectPath);
+
+      final defaultBranch = selectedRepo.defaultBranch;
+
+      // Check if remote branch exists
+      bool remoteBranchExists = false;
+      try {
+        await gitService.runGitCommand([
+          'rev-parse',
+          '--verify',
+          'origin/$defaultBranch',
+        ], projectPath);
+        remoteBranchExists = true;
+      } catch (_) {
+        remoteBranchExists = false;
+      }
+
+      if (remoteBranchExists) {
+        // Remote is not empty, pull with unrelated histories
+        await gitService.runGitCommand([
+          'pull',
+          'origin',
+          defaultBranch,
+          '--allow-unrelated-histories',
+        ], projectPath);
+      } else {
+        // Remote is empty, set branch name and push
+        await gitService.runGitCommand([
+          'branch',
+          '-M',
+          defaultBranch,
+        ], projectPath);
+        await gitService.runGitCommand([
+          'push',
+          '-u',
+          'origin',
+          defaultBranch,
+        ], projectPath);
+      }
+
+      state = state.copyWith(isLoading: false);
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Failed to link project: $e',
+      );
+      rethrow; // Rethrow to let UI handle navigation or show specific error
+    }
+  }
+}
+
+final connectToGithubProvider =
+    StateNotifierProvider<ConnectToGithubNotifier, ConnectToGithubState>((ref) {
+      return ConnectToGithubNotifier(ref);
+    });
