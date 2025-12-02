@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:velocity/core/utils/responsive.dart';
 
 class UpdateService {
   static const String _releasesUrl =
@@ -78,7 +80,15 @@ class UpdateService {
       ),
       alignment: Alignment.bottomRight,
       autoCloseDuration: const Duration(seconds: 10),
-      icon: const Icon(Icons.system_update),
+      icon: SvgPicture.asset(
+        'assets/svg/update.svg',
+        width: 24.sp,
+        height: 24.sp,
+        colorFilter: ColorFilter.mode(
+          Colors.blue,
+          BlendMode.srcIn,
+        ),
+      ),
       primaryColor: Colors.blue,
       backgroundColor: Theme.of(context).colorScheme.surface,
       foregroundColor: Theme.of(context).colorScheme.onSurface,
