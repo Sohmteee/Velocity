@@ -74,9 +74,20 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   }
 
   @override
+  @override
   void dispose() {
     _debounceTimer?.cancel();
     _pollingTimer?.cancel();
+    _autoCommitStatusSubscription?.cancel();
+    _watcherSubscription?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(ProjectScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.project.path != widget.project.path) {
       _checkProjectStatus();
     }
   }
@@ -260,77 +271,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   }
 
   Future<void> _performAutoCommit() async {
-    setState(() {
-      _isAutoCommitting = true;
-      _loadingText = 'Staging changes...';
-    });
-
-    try {
-      final settings = ref.read(settingsProvider);
-      final geminiService = ref.read(geminiServiceProvider);
-
-      if (!_isAutoCommitting) return;
-
-      // 1. Stage
-      await ref.read(gitServiceProvider).add(widget.project.path);
-
-      if (!_isAutoCommitting) return;
-
-      // 2. Diff
-      if (mounted) setState(() => _loadingText = 'Calculating diff...');
-      final diff = await ref.read(gitServiceProvider).runGitCommand([
-        'diff',
-        '--cached',
-      ], widget.project.path);
-
-      if (diff.trim().isEmpty) return;
-      if (!_isAutoCommitting) return;
-
-      // 3. Generate Message
-      if (mounted) {
-        setState(() => _loadingText = 'Generating commit message...');
-      }
-      final message = await geminiService.generateCommitMessage(
-        settings.apiKey,
-        diff,
-        truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
-      );
-
-      if (!_isAutoCommitting) return;
-
-      // 4. Commit
-      if (mounted) setState(() => _loadingText = 'Committing...');
-      await ref.read(gitServiceProvider).commit(widget.project.path, message);
-
-      if (!_isAutoCommitting) return;
-
-      // 5. Push
-      if (mounted) setState(() => _loadingText = 'Pushing changes...');
-      await ref.read(gitServiceProvider).push(widget.project.path);
-
-      // 6. Refresh
-      ref.invalidate(projectStatusProvider(widget.project.path));
-      ref.invalidate(recentCommitsProvider(widget.project.path));
-      ref.invalidate(syncStatusProvider(widget.project.path));
-      ref.invalidate(commitActivityProvider(widget.project.path));
-
-      if (mounted) {
-        setState(() {
-          _dashboardRefreshKey++;
-        });
-      }
-    } catch (e) {
-      if (_isAutoCommitting) {
-        developer.log('Auto-Commit Error: $e');
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isAutoCommitting = false;
-          _loadingText = '';
-        });
-      }
-    }
+    // Delegate to service
+    await ref.read(autoCommitServiceProvider).performAutoCommit(widget.project.path);
   }
 
   void _cancelAutoCommit() {
