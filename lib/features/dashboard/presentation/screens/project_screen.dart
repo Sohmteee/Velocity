@@ -28,11 +28,11 @@ class ProjectScreen extends ConsumerStatefulWidget {
 
 class _ProjectScreenState extends ConsumerState<ProjectScreen>
     with WidgetsBindingObserver {
-  final bool _isLoading = true;
+  bool _isLoading = true;
   String _loadingText = 'Checking project status...';
-  final bool _isGitRepo = false;
+  bool _isGitRepo = false;
   String? _remoteUrl;
-  final bool _skippedRemoteSetup = false;
+  bool _skippedRemoteSetup = false;
   int _dashboardRefreshKey = 0;
   bool _isAutoCommitting = false;
   StreamSubscription<({String path, String status})>?
