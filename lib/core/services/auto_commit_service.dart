@@ -16,6 +16,7 @@ class AutoCommitService {
   final Map<String, bool> _isSnoozed = {};
   final Map<String, LocalNotification> _activeNotifications = {};
   final Map<String, bool> _hasNotifiedMissingKey = {};
+  final Map<String, bool> _isCommitting = {};
 
   AutoCommitService(this._ref, this._gitService, this._geminiService) {
     // Listen for interval changes to update timers
@@ -209,6 +210,12 @@ class AutoCommitService {
   }
 
   Future<void> performAutoCommit(String path) async {
+    if (_isCommitting[path] == true) {
+      debugPrint('AutoCommitService: Already committing for $path. Skipping.');
+      return;
+    }
+    _isCommitting[path] = true;
+
     debugPrint('AutoCommitService: Performing auto-commit for $path');
     final settings = _ref.read(settingsProvider);
 
@@ -277,6 +284,8 @@ class AutoCommitService {
     } catch (e) {
       debugPrint('AutoCommitService: Error: $e');
       _showNotification(path, 'Auto-Commit Failed', 'Error: $e');
+    } finally {
+      _isCommitting[path] = false;
     }
   }
 
