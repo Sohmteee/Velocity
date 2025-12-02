@@ -389,7 +389,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             Row(
               children: [
                 Text(
-                  '${widget.project.path} on ',
+                  '${_truncatePath(widget.project.path)} on ',
                   style: TextStyle(
                     color: context.semanticColors.textSecondary,
                     fontSize: 14.sp,
@@ -475,6 +475,29 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         ),
       ],
     );
+  }
+
+  String _truncatePath(String path) {
+    if (path.isEmpty) return path;
+
+    // Detect separator
+    final isWindows = path.contains('\\');
+    final separator = isWindows ? '\\' : '/';
+
+    final parts = path.split(separator);
+    final validParts = parts.where((p) => p.isNotEmpty).toList();
+
+    if (validParts.length > 5) {
+      final firstThree = validParts.take(3).join(separator);
+      final lastTwo = validParts.skip(validParts.length - 2).join(separator);
+
+      // Re-add leading separator if it was absolute path on unix
+      final prefix = (!isWindows && path.startsWith('/')) ? '/' : '';
+
+      return '$prefix$firstThree$separator...$separator$lastTwo';
+    }
+
+    return path;
   }
 
   Widget _buildHeaderAction(

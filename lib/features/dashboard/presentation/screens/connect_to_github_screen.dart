@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:timeago/timeago.dart' as timeago;
+import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
@@ -297,58 +298,107 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                             ),
                           ),
                           8.sH,
-                          TextField(
-                            controller: searchController,
-                            style: GoogleFonts.lexend(color: textColor),
-                            decoration: InputDecoration(
-                              hintText: 'Search by name...',
-                              hintStyle: GoogleFonts.lexend(
-                                color: secondaryTextColor,
-                                fontSize: 16.sp,
-                              ),
-                              contentPadding: EdgeInsets.symmetric(
-                                vertical: 10.h,
-                              ),
-                              isDense: true,
-                              prefixIcon: Padding(
-                                padding: EdgeInsets.all(16.w),
-                                child: SvgPicture.asset(
-                                  'assets/svg/search.svg',
-                                  colorFilter: ColorFilter.mode(
-                                    secondaryTextColor,
-                                    BlendMode.srcIn,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: searchController,
+                                  style: GoogleFonts.lexend(color: textColor),
+                                  decoration: InputDecoration(
+                                    hintText: 'Search by name...',
+                                    hintStyle: GoogleFonts.lexend(
+                                      color: secondaryTextColor,
+                                      fontSize: 16.sp,
+                                    ),
+                                    contentPadding: EdgeInsets.symmetric(
+                                      vertical: 10.h,
+                                    ),
+                                    isDense: true,
+                                    prefixIcon: Padding(
+                                      padding: EdgeInsets.all(16.w),
+                                      child: SvgPicture.asset(
+                                        'assets/svg/search.svg',
+                                        colorFilter: ColorFilter.mode(
+                                          secondaryTextColor,
+                                          BlendMode.srcIn,
+                                        ),
+                                        width: 16.sp,
+                                        height: 16.sp,
+                                      ),
+                                    ),
+                                    filled: true,
+                                    fillColor: isDark
+                                        ? const Color(
+                                            0xFF0F172A,
+                                          ).withOpacity(0.5)
+                                        : const Color(
+                                            0xFFF1F5F9,
+                                          ).withOpacity(0.5),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8.r),
+                                      borderSide: BorderSide(
+                                        color: isDark
+                                            ? Colors.white.withOpacity(0.1)
+                                            : Colors.black.withOpacity(0.1),
+                                      ),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8.r),
+                                      borderSide: BorderSide(
+                                        color: isDark
+                                            ? Colors.white.withOpacity(0.1)
+                                            : Colors.black.withOpacity(0.1),
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8.r),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFF195DE6),
+                                      ),
+                                    ),
                                   ),
-                                  width: 16.sp,
-                                  height: 16.sp,
                                 ),
                               ),
-                              filled: true,
-                              fillColor: isDark
-                                  ? const Color(0xFF0F172A).withOpacity(0.5)
-                                  : const Color(0xFFF1F5F9).withOpacity(0.5),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8.r),
-                                borderSide: BorderSide(
-                                  color: isDark
-                                      ? Colors.white.withOpacity(0.1)
-                                      : Colors.black.withOpacity(0.1),
+                              12.sW,
+                              SizedBox(
+                                height: 42.h,
+                                child: ElevatedButton.icon(
+                                  onPressed: () async {
+                                    final Uri url = Uri.parse(
+                                      'https://github.com/new',
+                                    );
+                                    try {
+                                      if (!await launchUrl(url)) {
+                                        debugPrint('Could not launch $url');
+                                      }
+                                    } catch (e) {
+                                      debugPrint('Error launching URL: $e');
+                                    }
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: isDark
+                                        ? const Color(0xFF1E293B)
+                                        : const Color(0xFFE2E8F0),
+                                    foregroundColor: textColor,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8.r),
+                                    ),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 16.w,
+                                    ),
+                                  ),
+                                  icon: Icon(Icons.add, size: 18.sp),
+                                  label: Text(
+                                    'New',
+                                    style: GoogleFonts.lexend(
+                                      fontSize: 14.sp,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                               ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8.r),
-                                borderSide: BorderSide(
-                                  color: isDark
-                                      ? Colors.white.withOpacity(0.1)
-                                      : Colors.black.withOpacity(0.1),
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8.r),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFF195DE6),
-                                ),
-                              ),
-                            ),
+                            ],
                           ),
                           16.sH,
 
