@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
@@ -254,24 +255,24 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: context.semanticColors.cardBackground,
+        backgroundColor: context.semanticColors.background,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
         insetPadding: 24.padAll,
         contentPadding: 18.padAll,
         actionsPadding: 14.padAll,
-        title: Text(
-          'Gemini API Key Missing',
-          style: TextStyle(
-            color: context.semanticColors.textPrimary,
-            fontSize: 20.sp,
-          ),
+        constraints: BoxConstraints(maxWidth: 600.w),
+        titleTextStyle: GoogleFonts.lexend(
+          color: context.semanticColors.textPrimary,
+          fontSize: 20.sp,
+          fontWeight: FontWeight.bold,
         ),
-        content: Text(
+        contentTextStyle: GoogleFonts.lexend(
+          color: context.semanticColors.textPrimary,
+          fontSize: 16.sp,
+        ),
+        title: const Text('Gemini API Key Missing'),
+        content: const Text(
           'To use Smart Push with AI-generated commit messages, you need to provide a Gemini API key.',
-          style: TextStyle(
-            color: context.semanticColors.textSecondary,
-            fontSize: 14.sp,
-          ),
         ),
         actions: [
           TextButton(
@@ -297,10 +298,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
             },
             child: Text(
               'Get Key',
-              style: TextStyle(
-                color: context.semanticColors.textSecondary,
-                fontSize: 14.sp,
-              ),
+              style: TextStyle(color: context.semanticColors.textSecondary),
             ),
           ),
           TextButton(
@@ -319,10 +317,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
             },
             child: Text(
               'Enter Key',
-              style: TextStyle(
-                color: context.semanticColors.primary,
-                fontSize: 14.sp,
-              ),
+              style: TextStyle(color: context.semanticColors.primary),
             ),
           ),
         ],
@@ -339,13 +334,31 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const AlertDialog(
+      builder: (context) => AlertDialog(
+        backgroundColor: context.semanticColors.background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+        insetPadding: 24.padAll,
+        contentPadding: 18.padAll,
+        actionsPadding: 14.padAll,
+        constraints: BoxConstraints(maxWidth: 600.w),
+        titleTextStyle: GoogleFonts.lexend(
+          color: context.semanticColors.textPrimary,
+          fontSize: 20.sp,
+          fontWeight: FontWeight.bold,
+        ),
+        contentTextStyle: GoogleFonts.lexend(
+          color: context.semanticColors.textPrimary,
+          fontSize: 16.sp,
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text("Generating commit message..."),
+            16.sH,
+            Text(
+              "Generating commit message...",
+              style: GoogleFonts.lexend(fontSize: 16.sp),
+            ),
           ],
         ),
       ),
@@ -395,17 +408,31 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: context.semanticColors.cardBackground.withOpacity(0.9),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12.r),
-          side: BorderSide(color: context.semanticColors.border),
+        backgroundColor: context.semanticColors.background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+        insetPadding: 24.padAll,
+        contentPadding: 18.padAll,
+        actionsPadding: 14.padAll,
+        constraints: BoxConstraints(maxWidth: 600.w),
+        titleTextStyle: GoogleFonts.lexend(
+          color: context.semanticColors.textPrimary,
+          fontSize: 20.sp,
+          fontWeight: FontWeight.bold,
+        ),
+        contentTextStyle: GoogleFonts.lexend(
+          color: context.semanticColors.textPrimary,
+          fontSize: 16.sp,
         ),
         title: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               'Manual Commit & Push',
-              style: TextStyle(color: Colors.white, fontSize: 18.sp),
+              style: GoogleFonts.lexend(
+                color: context.semanticColors.textPrimary,
+                fontSize: 20.sp,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             IconButton(
               icon: Icon(
@@ -424,9 +451,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
             children: [
               Text(
                 'AI Generated Commit Message',
-                style: TextStyle(
-                  color: context.semanticColors.textSecondary,
-                  fontSize: 14.sp,
+                style: GoogleFonts.lexend(
+                  color: context.semanticColors.textPrimary,
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -434,7 +461,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
               TextField(
                 controller: messageController,
                 maxLines: 5,
-                style: TextStyle(color: Colors.white, fontSize: 13.sp),
+                style: GoogleFonts.lexend(
+                  color: context.semanticColors.textPrimary,
+                  fontSize: 16.sp,
+                ),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: context.semanticColors.hoverBackground,
@@ -443,8 +473,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
                     borderSide: BorderSide.none,
                   ),
                   hintText: 'Enter commit message...',
-                  hintStyle: TextStyle(
+                  hintStyle: GoogleFonts.lexend(
                     color: context.semanticColors.textSecondary,
+                    fontSize: 16.sp,
                   ),
                 ),
               ),
@@ -456,7 +487,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: TextStyle(color: context.semanticColors.textSecondary),
+              style: GoogleFonts.lexend(
+                color: context.semanticColors.textSecondary,
+                fontSize: 16.sp,
+              ),
             ),
           ),
           ElevatedButton.icon(
@@ -470,6 +504,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8.r),
               ),
+              textStyle: GoogleFonts.lexend(fontSize: 16.sp),
             ),
             icon: const Icon(Icons.upload, size: 16),
             label: const Text('Commit & Push'),
@@ -505,18 +540,35 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: context.semanticColors.cardBackground.withOpacity(
-              0.9,
+            backgroundColor: context.semanticColors.background,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8.r),
             ),
-            title: const Text('Error', style: TextStyle(color: Colors.red)),
-            content: Text(
-              _cleanErrorMessage(e.toString()),
-              style: TextStyle(color: context.semanticColors.textPrimary),
+            insetPadding: 24.padAll,
+            contentPadding: 18.padAll,
+            actionsPadding: 14.padAll,
+            constraints: BoxConstraints(maxWidth: 600.w),
+            titleTextStyle: GoogleFonts.lexend(
+              color: context.semanticColors.textPrimary,
+              fontSize: 20.sp,
+              fontWeight: FontWeight.bold,
             ),
+            contentTextStyle: GoogleFonts.lexend(
+              color: context.semanticColors.textPrimary,
+              fontSize: 16.sp,
+            ),
+            title: const Text('Error'),
+            content: Text(_cleanErrorMessage(e.toString())),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('OK'),
+                child: Text(
+                  'OK',
+                  style: GoogleFonts.lexend(
+                    color: context.semanticColors.textPrimary,
+                    fontSize: 16.sp,
+                  ),
+                ),
               ),
             ],
           ),

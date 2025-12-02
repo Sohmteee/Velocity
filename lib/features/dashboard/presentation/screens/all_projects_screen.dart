@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
@@ -202,24 +203,24 @@ class _ProjectCardState extends ConsumerState<_ProjectCard> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: context.semanticColors.cardBackground,
+        backgroundColor: context.semanticColors.background,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
         insetPadding: 24.padAll,
         contentPadding: 18.padAll,
         actionsPadding: 14.padAll,
-        title: Text(
-          'Delete Project?',
-          style: TextStyle(
-            color: context.semanticColors.textPrimary,
-            fontSize: 20.sp,
-          ),
+        constraints: BoxConstraints(maxWidth: 600.w),
+        titleTextStyle: GoogleFonts.lexend(
+          color: context.semanticColors.textPrimary,
+          fontSize: 20.sp,
+          fontWeight: FontWeight.bold,
         ),
+        contentTextStyle: GoogleFonts.lexend(
+          color: context.semanticColors.textPrimary,
+          fontSize: 16.sp,
+        ),
+        title: const Text('Delete Project?'),
         content: Text(
           'Remove "${widget.project.name}" from list? Files will not be deleted.',
-          style: TextStyle(
-            color: context.semanticColors.textSecondary,
-            fontSize: 14.sp,
-          ),
         ),
         actions: [
           TextButton(
@@ -228,15 +229,16 @@ class _ProjectCardState extends ConsumerState<_ProjectCard> {
               'Cancel',
               style: TextStyle(
                 color: context.semanticColors.textSecondary,
-                fontSize: 14.sp,
+                fontSize: 16.sp,
               ),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
             child: Text(
               'Delete',
-              style: TextStyle(color: Colors.red, fontSize: 14.sp),
+              style: TextStyle(fontSize: 16.sp),
             ),
           ),
         ],

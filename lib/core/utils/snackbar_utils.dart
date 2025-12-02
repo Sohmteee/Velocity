@@ -1,27 +1,50 @@
-import 'package:awesome_snackbar_content/awesome_snackbar_content.dart';
 import 'package:flutter/material.dart';
+import 'package:toastification/toastification.dart';
+import 'package:velocity/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/utils/responsive.dart';
 
 class SnackbarUtils {
   static void show(
     BuildContext context, {
     required String title,
     required String message,
-    ContentType? contentType,
+    ToastificationType? type,
   }) {
-    final snackBar = SnackBar(
-      elevation: 0,
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: Colors.transparent,
-      content: AwesomeSnackbarContent(
-        title: title,
-        message: message,
-        contentType: contentType ?? ContentType.help,
+    toastification.show(
+      context: context,
+      type: type ?? ToastificationType.info,
+      style: ToastificationStyle.fillColored,
+      title: Text(
+        title,
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 14.sp,
+          color: context.semanticColors.textPrimary,
+        ),
       ),
+      description: Text(
+        message,
+        style: TextStyle(
+          fontSize: 12.sp,
+          color: context.semanticColors.textPrimary.withOpacity(0.8),
+        ),
+      ),
+      alignment: Alignment.bottomRight,
+      autoCloseDuration: const Duration(seconds: 4),
+      borderRadius: BorderRadius.circular(12.r),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.1),
+          blurRadius: 16,
+          offset: const Offset(0, 4),
+        ),
+      ],
+      showProgressBar: false,
+      dragToClose: true,
+      backgroundColor: context.semanticColors.cardBackground,
+      foregroundColor: context.semanticColors.textPrimary,
+      margin: EdgeInsets.only(bottom: 20.h, right: 20.w),
     );
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(snackBar);
   }
 
   static void showSuccess(
@@ -33,7 +56,7 @@ class SnackbarUtils {
       context,
       title: title,
       message: message,
-      contentType: ContentType.success,
+      type: ToastificationType.success,
     );
   }
 
@@ -46,7 +69,7 @@ class SnackbarUtils {
       context,
       title: title,
       message: message,
-      contentType: ContentType.failure,
+      type: ToastificationType.error,
     );
   }
 
@@ -59,7 +82,7 @@ class SnackbarUtils {
       context,
       title: title,
       message: message,
-      contentType: ContentType.warning,
+      type: ToastificationType.warning,
     );
   }
 
@@ -72,7 +95,7 @@ class SnackbarUtils {
       context,
       title: title,
       message: message,
-      contentType: ContentType.help,
+      type: ToastificationType.info,
     );
   }
 }

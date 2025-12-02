@@ -3,10 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/providers/git_providers.dart';
+import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
+import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
 import 'package:velocity/features/settings/domain/models/settings_model.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
@@ -32,6 +36,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // Initialize controller with current settings
     final settings = ref.read(settingsProvider);
     _apiKeyController.text = settings.apiKey;
+
+    // Check if we need to scroll immediately
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ref.read(settingsScrollTriggerProvider)) {
+        _handleScrollTrigger();
+      }
+    });
+  }
+
+  void _handleScrollTrigger() {
+    // Reset the trigger
+    ref.read(settingsScrollTriggerProvider.notifier).set(false);
+    // Scroll to bottom after a slight delay to ensure UI is ready
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   @override
@@ -72,18 +98,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     ref.listen<bool>(settingsScrollTriggerProvider, (previous, next) {
       if (next) {
-        // Reset the trigger
-        ref.read(settingsScrollTriggerProvider.notifier).set(false);
-        // Scroll to bottom after a slight delay to ensure UI is ready
-        Future.delayed(const Duration(milliseconds: 300), () {
-          if (_scrollController.hasClients) {
-            _scrollController.animateTo(
-              _scrollController.position.maxScrollExtent,
-              duration: const Duration(milliseconds: 500),
-              curve: Curves.easeOut,
-            );
-          }
-        });
+        _handleScrollTrigger();
       }
     });
 
@@ -306,6 +321,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: context.semanticColors.background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+        insetPadding: 24.padAll,
+        contentPadding: 18.padAll,
+        actionsPadding: 14.padAll,
+        constraints: BoxConstraints(maxWidth: 600.w),
+        titleTextStyle: GoogleFonts.lexend(
+          color: context.semanticColors.textPrimary,
+          fontSize: 20.sp,
+          fontWeight: FontWeight.bold,
+        ),
+        contentTextStyle: GoogleFonts.lexend(
+          color: context.semanticColors.textPrimary,
+          fontSize: 16.sp,
+        ),
+
         title: const Text('Clear Data?'),
         content: const Text(
           'This action cannot be undone. All your settings, projects, and history will be permanently deleted.',
@@ -313,12 +344,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: TextStyle(fontSize: 16.sp)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Clear'),
+            child: Text('Clear', style: TextStyle(fontSize: 16.sp)),
           ),
         ],
       ),
@@ -327,16 +358,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (confirmed == true) {
       await ref.read(settingsProvider.notifier).clearAllData();
       if (context.mounted) {
-        // Restart app or go to home
-        // For now, let's just show a snackbar and maybe go to home
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('All data deleted. Please restart the app.'),
-          ),
+        // Refresh app state and go to home
+        SnackbarUtils.showSuccess(
+          context,
+          message: 'All data cleared. App refreshed.',
         );
-        // Reset navigation
+        // Reset navigation and state
+        ref.invalidate(recentProjectsProvider);
+        ref.invalidate(projectTabsProvider);
+        ref.invalidate(activeTabPathProvider);
+        ref.invalidate(dashboardTabProvider);
+        ref.invalidate(projectInitializationProvider);
+        ref.invalidate(sidebarCollapsedProvider);
+
+        // Ensure we go home
         ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
-        ref.read(activeTabPathProvider.notifier).set(null);
       }
     }
   }

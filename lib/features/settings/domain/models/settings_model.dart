@@ -18,7 +18,7 @@ class SettingsModel {
     this.notifyBeforeAutoCommit = true,
     this.diffTruncationLevel = 'Medium',
     this.apiKey = '',
-    this.fontSize = 'Small',
+    this.fontSize = 'Medium',
     this.watcherMode = 'Active Tab Only',
   });
 

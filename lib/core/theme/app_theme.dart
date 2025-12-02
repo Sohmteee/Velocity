@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/app_colors.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:velocity/core/utils/responsive.dart';
 
 class AppTheme {
   static ThemeData get light {
@@ -13,7 +14,15 @@ class AppTheme {
         surface: Colors.white,
       ),
       useMaterial3: true,
+      dialogTheme: DialogThemeData(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+        insetPadding: 24.padAll,
+        // contentPadding: 18.padAll,
+        actionsPadding: 14.padAll,
+      ),
       textTheme: GoogleFonts.lexendTextTheme(ThemeData.light().textTheme),
+
       extensions: [
         const SemanticThemeColors(
           primary: AppColors.primary,
@@ -44,7 +53,15 @@ class AppTheme {
         surface: AppColors.cardBackground,
       ),
       useMaterial3: true,
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+        insetPadding: 24.padAll,
+        // contentPadding: 18.padAll,
+        actionsPadding: 14.padAll,
+      ),
       textTheme: GoogleFonts.lexendTextTheme(ThemeData.dark().textTheme),
+
       extensions: [
         const SemanticThemeColors(
           primary: AppColors.primary,

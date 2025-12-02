@@ -4,12 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:local_notifier/local_notifier.dart';
+import 'package:toastification/toastification.dart';
 import 'package:velocity/core/app_colors.dart';
-import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
-import 'package:velocity/core/services/tray_service.dart';
 import 'package:velocity/core/theme/app_theme.dart';
-import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/window_title_bar.dart';
 import 'package:velocity/features/onboarding/presentation/screens/onboarding_screen.dart';
@@ -23,10 +21,6 @@ void main() async {
     debugPrint = (String? message, {int? wrapWidth}) {};
   }
 
-  // Initialize Tray
-  final trayService = TrayService();
-  await trayService.init();
-
   // Initialize Local Notifier
   await localNotifier.setup(
     appName: 'Velocity',
@@ -37,7 +31,9 @@ void main() async {
   final settingsRepo = SettingsRepository();
   final hasSeenOnboarding = await settingsRepo.getHasSeenOnboarding();
 
-  runApp(ProviderScope(child: VelocityApp(hasSeenOnboarding: hasSeenOnboarding)));
+  runApp(
+    ProviderScope(child: VelocityApp(hasSeenOnboarding: hasSeenOnboarding)),
+  );
 
   doWhenWindowReady(() {
     const initialSize = Size(1024, 740);
@@ -67,30 +63,6 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
       ref.read(onboardingCompletedProvider.notifier).state =
           widget.hasSeenOnboarding;
     });
-
-    TrayService().onMenuItemSelected = (action) {
-      // Schedule on next frame to avoid blocking the tray callback
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        switch (action) {
-          case 'home':
-            ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
-            ref.read(activeTabPathProvider.notifier).set(null);
-            break;
-          case 'all_projects':
-            ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.allProjects);
-            ref.read(activeTabPathProvider.notifier).set(null);
-            break;
-          case 'settings':
-            ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.settings);
-            ref.read(activeTabPathProvider.notifier).set(null);
-            break;
-          case 'add_project':
-            ref.read(addProjectTriggerProvider.notifier).trigger();
-            break;
-        }
-      });
-    };
   }
 
   @override
@@ -146,7 +118,7 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
                   data: MediaQuery.of(
                     context,
                   ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
-                  child: child!,
+                  child: ToastificationWrapper(child: child!),
                 );
               },
               home: WindowBorder(
