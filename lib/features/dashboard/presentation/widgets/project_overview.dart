@@ -765,8 +765,6 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w500,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 4.sH,
                 Row(
