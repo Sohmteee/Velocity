@@ -710,7 +710,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       richMessage: TextSpan(
         children: [
           TextSpan(
-            text: '${message.replaceAll('-', '')}\n',
+            text: '${message.replaceAll('-', '•')}\n',
             style: TextStyle(
               fontSize: 12.sp,
               color: context.semanticColors.textPrimary,
@@ -762,7 +762,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   subject,
                   style: TextStyle(
                     color: context.semanticColors.textPrimary,
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
