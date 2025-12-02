@@ -148,14 +148,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       items: ['Small', 'Medium', 'Large'],
                       onChanged: (val) => settingsNotifier.setFontSize(val!),
                     ),
-                      onChanged: (val) => settingsNotifier.setFontSize(val!),
-                    ),
+
                     Divider(color: context.semanticColors.border, height: 32.h),
                     _buildToggleRow(
                       title: 'Check for Updates',
-                      subtitle: 'Automatically check for new versions on startup.',
+                      subtitle:
+                          'Automatically check for new versions on startup.',
                       value: settings.checkForUpdates,
-                      onChanged: (val) => settingsNotifier.setCheckForUpdates(val),
+                      onChanged: (val) =>
+                          settingsNotifier.setCheckForUpdates(val),
                     ),
                   ],
                 ),
