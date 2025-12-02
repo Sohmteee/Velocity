@@ -763,8 +763,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   subject,
                   style: TextStyle(
                     color: context.semanticColors.textPrimary,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 12.sp,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
