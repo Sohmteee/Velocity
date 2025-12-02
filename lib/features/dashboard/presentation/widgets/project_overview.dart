@@ -16,6 +16,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
   final VoidCallback? onAddTab;
   final VoidCallback? onPush;
   final bool isAutoCommitting;
+  final VoidCallback? onCancelAutoCommit;
 
   const ProjectOverview({
     super.key,
@@ -24,6 +25,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
     this.onAddTab,
     this.onPush,
     this.isAutoCommitting = false,
+    this.onCancelAutoCommit,
   });
 
   @override
@@ -433,6 +435,20 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         fontSize: 13.sp,
                       ),
                     ),
+                    12.sW,
+                    InkWell(
+                      onTap: widget.onCancelAutoCommit,
+                      borderRadius: BorderRadius.circular(12.r),
+                      child: SvgPicture.asset(
+                        'assets/svg/circle-xmark.svg',
+                        width: 16.w,
+                        height: 16.w,
+                        colorFilter: ColorFilter.mode(
+                          context.semanticColors.textSecondary,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -442,7 +458,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               'Push${aheadCount > 0 ? ' ($aheadCount)' : ''}',
               'assets/svg/upload.svg',
               isPrimary: true,
-              isDisabled: isPushDisabled,
+              isDisabled: isPushDisabled || widget.isAutoCommitting,
               onPressed: widget.onPush ?? () {},
             ),
           ],

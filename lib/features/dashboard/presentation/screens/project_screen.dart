@@ -205,8 +205,12 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       final settings = ref.read(settingsProvider);
       final geminiService = ref.read(geminiServiceProvider);
 
+      if (!_isAutoCommitting) return;
+
       // 1. Stage
       await ref.read(gitServiceProvider).add(widget.project.path);
+
+      if (!_isAutoCommitting) return;
 
       // 2. Diff
       final diff = await ref.read(gitServiceProvider).runGitCommand([
@@ -215,6 +219,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       ], widget.project.path);
 
       if (diff.trim().isEmpty) return;
+      if (!_isAutoCommitting) return;
 
       // 3. Generate Message
       final message = await geminiService.generateCommitMessage(
@@ -223,8 +228,12 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
       );
 
+      if (!_isAutoCommitting) return;
+
       // 4. Commit
       await ref.read(gitServiceProvider).commit(widget.project.path, message);
+
+      if (!_isAutoCommitting) return;
 
       // 5. Push
       await ref.read(gitServiceProvider).push(widget.project.path);
@@ -241,7 +250,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         });
       }
     } catch (e) {
-      developer.log('Auto-Commit Error: $e');
+      if (_isAutoCommitting) {
+        developer.log('Auto-Commit Error: $e');
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -249,6 +260,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         });
       }
     }
+  }
+
+  void _cancelAutoCommit() {
+    setState(() {
+      _isAutoCommitting = false;
+    });
+    SnackbarUtils.showInfo(context, message: 'Process cancelled');
   }
 
   Future<void> _showMissingApiKeyDialog() async {
@@ -675,6 +693,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       refreshTrigger: _dashboardRefreshKey,
       onPush: _handlePush,
       isAutoCommitting: _isAutoCommitting,
+      onCancelAutoCommit: _cancelAutoCommit,
     );
   }
 }
