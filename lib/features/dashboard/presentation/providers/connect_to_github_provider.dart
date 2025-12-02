@@ -50,10 +50,11 @@ class ConnectToGithubState {
   }
 }
 
-class ConnectToGithubNotifier extends StateNotifier<ConnectToGithubState> {
-  final Ref ref;
-
-  ConnectToGithubNotifier(this.ref) : super(ConnectToGithubState());
+class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
+  @override
+  ConnectToGithubState build() {
+    return ConnectToGithubState();
+  }
 
   void setSearchQuery(String query) {
     final filtered = state.repos.where((repo) {
@@ -220,6 +221,6 @@ class ConnectToGithubNotifier extends StateNotifier<ConnectToGithubState> {
 }
 
 final connectToGithubProvider =
-    StateNotifierProvider<ConnectToGithubNotifier, ConnectToGithubState>((ref) {
-      return ConnectToGithubNotifier(ref);
+    NotifierProvider<ConnectToGithubNotifier, ConnectToGithubState>(() {
+      return ConnectToGithubNotifier();
     });
