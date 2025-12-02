@@ -24,6 +24,9 @@ SetupIconFile=assets\app_icon.ico
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
+LicenseFile=LICENSE.txt
+InfoBeforeFile=BEFORE.txt
+InfoAfterFile=AFTER.txt
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

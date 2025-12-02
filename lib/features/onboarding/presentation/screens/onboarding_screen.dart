@@ -138,7 +138,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             Text(
                                   slide.description,
                                   style: GoogleFonts.lexend(
-                                    fontSize: 14.sp,
+                                    fontSize: 16.sp,
                                     fontWeight: FontWeight.w400,
                                     color: context.semanticColors.textSecondary,
                                     height: 1.5,

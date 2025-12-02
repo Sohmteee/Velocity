@@ -30,14 +30,15 @@ class SettingsRepository {
     }
 
     return SettingsModel(
-      themeMode: prefs.getString(_themeKey) ?? 'Dark',
+      themeMode: prefs.getString(_themeKey) ?? 'System',
       openLastProject: prefs.getBool(_openLastProjectKey) ?? true,
       autoCommit: prefs.getBool(_autoCommitKey) ?? false,
-      autoCommitInterval: prefs.getString(_autoCommitIntervalKey) ?? '1 minute',
+      autoCommitInterval:
+          prefs.getString(_autoCommitIntervalKey) ?? '15 Minutes',
       notifyBeforeAutoCommit: prefs.getBool(_notifyBeforeAutoCommitKey) ?? true,
       diffTruncationLevel: prefs.getString(_diffTruncationLevelKey) ?? 'Medium',
       apiKey: apiKey,
-      fontSize: prefs.getString(_fontSizeKey) ?? 'Small',
+      fontSize: prefs.getString(_fontSizeKey) ?? 'Medium',
       watcherMode: prefs.getString(_watcherModeKey) ?? 'Active Tab Only',
     );
   }
@@ -80,13 +81,13 @@ class SettingsRepository {
 
   Future<void> clearAllData() async {
     final prefs = await SharedPreferences.getInstance();
-    
+
     // Preserve onboarding flag
     final hasSeenOnboarding = prefs.getBool(_hasSeenOnboardingKey) ?? false;
-    
+
     await prefs.clear();
     await _secureStorage.deleteAll();
-    
+
     // Restore onboarding flag
     await prefs.setBool(_hasSeenOnboardingKey, hasSeenOnboarding);
   }

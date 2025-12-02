@@ -96,7 +96,6 @@ class SettingsNotifier extends Notifier<SettingsModel> {
 
   Future<void> clearAllData() async {
     await _repository.clearAllData();
-    // Reset state to default
     state = const SettingsModel();
   }
 }
