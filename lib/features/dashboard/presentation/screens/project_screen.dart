@@ -568,8 +568,23 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       return InitializeGitScreen(
         projectPath: widget.project.path,
         onInitialize: () async {
-          await ref.read(gitServiceProvider).init(widget.project.path);
-          _checkProjectStatus();
+          try {
+            await ref.read(gitServiceProvider).init(widget.project.path);
+            if (mounted) {
+              SnackbarUtils.showSuccess(
+                context,
+                message: 'Initialized Git repository',
+              );
+            }
+            _checkProjectStatus();
+          } catch (e) {
+            if (mounted) {
+              SnackbarUtils.showError(
+                context,
+                message: 'Failed to initialize: $e',
+              );
+            }
+          }
         },
       );
     }
