@@ -710,7 +710,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       richMessage: TextSpan(
         children: [
           TextSpan(
-            text: '$message\n',
+            text: '${message.replaceAll('-', '')}\n',
             style: TextStyle(
               fontSize: 12.sp,
               color: context.semanticColors.textPrimary,
