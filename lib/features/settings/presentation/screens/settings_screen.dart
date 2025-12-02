@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isApiKeyVisible = false;
 
   final ScrollController _scrollController = ScrollController();
+  Timer? _debounceTimer;
+  String? _apiKeyError;
 
   @override
   void initState() {
@@ -34,7 +37,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void dispose() {
     _apiKeyController.dispose();
     _scrollController.dispose();
+    _debounceTimer?.cancel();
     super.dispose();
+  }
+
+  void _onApiKeyChanged(String value) {
+    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
+
+    // Simple validation
+    if (value.isNotEmpty && value.length < 20) {
+      setState(() => _apiKeyError = 'API Key seems too short');
+    } else {
+      setState(() => _apiKeyError = null);
+    }
+
+    _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+      if (_apiKeyError == null) {
+        ref.read(settingsProvider.notifier).setApiKey(value);
+      }
+    });
   }
 
   @override
@@ -194,7 +215,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           _isApiKeyVisible = !_isApiKeyVisible;
                         });
                       },
-                      onChanged: (val) => settingsNotifier.setApiKey(val),
+                      onChanged: _onApiKeyChanged,
+                      errorText: _apiKeyError,
                     ),
                     Divider(color: context.semanticColors.border, height: 32.h),
                     _buildDropdownRow(
@@ -472,6 +494,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     bool isPasswordVisible = false,
     VoidCallback? onVisibilityToggle,
     ValueChanged<String>? onChanged,
+    String? errorText,
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -545,6 +568,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   borderRadius: BorderRadius.circular(6.r),
                   borderSide: BorderSide(color: context.semanticColors.primary),
                 ),
+                ),
+                errorText: errorText,
               ),
             ),
           ),
