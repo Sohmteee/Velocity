@@ -181,27 +181,42 @@ class GitService {
     int count = 5,
   }) async {
     try {
-      // Format: hash|author|date|message
-      // Using ISO 8601 date format (%aI) for easier parsing
+      const delimiter = '|||COMMIT|||';
+      // Format:
+      // Hash
+      // Author
+      // Date
+      // Body (Full Message)
+      // Delimiter
       var result = await _shell
           .cd(path)
-          .run('git log -n $count --pretty=format:"%h|%an|%aI|%s"');
-      final lines = result.outText.split('\n');
-      return lines
-          .where((line) => line.isNotEmpty)
-          .map((line) {
-            final parts = line.split('|');
-            if (parts.length >= 4) {
-              return {
-                'hash': parts[0],
-                'author': parts[1],
-                'date': parts[2],
-                'message': parts.sublist(3).join('|'),
-              };
-            }
-            return <String, String>{};
+          .run(
+            'git log -n $count --pretty=format:"%h%n%an%n%aI%n%B%n$delimiter"',
+          );
+
+      final output = result.outText;
+      if (output.isEmpty) return [];
+
+      return output
+          .split(delimiter)
+          .where((block) => block.trim().isNotEmpty)
+          .map((block) {
+            final lines = block.trim().split('\n');
+            if (lines.length < 3) return <String, String>{};
+
+            final hash = lines[0].trim();
+            final author = lines[1].trim();
+            final date = lines[2].trim();
+            // Message is the rest, joined back together
+            final message = lines.sublist(3).join('\n').trim();
+
+            return {
+              'hash': hash,
+              'author': author,
+              'date': date,
+              'message': message,
+            };
           })
-          .where((map) => map.isNotEmpty)
           .toList();
     } catch (e) {
       debugPrint('GitService: Error getting recent commits: $e');
