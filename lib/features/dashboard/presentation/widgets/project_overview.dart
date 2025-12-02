@@ -684,6 +684,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
 
   Widget _buildCommitItem(Map<String, String> commit) {
     final message = commit['message'] ?? '';
+    final subject = message.split('\n').first;
     final author = commit['author'] ?? 'Unknown';
     final date = DateTime.parse(
       commit['date'] ?? DateTime.now().toIso8601String(),
@@ -759,12 +760,14 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  message,
+                  subject,
                   style: TextStyle(
                     color: context.semanticColors.textPrimary,
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w500,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 4.sH,
                 Row(
