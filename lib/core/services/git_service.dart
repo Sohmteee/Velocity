@@ -416,6 +416,46 @@ class GitService {
     }
   }
 
+  Future<Map<String, String>> getDiffStats(String path) async {
+    try {
+      final stats = <String, String>{};
+
+      // Helper to parse numstat output
+      void parseOutput(String output) {
+        final lines = output.split('\n').where((l) => l.isNotEmpty);
+        for (final line in lines) {
+          final parts = line.split('\t');
+          if (parts.length < 3) continue;
+          final added = parts[0];
+          final deleted = parts[1];
+          final file = parts[2];
+
+          // Handle binary files or other special cases where numbers might be '-'
+          if (added == '-' || deleted == '-') continue;
+
+          stats[file] = '+$added -$deleted';
+        }
+      }
+
+      // 1. Unstaged changes
+      try {
+        var result = await _shell.cd(path).run('git diff --numstat');
+        parseOutput(result.outText);
+      } catch (_) {}
+
+      // 2. Staged changes
+      try {
+        var result = await _shell.cd(path).run('git diff --cached --numstat');
+        parseOutput(result.outText);
+      } catch (_) {}
+
+      return stats;
+    } catch (e) {
+      debugPrint('GitService: Error getting diff stats: $e');
+      return {};
+    }
+  }
+
   Future<bool> isGitRepo(String path) async {
     // Directory check is safe without lock
     return await Directory('$path/.git').exists();

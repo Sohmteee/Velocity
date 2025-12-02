@@ -74,6 +74,14 @@ final projectStatusProvider = FutureProvider.family<List<String>, String>((
   return await gitService.getStatus(path);
 });
 
+final diffStatsProvider = FutureProvider.family<Map<String, String>, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getDiffStats(path);
+});
+
 final currentBranchProvider = FutureProvider.family<String, String>((
   ref,
   path,
