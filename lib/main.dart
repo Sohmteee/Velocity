@@ -105,7 +105,7 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
         return ScreenUtilInit(
           designSize: const Size(1280, 800),
           minTextAdapt: true,
-          splitScreenMode: true,
+          splitScreenMode: false,
           builder: (context, child) {
             return MaterialApp(
               title: 'Velocity',
