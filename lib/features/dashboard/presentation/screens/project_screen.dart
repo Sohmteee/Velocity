@@ -28,11 +28,11 @@ class ProjectScreen extends ConsumerStatefulWidget {
 
 class _ProjectScreenState extends ConsumerState<ProjectScreen>
     with WidgetsBindingObserver {
-  bool _isLoading = true;
+  final bool _isLoading = true;
   String _loadingText = 'Checking project status...';
-  bool _isGitRepo = false;
+  final bool _isGitRepo = false;
   String? _remoteUrl;
-  bool _skippedRemoteSetup = false;
+  final bool _skippedRemoteSetup = false;
   int _dashboardRefreshKey = 0;
   bool _isAutoCommitting = false;
   StreamSubscription<({String path, String status})>?
@@ -70,7 +70,17 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
               });
             }
           }
+          }
         });
+
+    // Check initial status
+    final currentStatus = ref.read(autoCommitServiceProvider).getStatus(widget.project.path);
+    if (currentStatus != null) {
+      setState(() {
+        _isAutoCommitting = true;
+        _loadingText = currentStatus;
+      });
+    }
   }
 
   @override
