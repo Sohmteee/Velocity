@@ -4,11 +4,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:velocity/core/providers/git_providers.dart';
-import 'package:velocity/core/services/github_api_service.dart';
-import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
-import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
+import 'package:velocity/features/dashboard/presentation/providers/connect_to_github_provider.dart';
 import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
 
 class ConnectToGithubScreen extends ConsumerStatefulWidget {
@@ -22,188 +20,37 @@ class ConnectToGithubScreen extends ConsumerStatefulWidget {
 }
 
 class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
-  bool isLoading = false;
-  List<GitHubRepo> repos0 = [];
-  List<GitHubRepo> filteredRepos = [];
-  GitHubRepo? selectedRepo;
-  String? error;
   final TextEditingController searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    checkAuthAndLoad();
-    searchController.addListener(filterRepos);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(connectToGithubProvider.notifier).checkAuthAndLoad();
+    });
+    searchController.addListener(_onSearchChanged);
   }
 
   @override
   void dispose() {
+    searchController.removeListener(_onSearchChanged);
     searchController.dispose();
     super.dispose();
   }
 
-  void filterRepos() {
-    final query = searchController.text.toLowerCase();
-    setState(() {
-      filteredRepos = repos0.where((repo) {
-        return repo.name.toLowerCase().contains(query);
-      }).toList();
-    });
-  }
-
-  Future<void> checkAuthAndLoad() async {
-    final authService = ref.read(gitHubAuthServiceProvider);
-    final isAuthenticated = await authService.isAuthenticated();
-
-    if (isAuthenticated) {
-      loadRepos();
-    }
-  }
-
-  Future<void> connectToGitHub() async {
-    setState(() {
-      isLoading = true;
-      error = null;
-    });
-
-    try {
-      final authService = ref.read(gitHubAuthServiceProvider);
-      final token = await authService.authenticate();
-      if (token != null) {
-        await loadRepos();
-      } else {
-        setState(() {
-          error = 'Authentication failed';
-        });
-      }
-    } catch (e) {
-      setState(() {
-        error = 'Error connecting to GitHub: $e';
-      });
-    } finally {
-      setState(() {
-        isLoading = false;
-      });
-    }
-  }
-
-  Future<void> loadRepos() async {
-    setState(() {
-      isLoading = true;
-      error = null;
-    });
-
-    try {
-      final apiService = ref.read(gitHubApiServiceProvider);
-      final repos = await apiService.getRepositories(perPage: 100);
-      setState(() {
-        repos0 = repos;
-        filteredRepos = repos;
-      });
-    } catch (e) {
-      setState(() {
-        error = 'Failed to load repositories: $e';
-      });
-    } finally {
-      setState(() {
-        isLoading = false;
-      });
-    }
-  }
-
-  void cloneSelectedRepo() {
-    if (selectedRepo == null) return;
-
+  void _onSearchChanged() {
     ref
-        .read(cloneScreenArgumentsProvider.notifier)
-        .set(CloneScreenArguments(selectedRepo: selectedRepo));
-    ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.cloneRepo);
+        .read(connectToGithubProvider.notifier)
+        .setSearchQuery(searchController.text);
   }
 
-  Future<void> linkProjectToRepo(String projectPath) async {
-    if (selectedRepo == null) return;
-
-    setState(() {
-      isLoading = true;
-      error = null;
-    });
-
+  Future<void> _linkProjectToRepo(String projectPath) async {
     try {
-      final gitService = ref.read(gitServiceProvider);
+      await ref
+          .read(connectToGithubProvider.notifier)
+          .linkProjectToRepo(projectPath);
 
-      // 1. Initialize Git
-      await gitService.init(projectPath);
-
-      // 2. Add or Update Remote
-      final existingRemote = await gitService.getRemote(projectPath);
-      if (existingRemote != null) {
-        await gitService.runGitCommand([
-          'remote',
-          'set-url',
-          'origin',
-          selectedRepo!.cloneUrl,
-        ], projectPath);
-      } else {
-        await gitService.addRemote(projectPath, selectedRepo!.cloneUrl);
-      }
-
-      // 3. Commit local changes to avoid "untracked files overwritten" error
-      try {
-        await gitService.add(projectPath);
-        // Check if there are changes to commit
-        final status = await gitService.runGitCommand([
-          'status',
-          '--porcelain',
-        ], projectPath);
-        if (status.trim().isNotEmpty) {
-          await gitService.commit(projectPath, 'Initial commit before linking');
-        }
-      } catch (e) {
-        // Ignore commit errors (e.g. if nothing to commit) but log it
-        debugPrint('LinkProject: Failed to commit local changes: $e');
-      }
-
-      // 4. Fetch from remote to check for existing commits
-      await gitService.runGitCommand(['fetch', 'origin'], projectPath);
-
-      final defaultBranch = selectedRepo!.defaultBranch;
-
-      // Check if remote branch exists
-      bool remoteBranchExists = false;
-      try {
-        await gitService.runGitCommand([
-          'rev-parse',
-          '--verify',
-          'origin/$defaultBranch',
-        ], projectPath);
-        remoteBranchExists = true;
-      } catch (_) {
-        remoteBranchExists = false;
-      }
-
-      if (remoteBranchExists) {
-        // Remote is not empty, pull with unrelated histories
-        await gitService.runGitCommand([
-          'pull',
-          'origin',
-          defaultBranch,
-          '--allow-unrelated-histories',
-        ], projectPath);
-      } else {
-        // Remote is empty, set branch name and push
-        await gitService.runGitCommand([
-          'branch',
-          '-M',
-          defaultBranch,
-        ], projectPath);
-        await gitService.runGitCommand([
-          'push',
-          '-u',
-          'origin',
-          defaultBranch,
-        ], projectPath);
-      }
-
+      // Success - Navigate
       // 4. Clear initialization provider
       ref.read(projectInitializationProvider.notifier).state = null;
 
@@ -213,16 +60,18 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
       // 6. Navigate back to project
       ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
     } catch (e) {
-      setState(() {
-        error = 'Failed to link project: $e';
-      });
-    } finally {
-      if (mounted) {
-        setState(() {
-          isLoading = false;
-        });
-      }
+      // Error is already set in state, but we can show a snackbar or just let the UI show the error message
     }
+  }
+
+  void _cloneSelectedRepo() {
+    final state = ref.read(connectToGithubProvider);
+    if (state.selectedRepo == null) return;
+
+    ref
+        .read(cloneScreenArgumentsProvider.notifier)
+        .set(CloneScreenArguments(selectedRepo: state.selectedRepo));
+    ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.cloneRepo);
   }
 
   @override
@@ -242,6 +91,7 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
 
     final projectPathToInit = ref.watch(projectInitializationProvider);
     final isLinking = projectPathToInit != null;
+    final state = ref.watch(connectToGithubProvider);
 
     return Container(
       color: backgroundColor,
@@ -249,13 +99,13 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
         children: [
           // Content
           Expanded(
-            child: isLoading
+            child: state.isLoading
                 ? Center(
                     child: CircularProgressIndicator(
                       color: const Color(0xFF195DE6),
                     ),
                   )
-                : repos0.isEmpty
+                : state.repos.isEmpty
                 ? Center(
                     child: Container(
                       constraints: BoxConstraints(maxWidth: 672.w),
@@ -318,7 +168,9 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                             width: 320.w,
                             height: 48.h,
                             child: ElevatedButton.icon(
-                              onPressed: connectToGitHub,
+                              onPressed: () => ref
+                                  .read(connectToGithubProvider.notifier)
+                                  .connect(),
                               icon: SvgPicture.asset(
                                 'assets/svg/github.svg',
                                 width: 20.sp,
@@ -367,10 +219,10 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                               ),
                             ),
                           ),
-                          if (error != null) ...[
+                          if (state.error != null) ...[
                             24.sH,
                             Text(
-                              error!,
+                              state.error!,
                               style: GoogleFonts.lexend(
                                 color: Colors.red,
                                 fontSize: 14.sp,
@@ -514,18 +366,20 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                               ),
                               padding: 12.padAll,
                               child: ListView.separated(
-                                itemCount: filteredRepos.length,
+                                itemCount: state.filteredRepos.length,
                                 separatorBuilder: (context, index) => 4.sH,
                                 itemBuilder: (context, index) {
-                                  final repo = filteredRepos[index];
-                                  final isSelected = selectedRepo == repo;
+                                  final repo = state.filteredRepos[index];
+                                  final isSelected = state.selectedRepo == repo;
                                   return Material(
                                     color: Colors.transparent,
                                     child: InkWell(
                                       onTap: () {
-                                        setState(() {
-                                          selectedRepo = repo;
-                                        });
+                                        ref
+                                            .read(
+                                              connectToGithubProvider.notifier,
+                                            )
+                                            .selectRepo(repo);
                                       },
                                       borderRadius: BorderRadius.circular(6.r),
                                       hoverColor: isDark
@@ -616,12 +470,12 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
                             width: double.infinity,
                             height: 48.h,
                             child: ElevatedButton(
-                              onPressed: selectedRepo != null
+                              onPressed: state.selectedRepo != null
                                   ? () {
                                       if (isLinking) {
-                                        linkProjectToRepo(projectPathToInit);
+                                        _linkProjectToRepo(projectPathToInit);
                                       } else {
-                                        cloneSelectedRepo();
+                                        _cloneSelectedRepo();
                                       }
                                     }
                                   : null,
