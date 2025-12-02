@@ -203,7 +203,7 @@ class ProjectSidebar extends ConsumerWidget {
               builder: (context, snapshot) {
                 if (!snapshot.hasData) return const SizedBox.shrink();
                 return Padding(
-                  padding: 12.padB + 4.padR,
+                  padding: 12.padAll,
                   child: Align(
                     alignment: Alignment.bottomRight,
                     child: Text(
