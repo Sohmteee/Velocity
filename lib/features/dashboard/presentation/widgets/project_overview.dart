@@ -712,8 +712,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           TextSpan(
             text: '$message\n',
             style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 13.sp,
+              fontSize: 12.sp,
               color: context.semanticColors.textPrimary,
             ),
           ),
