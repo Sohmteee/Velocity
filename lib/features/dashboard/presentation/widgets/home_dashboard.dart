@@ -675,7 +675,7 @@ class RecentProjectItem extends ConsumerWidget {
                             text: '\n$hash',
                             style: TextStyle(
                               fontSize: 10.sp,
-                              fontFamily: GoogleFonts.jetbrainsMono().fontFamily,
+                              fontFamily: GoogleFonts.lexend().fontFamily,
                               color: context.semanticColors.textSecondary
                                   .withOpacity(0.7),
                               height: 1.5,
