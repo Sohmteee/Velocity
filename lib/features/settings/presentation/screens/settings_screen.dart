@@ -208,7 +208,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       title: 'Gemini API Key',
                       subtitle: 'Enter your personal Gemini API key.',
                       controller: _apiKeyController,
-                      placeholder: '••••••••••••••••••••••••••••••',
+                      placeholder: '•' * 39,
                       isPassword: true,
                       isPasswordVisible: _isApiKeyVisible,
                       onVisibilityToggle: () {
@@ -523,54 +523,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         SizedBox(
           width: 280.w, // Increased width
-          child: SizedBox(
-            height: 42.h,
-            child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              obscureText: isPassword && !isPasswordVisible,
-              style: TextStyle(
-                color: context.semanticColors.textPrimary,
+          child: TextField(
+            controller: controller,
+            onChanged: onChanged,
+            obscureText: isPassword && !isPasswordVisible,
+            style: TextStyle(
+              color: context.semanticColors.textPrimary,
+              fontSize: 13.sp,
+            ),
+            decoration: InputDecoration(
+              hintText: placeholder,
+              hintStyle: TextStyle(
+                color: context.semanticColors.textSecondary,
                 fontSize: 13.sp,
               ),
-              decoration: InputDecoration(
-                hintText: placeholder,
-                hintStyle: TextStyle(
-                  color: context.semanticColors.textSecondary,
-                  fontSize: 13.sp,
-                ),
-                filled: true,
-                fillColor: context.semanticColors.sidebarBackground,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 12.w,
-                  vertical: 0,
-                ),
-                suffixIcon: isPassword
-                    ? IconButton(
-                        icon: Icon(
-                          isPasswordVisible
-                              ? IconlyLight.show
-                              : IconlyLight.hide,
-                          color: context.semanticColors.textSecondary,
-                          size: 20.sp,
-                        ),
-                        onPressed: onVisibilityToggle,
-                      )
-                    : null,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6.r),
-                  borderSide: BorderSide(color: context.semanticColors.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6.r),
-                  borderSide: BorderSide(color: context.semanticColors.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6.r),
-                  borderSide: BorderSide(color: context.semanticColors.primary),
-                ),
-                errorText: errorText,
+              filled: true,
+              isDense: true,
+              fillColor: context.semanticColors.sidebarBackground,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 12.w,
+                vertical: 10.h,
               ),
+              suffixIcon: isPassword
+                  ? IconButton(
+                      icon: Icon(
+                        isPasswordVisible ? IconlyLight.show : IconlyLight.hide,
+                        color: context.semanticColors.textSecondary,
+                        size: 20.sp,
+                      ),
+                      onPressed: onVisibilityToggle,
+                    )
+                  : null,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(6.r),
+                borderSide: BorderSide(color: context.semanticColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(6.r),
+                borderSide: BorderSide(color: context.semanticColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(6.r),
+                borderSide: BorderSide(color: context.semanticColors.primary),
+              ),
+              errorText: errorText,
             ),
           ),
         ),
