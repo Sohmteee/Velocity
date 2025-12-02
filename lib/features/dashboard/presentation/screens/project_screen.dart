@@ -35,7 +35,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   bool _skippedRemoteSetup = false;
   int _dashboardRefreshKey = 0;
   bool _isAutoCommitting = false;
-  StreamSubscription<String>? _commitRequestSubscription;
+  StreamSubscription<({String path, String status})>?
+  _autoCommitStatusSubscription;
 
   @override
   void initState() {
@@ -43,24 +44,30 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     WidgetsBinding.instance.addObserver(this);
     _checkProjectStatus();
 
-    // Listen for auto commit requests
-    _commitRequestSubscription = ref
+    // Listen for auto commit status updates
+    _autoCommitStatusSubscription = ref
         .read(autoCommitServiceProvider)
-        .commitRequestStream
-        .listen((path) {
-          debugPrint('ProjectScreen: Received commit request for $path');
-          if (path == widget.project.path && mounted) {
-            final settings = ref.read(settingsProvider);
-            if (settings.autoCommit) {
-              debugPrint(
-                'ProjectScreen: Auto-commit enabled, performing auto-commit',
-              );
-              _performAutoCommit();
+        .statusStream
+        .listen((event) {
+          if (event.path == widget.project.path && mounted) {
+            if (event.status.isEmpty) {
+              // Done
+              setState(() {
+                _isAutoCommitting = false;
+                _loadingText = '';
+              });
+              // Refresh providers
+              ref.invalidate(projectStatusProvider(widget.project.path));
+              ref.invalidate(recentCommitsProvider(widget.project.path));
+              ref.invalidate(syncStatusProvider(widget.project.path));
+              ref.invalidate(commitActivityProvider(widget.project.path));
+              setState(() => _dashboardRefreshKey++);
             } else {
-              debugPrint(
-                'ProjectScreen: Auto-commit disabled, showing manual commit dialog',
-              );
-              _showManualCommitDialog();
+              // In progress
+              setState(() {
+                _isAutoCommitting = true;
+                _loadingText = event.status;
+              });
             }
           }
         });
@@ -70,16 +77,6 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   void dispose() {
     _debounceTimer?.cancel();
     _pollingTimer?.cancel();
-    _commitRequestSubscription?.cancel();
-    _watcherSubscription?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didUpdateWidget(ProjectScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.project.path != widget.project.path) {
       _checkProjectStatus();
     }
   }
