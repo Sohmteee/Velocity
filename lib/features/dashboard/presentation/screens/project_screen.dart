@@ -74,7 +74,6 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   }
 
   @override
-  @override
   void dispose() {
     _debounceTimer?.cancel();
     _pollingTimer?.cancel();

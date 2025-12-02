@@ -17,6 +17,7 @@ class AutoCommitService {
   final Map<String, LocalNotification> _activeNotifications = {};
   final Map<String, bool> _hasNotifiedMissingKey = {};
   final Map<String, bool> _isCommitting = {};
+  final Map<String, String> _currentStatus = {};
 
   AutoCommitService(this._ref, this._gitService, this._geminiService) {
     // Listen for interval changes to update timers
