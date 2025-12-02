@@ -6,6 +6,7 @@ import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 
 class ConnectToGithubState {
   final bool isLoading;
+  final String loadingText;
   final List<GitHubRepo> repos;
   final List<GitHubRepo> filteredRepos;
   final GitHubRepo? selectedRepo;
@@ -14,6 +15,7 @@ class ConnectToGithubState {
 
   ConnectToGithubState({
     this.isLoading = false,
+    this.loadingText = '',
     this.repos = const [],
     this.filteredRepos = const [],
     this.selectedRepo,
@@ -23,6 +25,7 @@ class ConnectToGithubState {
 
   ConnectToGithubState copyWith({
     bool? isLoading,
+    String? loadingText,
     List<GitHubRepo>? repos,
     List<GitHubRepo>? filteredRepos,
     GitHubRepo? selectedRepo,
@@ -31,6 +34,7 @@ class ConnectToGithubState {
   }) {
     return ConnectToGithubState(
       isLoading: isLoading ?? this.isLoading,
+      loadingText: loadingText ?? this.loadingText,
       repos: repos ?? this.repos,
       filteredRepos: filteredRepos ?? this.filteredRepos,
       selectedRepo: selectedRepo ?? this.selectedRepo,
@@ -43,6 +47,7 @@ class ConnectToGithubState {
   ConnectToGithubState clearError() {
     return ConnectToGithubState(
       isLoading: isLoading,
+      loadingText: loadingText,
       repos: repos,
       filteredRepos: filteredRepos,
       selectedRepo: selectedRepo,
@@ -70,20 +75,23 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
   }
 
   void setError(String error) {
-    state = state.copyWith(error: error, isLoading: false);
+    state = state.copyWith(error: error, isLoading: false, loadingText: '');
   }
 
-  void setLoading(bool loading) {
-    state = state.copyWith(isLoading: loading);
+  void setLoading(bool loading, {String text = ''}) {
+    state = state.copyWith(isLoading: loading, loadingText: text);
   }
 
   Future<void> loadRepos() async {
-    state = state.copyWith(isLoading: true).clearError();
+    state = state
+        .copyWith(isLoading: true, loadingText: 'Loading repositories...')
+        .clearError();
     try {
       final apiService = ref.read(gitHubApiServiceProvider);
       final repos = await apiService.getRepositories(perPage: 100);
       state = state.copyWith(
         isLoading: false,
+        loadingText: '',
         repos: repos,
         filteredRepos: repos,
       );
@@ -94,13 +102,16 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
+        loadingText: '',
         error: 'Failed to load repositories: $e',
       );
     }
   }
 
   Future<void> connect() async {
-    state = state.copyWith(isLoading: true).clearError();
+    state = state
+        .copyWith(isLoading: true, loadingText: 'Connecting to GitHub...')
+        .clearError();
     try {
       final authService = ref.read(gitHubAuthServiceProvider);
       final token = await authService.authenticate();
@@ -109,12 +120,14 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
       } else {
         state = state.copyWith(
           isLoading: false,
+          loadingText: '',
           error: 'Authentication failed',
         );
       }
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
+        loadingText: '',
         error: 'Error connecting to GitHub: $e',
       );
     }
@@ -132,16 +145,20 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
   Future<void> linkProjectToRepo(String projectPath) async {
     if (state.selectedRepo == null) return;
 
-    state = state.copyWith(isLoading: true).clearError();
+    state = state
+        .copyWith(isLoading: true, loadingText: 'Linking project...')
+        .clearError();
 
     try {
       final gitService = ref.read(gitServiceProvider);
       final selectedRepo = state.selectedRepo!;
 
       // 1. Initialize Git
+      state = state.copyWith(loadingText: 'Initializing Git...');
       await gitService.init(projectPath);
 
       // 2. Add or Update Remote
+      state = state.copyWith(loadingText: 'Configuring remote...');
       final existingRemote = await gitService.getRemote(projectPath);
       if (existingRemote != null) {
         await gitService.runGitCommand([
@@ -155,6 +172,7 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
       }
 
       // 3. Commit local changes to avoid "untracked files overwritten" error
+      state = state.copyWith(loadingText: 'Committing local changes...');
       try {
         await gitService.add(projectPath);
         // Check if there are changes to commit
@@ -171,6 +189,7 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
       }
 
       // 4. Fetch from remote to check for existing commits
+      state = state.copyWith(loadingText: 'Fetching from remote...');
       await gitService.runGitCommand(['fetch', 'origin'], projectPath);
 
       final defaultBranch = selectedRepo.defaultBranch;
@@ -190,6 +209,7 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
 
       if (remoteBranchExists) {
         // Remote is not empty, pull with unrelated histories
+        state = state.copyWith(loadingText: 'Pulling remote changes...');
         await gitService.runGitCommand([
           'pull',
           'origin',
@@ -198,6 +218,7 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
         ], projectPath);
       } else {
         // Remote is empty, set branch name and push
+        state = state.copyWith(loadingText: 'Pushing to remote...');
         await gitService.runGitCommand([
           'branch',
           '-M',
@@ -211,10 +232,11 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
         ], projectPath);
       }
 
-      state = state.copyWith(isLoading: false);
+      state = state.copyWith(isLoading: false, loadingText: '');
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
+        loadingText: '',
         error: 'Failed to link project: $e',
       );
       rethrow; // Rethrow to let UI handle navigation or show specific error

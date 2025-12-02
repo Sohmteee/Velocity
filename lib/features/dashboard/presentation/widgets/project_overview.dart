@@ -16,6 +16,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
   final VoidCallback? onAddTab;
   final VoidCallback? onPush;
   final bool isAutoCommitting;
+  final String? loadingText;
   final VoidCallback? onCancelAutoCommit;
 
   const ProjectOverview({
@@ -25,6 +26,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
     this.onAddTab,
     this.onPush,
     this.isAutoCommitting = false,
+    this.loadingText,
     this.onCancelAutoCommit,
   });
 
@@ -437,7 +439,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     ),
                     12.sW,
                     Text(
-                      'Pushing changes...',
+                      widget.loadingText ?? 'Pushing changes...',
                       style: TextStyle(
                         color: context.semanticColors.textPrimary,
                         fontSize: 13.sp,

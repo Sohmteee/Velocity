@@ -119,7 +119,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     DashboardTab selectedTab,
   ) {
     if (selectedProject != null) {
-      return ProjectScreen(project: selectedProject);
+      return ProjectScreen(
+        key: ValueKey(selectedProject.path),
+        project: selectedProject,
+      );
     }
 
     final recentProjects = ref.watch(recentProjectsProvider);

@@ -32,6 +32,7 @@ class _CloneRepositoryScreenState extends ConsumerState<CloneRepositoryScreen> {
   late TextEditingController _urlController;
   late TextEditingController _destinationController;
   bool _isLoading = false;
+  String _loadingText = '';
   String? _error;
 
   @override
@@ -75,6 +76,7 @@ class _CloneRepositoryScreenState extends ConsumerState<CloneRepositoryScreen> {
 
     setState(() {
       _isLoading = true;
+      _loadingText = 'Cloning repository...';
       _error = null;
     });
 
@@ -127,9 +129,12 @@ class _CloneRepositoryScreenState extends ConsumerState<CloneRepositoryScreen> {
         _error = 'Failed to clone: $e';
       });
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadingText = '';
+        });
+      }
     }
   }
 
@@ -383,13 +388,29 @@ class _CloneRepositoryScreenState extends ConsumerState<CloneRepositoryScreen> {
                           ),
                         ),
                         child: _isLoading
-                            ? SizedBox(
-                                width: 24.sp,
-                                height: 24.sp,
-                                child: const CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2,
-                                ),
+                            ? Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 20.sp,
+                                    height: 20.sp,
+                                    child: const CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  12.sW,
+                                  Text(
+                                    _loadingText.isEmpty
+                                        ? 'Loading...'
+                                        : _loadingText,
+                                    style: GoogleFonts.lexend(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
                               )
                             : Row(
                                 mainAxisAlignment: MainAxisAlignment.center,

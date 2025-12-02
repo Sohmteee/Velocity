@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:velocity/core/providers/git_providers.dart';
+import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/presentation/providers/connect_to_github_provider.dart';
@@ -101,8 +102,23 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen> {
           Expanded(
             child: state.isLoading
                 ? Center(
-                    child: CircularProgressIndicator(
-                      color: const Color(0xFF195DE6),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CircularProgressIndicator(
+                          color: context.semanticColors.primary,
+                        ),
+                        if (state.loadingText.isNotEmpty) ...[
+                          16.sH,
+                          Text(
+                            state.loadingText,
+                            style: TextStyle(
+                              color: context.semanticColors.textSecondary,
+                              fontSize: 14.sp,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   )
                 : state.repos.isEmpty

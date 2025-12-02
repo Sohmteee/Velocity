@@ -228,7 +228,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 16.sH,
                 _buildSection(
-                  title: 'AI Historian',
+                  title: 'AI Assistant',
                   children: [
                     _buildInputRow(
                       title: 'Gemini API Key',
@@ -574,6 +574,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             controller: controller,
             onChanged: onChanged,
             obscureText: isPassword && !isPasswordVisible,
+            textAlignVertical: TextAlignVertical.center,
             style: TextStyle(
               color: context.semanticColors.textPrimary,
               fontSize: 13.sp,

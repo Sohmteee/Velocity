@@ -24,6 +24,7 @@ class GitHubReposScreen extends ConsumerStatefulWidget {
 
 class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
   bool _isLoading = false;
+  String _loadingText = '';
   List<GitHubRepo> _repos = [];
   String? _error;
 
@@ -45,6 +46,7 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
   Future<void> _connectToGitHub() async {
     setState(() {
       _isLoading = true;
+      _loadingText = 'Connecting to GitHub...';
       _error = null;
     });
 
@@ -63,32 +65,43 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
         _error = 'Error connecting to GitHub: $e';
       });
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadingText = '';
+        });
+      }
     }
   }
 
   Future<void> _loadRepos() async {
     setState(() {
       _isLoading = true;
+      _loadingText = 'Loading repositories...';
       _error = null;
     });
 
     try {
       final apiService = ref.read(gitHubApiServiceProvider);
       final repos = await apiService.getRepositories(perPage: 100);
-      setState(() {
-        _repos = repos;
-      });
+      if (mounted) {
+        setState(() {
+          _repos = repos;
+        });
+      }
     } catch (e) {
-      setState(() {
-        _error = 'Failed to load repositories: $e';
-      });
+      if (mounted) {
+        setState(() {
+          _error = 'Failed to load repositories: $e';
+        });
+      }
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadingText = '';
+        });
+      }
     }
   }
 
@@ -101,6 +114,7 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
 
     setState(() {
       _isLoading = true;
+      _loadingText = 'Cloning ${repo.name}...';
     });
 
     try {
@@ -136,13 +150,18 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
       // Navigate back or to the project
       widget.onBack();
     } catch (e) {
-      setState(() {
-        _error = 'Failed to clone: $e';
-      });
+      if (mounted) {
+        setState(() {
+          _error = 'Failed to clone: $e';
+        });
+      }
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadingText = '';
+        });
+      }
     }
   }
 
@@ -154,8 +173,23 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
         Expanded(
           child: _isLoading
               ? Center(
-                  child: CircularProgressIndicator(
-                    color: context.semanticColors.primary,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(
+                        color: context.semanticColors.primary,
+                      ),
+                      if (_loadingText.isNotEmpty) ...[
+                        16.sH,
+                        Text(
+                          _loadingText.isEmpty ? 'Loading...' : _loadingText,
+                          style: TextStyle(
+                            color: context.semanticColors.textSecondary,
+                            fontSize: 14.sp,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 )
               : _repos.isEmpty

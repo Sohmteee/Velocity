@@ -29,6 +29,7 @@ class ProjectScreen extends ConsumerStatefulWidget {
 class _ProjectScreenState extends ConsumerState<ProjectScreen>
     with WidgetsBindingObserver {
   bool _isLoading = true;
+  String _loadingText = 'Checking project status...';
   bool _isGitRepo = false;
   String? _remoteUrl;
   bool _skippedRemoteSetup = false;
@@ -76,6 +77,14 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   }
 
   @override
+  void didUpdateWidget(ProjectScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.project.path != widget.project.path) {
+      _checkProjectStatus();
+    }
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
       _pollingTimer?.cancel();
@@ -85,28 +94,43 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   }
 
   Future<void> _checkProjectStatus() async {
-    setState(() => _isLoading = true);
-    final isGit = await ref
-        .read(gitServiceProvider)
-        .isGitRepo(widget.project.path);
-    String? remote;
-
-    if (isGit) {
-      // Check for remote
-      remote = await ref
+    setState(() {
+      _isLoading = true;
+      _loadingText = 'Checking project status...';
+    });
+    // ... rest of method is same, but let's be safe and ensure text is set
+    try {
+      final isGit = await ref
           .read(gitServiceProvider)
-          .getRemote(widget.project.path);
-    }
+          .isGitRepo(widget.project.path);
+      String? remote;
 
-    if (mounted) {
-      setState(() {
-        _isGitRepo = isGit;
-        _remoteUrl = remote;
-        _isLoading = false;
-      });
+      if (isGit) {
+        // Check for remote
+        remote = await ref
+            .read(gitServiceProvider)
+            .getRemote(widget.project.path);
+      }
 
-      if (_isGitRepo) {
-        _startListeningToWatcher();
+      if (mounted) {
+        setState(() {
+          _isGitRepo = isGit;
+          _remoteUrl = remote;
+          _isLoading = false;
+          _loadingText = '';
+        });
+
+        if (_isGitRepo) {
+          _startListeningToWatcher();
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadingText = '';
+        });
+        // Optionally show error
       }
     }
   }
@@ -207,7 +231,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   }
 
   Future<void> _performPushOnly() async {
-    setState(() => _isAutoCommitting = true); // Reuse this flag for UI spinner
+    setState(() {
+      _isAutoCommitting = true;
+      _loadingText = 'Pushing changes...';
+    });
     try {
       await ref.read(gitServiceProvider).push(widget.project.path);
 
@@ -226,13 +253,19 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         SnackbarUtils.showError(context, message: 'Push failed: $e');
       }
     } finally {
-      if (mounted) setState(() => _isAutoCommitting = false);
+      if (mounted) {
+        setState(() {
+          _isAutoCommitting = false;
+          _loadingText = '';
+        });
+      }
     }
   }
 
   Future<void> _performAutoCommit() async {
     setState(() {
       _isAutoCommitting = true;
+      _loadingText = 'Staging changes...';
     });
 
     try {
@@ -247,6 +280,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       if (!_isAutoCommitting) return;
 
       // 2. Diff
+      if (mounted) setState(() => _loadingText = 'Calculating diff...');
       final diff = await ref.read(gitServiceProvider).runGitCommand([
         'diff',
         '--cached',
@@ -256,6 +290,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       if (!_isAutoCommitting) return;
 
       // 3. Generate Message
+      if (mounted) {
+        setState(() => _loadingText = 'Generating commit message...');
+      }
       final message = await geminiService.generateCommitMessage(
         settings.apiKey,
         diff,
@@ -265,11 +302,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       if (!_isAutoCommitting) return;
 
       // 4. Commit
+      if (mounted) setState(() => _loadingText = 'Committing...');
       await ref.read(gitServiceProvider).commit(widget.project.path, message);
 
       if (!_isAutoCommitting) return;
 
       // 5. Push
+      if (mounted) setState(() => _loadingText = 'Pushing changes...');
       await ref.read(gitServiceProvider).push(widget.project.path);
 
       // 6. Refresh
@@ -291,6 +330,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       if (mounted) {
         setState(() {
           _isAutoCommitting = false;
+          _loadingText = '';
         });
       }
     }
@@ -661,8 +701,19 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       return Container(
         color: context.semanticColors.background,
         child: Center(
-          child: CircularProgressIndicator(
-            color: context.semanticColors.primary,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircularProgressIndicator(color: context.semanticColors.primary),
+              16.sH,
+              Text(
+                _loadingText.isEmpty ? 'Loading...' : _loadingText,
+                style: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 14.sp,
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -672,6 +723,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       return InitializeGitScreen(
         projectPath: widget.project.path,
         onInitialize: () async {
+          setState(() {
+            _isLoading = true;
+            _loadingText = 'Initializing repository...';
+          });
           try {
             await ref.read(gitServiceProvider).init(widget.project.path);
             if (mounted) {
@@ -683,6 +738,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
             _checkProjectStatus();
           } catch (e) {
             if (mounted) {
+              setState(() {
+                _isLoading = false;
+                _loadingText = '';
+              });
               SnackbarUtils.showError(
                 context,
                 message: 'Failed to initialize: $e',
@@ -696,10 +755,27 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     if (_remoteUrl == null && !_skippedRemoteSetup) {
       return ConnectRepoScreen(
         onConnect: (url) async {
-          await ref
-              .read(gitServiceProvider)
-              .addRemote(widget.project.path, url);
-          _checkProjectStatus();
+          setState(() {
+            _isLoading = true;
+            _loadingText = 'Connecting remote...';
+          });
+          try {
+            await ref
+                .read(gitServiceProvider)
+                .addRemote(widget.project.path, url);
+            _checkProjectStatus();
+          } catch (e) {
+            if (mounted) {
+              setState(() {
+                _isLoading = false;
+                _loadingText = '';
+              });
+              SnackbarUtils.showError(
+                context,
+                message: 'Failed to connect remote: $e',
+              );
+            }
+          }
         },
         onSkip: () {
           setState(() {
@@ -727,6 +803,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       refreshTrigger: _dashboardRefreshKey,
       onPush: _handlePush,
       isAutoCommitting: _isAutoCommitting,
+      loadingText: _loadingText,
       onCancelAutoCommit: _cancelAutoCommit,
     );
   }

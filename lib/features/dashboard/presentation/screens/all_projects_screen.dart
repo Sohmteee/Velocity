@@ -97,6 +97,7 @@ class _AllProjectsScreenState extends ConsumerState<AllProjectsScreen> {
                           _searchQuery = value;
                         });
                       },
+                      textAlignVertical: TextAlignVertical.center,
                       style: TextStyle(
                         color: context.semanticColors.textPrimary,
                         fontSize: 13.sp,
@@ -108,7 +109,7 @@ class _AllProjectsScreenState extends ConsumerState<AllProjectsScreen> {
                           fontSize: 13.sp,
                         ),
                         prefixIcon: Padding(
-                          padding: EdgeInsets.all(10.w),
+                          padding: 10.5.padAll,
                           child: SvgPicture.asset(
                             'assets/svg/search.svg',
                             colorFilter: ColorFilter.mode(
@@ -120,7 +121,8 @@ class _AllProjectsScreenState extends ConsumerState<AllProjectsScreen> {
                           ),
                         ),
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.only(bottom: 12.h),
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
                       ),
                     ),
                   ),
@@ -236,10 +238,7 @@ class _ProjectCardState extends ConsumerState<_ProjectCard> {
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: Text(
-              'Delete',
-              style: TextStyle(fontSize: 16.sp),
-            ),
+            child: Text('Delete', style: TextStyle(fontSize: 16.sp)),
           ),
         ],
       ),
