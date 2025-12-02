@@ -3,7 +3,7 @@
 
 #define MyAppName "Velocity"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "Velocity Team"
+#define MyAppPublisher "Sohmtee"
 #define MyAppExeName "velocity.exe"
 
 [Setup]
