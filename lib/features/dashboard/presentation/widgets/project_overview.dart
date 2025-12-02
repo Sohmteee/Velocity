@@ -42,6 +42,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       ref.invalidate(recentCommitsProvider(widget.project.path));
       ref.invalidate(projectStatusProvider(widget.project.path));
       ref.invalidate(syncStatusProvider(widget.project.path));
+      ref.invalidate(diffStatsProvider(widget.project.path));
 
       // Remote and Creation Date are less likely to change frequently, but can be invalidated if needed
       ref.invalidate(remoteUrlProvider(widget.project.path));
@@ -60,6 +61,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       final createdDateAsync = ref.watch(
         repoCreationDateProvider(widget.project.path),
       );
+      final diffStatsAsync = ref.watch(diffStatsProvider(widget.project.path));
 
       final syncStatusAsync = ref.watch(
         syncStatusProvider(widget.project.path),
@@ -158,7 +160,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                     child: _buildCard(
                                       title:
                                           'Staged Changes (${staged.length})',
-                                      child: _buildStatusList(staged),
+                                      child: _buildStatusList(
+                                        staged,
+                                        diffStatsAsync.value ?? {},
+                                      ),
                                     ),
                                   ),
                                 if (hasStaged && hasUnstaged) 16.sH,
@@ -173,7 +178,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                       ),
                                       child: isClean
                                           ? _buildCleanState()
-                                          : _buildStatusList(unstaged),
+                                          : _buildStatusList(
+                                              unstaged,
+                                              diffStatsAsync.value ?? {},
+                                            ),
                                     ),
                                   ),
                               ],
@@ -598,7 +606,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     );
   }
 
-  Widget _buildStatusList(List<String> statusList) {
+  Widget _buildStatusList(
+    List<String> statusList,
+    Map<String, String> diffStats,
+  ) {
     return ListView.builder(
       shrinkWrap: true,
       itemCount: statusList.length,
@@ -610,6 +621,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         final directory = fullPath.contains('/')
             ? fullPath.substring(0, fullPath.lastIndexOf('/'))
             : '';
+
+        // Get stats for this file
+        final stats = diffStats[fullPath] ?? '';
 
         String iconPath = 'assets/svg/file-edit.svg';
         Color iconColor = Colors.amber;
@@ -637,17 +651,34 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      fileName,
-                      style: TextStyle(
-                        color: context.semanticColors.textPrimary,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                        decoration: status.contains('D')
-                            ? TextDecoration.lineThrough
-                            : null,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            fileName,
+                            style: TextStyle(
+                              color: context.semanticColors.textPrimary,
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w600,
+                              decoration: status.contains('D')
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (stats.isNotEmpty) ...[
+                          8.sW,
+                          Text(
+                            stats,
+                            style: TextStyle(
+                              color: context.semanticColors.textSecondary,
+                              fontSize: 12.sp,
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     Row(
                       children: [
