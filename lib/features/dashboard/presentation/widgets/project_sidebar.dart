@@ -6,6 +6,8 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/auth/presentation/widgets/premium_upsell_card.dart';
+import 'package:velocity/features/auth/presentation/widgets/user_profile_widget.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 
@@ -24,7 +26,7 @@ class ProjectSidebar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isCollapsed = ref.watch(sidebarCollapsedProvider);
-    final width = isCollapsed ? 72.w : 200.w;
+    final width = isCollapsed ? 72.w : 215.w;
     final activeProjects = ref.watch(projectTabsProvider).reversed.toList();
     final activePath = ref.watch(activeTabPathProvider);
 
@@ -35,6 +37,15 @@ class ProjectSidebar extends ConsumerWidget {
       child: Column(
         children: [
           12.sH,
+          if (!isCollapsed) ...[
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12.w),
+              child: const UserProfileWidget(),
+            ),
+            12.sH,
+            Divider(color: context.semanticColors.border, height: 1),
+            12.sH,
+          ],
 
           _buildNavItem(
             context,
@@ -129,6 +140,8 @@ class ProjectSidebar extends ConsumerWidget {
             ),
           ] else
             const Spacer(),
+
+          if (!isCollapsed) const PremiumUpsellCard(),
 
           // Settings Item
           Padding(

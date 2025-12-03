@@ -1,12 +1,14 @@
 import 'dart:developer' as developer;
 
 import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:velocity/features/settings/domain/models/settings_model.dart';
 
 class GeminiService {
   Future<String> generateCommitMessage(
     String apiKey,
     String diff, {
     int truncationLimit = 5000,
+    CommitStyle style = CommitStyle.standard,
   }) async {
     if (apiKey.isEmpty) {
       throw Exception('API Key is empty');
@@ -28,13 +30,47 @@ class GeminiService {
       developer.log('GeminiService: Diff truncated to $truncationLimit chars');
     }
 
-    final prompt =
-        '''
-Generate a concise git commit message for this diff.
+    String styleInstruction;
+    switch (style) {
+      case CommitStyle.emoji:
+        styleInstruction = '''
+Format:
+- First line: Gitmoji + Summary (e.g., ✨ Add feature, 🐛 Fix bug)
+- Blank line
+- Bullet points for details
+''';
+        break;
+      case CommitStyle.conventional:
+        styleInstruction = '''
+Format:
+- First line: Conventional Commit (e.g., feat: add feature, fix: resolve issue)
+- Blank line
+- Bullet points for details
+''';
+        break;
+      case CommitStyle.detailed:
+        styleInstruction = '''
+Format:
+- First line: Summary
+- Blank line
+- Detailed paragraph explaining the "why" and "how"
+''';
+        break;
+      case CommitStyle.standard:
+      default:
+        styleInstruction = '''
 Format:
 - First line: Summary (max 50 chars, no period)
 - Blank line
 - Bullet points (max 3) for details if needed
+''';
+        break;
+    }
+
+    final prompt =
+        '''
+Generate a git commit message for this diff.
+$styleInstruction
 
 Diff:
 $processedDiff

@@ -434,6 +434,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         settings.apiKey,
         diff,
         truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
+        style: settings.commitStyle,
       );
       developer.log('Manual Commit: Message generated: $initialMessage');
     } catch (e) {

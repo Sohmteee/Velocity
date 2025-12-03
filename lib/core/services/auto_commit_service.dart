@@ -63,8 +63,10 @@ class AutoCommitService {
   final _commitRequestController = StreamController<String>.broadcast();
   Stream<String> get commitRequestStream => _commitRequestController.stream;
 
-  final _statusController = StreamController<({String path, String status})>.broadcast();
-  Stream<({String path, String status})> get statusStream => _statusController.stream;
+  final _statusController =
+      StreamController<({String path, String status})>.broadcast();
+  Stream<({String path, String status})> get statusStream =>
+      _statusController.stream;
 
   String? getStatus(String path) => _currentStatus[path];
 
@@ -267,6 +269,7 @@ class AutoCommitService {
         settings.apiKey,
         diff,
         truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
+        style: settings.commitStyle,
       );
 
       // 4. Atomicity Check: Verify diff hasn't changed
