@@ -1,3 +1,5 @@
+enum CommitStyle { standard, emoji, conventional, detailed, custom }
+
 class SettingsModel {
   final String themeMode;
   final bool openLastProject;
@@ -9,6 +11,8 @@ class SettingsModel {
   final String fontSize;
   final String watcherMode; // 'Active Tab Only' or 'All Open Tabs'
   final bool checkForUpdates;
+  final bool isPremium;
+  final CommitStyle commitStyle;
 
   const SettingsModel({
     this.themeMode = 'System',
@@ -21,6 +25,8 @@ class SettingsModel {
     this.fontSize = 'Medium',
     this.watcherMode = 'Active Tab Only',
     this.checkForUpdates = true,
+    this.isPremium = false,
+    this.commitStyle = CommitStyle.standard,
   });
 
   SettingsModel copyWith({
@@ -34,6 +40,8 @@ class SettingsModel {
     String? fontSize,
     String? watcherMode,
     bool? checkForUpdates,
+    bool? isPremium,
+    CommitStyle? commitStyle,
   }) {
     return SettingsModel(
       themeMode: themeMode ?? this.themeMode,
@@ -47,6 +55,8 @@ class SettingsModel {
       fontSize: fontSize ?? this.fontSize,
       watcherMode: watcherMode ?? this.watcherMode,
       checkForUpdates: checkForUpdates ?? this.checkForUpdates,
+      isPremium: isPremium ?? this.isPremium,
+      commitStyle: commitStyle ?? this.commitStyle,
     );
   }
 }
