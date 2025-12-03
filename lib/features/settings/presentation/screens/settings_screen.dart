@@ -255,6 +255,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onChanged: (val) =>
                           settingsNotifier.setDiffTruncationLevel(val!),
                     ),
+                    Divider(color: context.semanticColors.border, height: 32.h),
+                    _buildDropdownRow(
+                      title: 'Commit Style',
+                      subtitle:
+                          'Choose the personality for AI-generated commit messages.',
+                      value: settings.commitStyle.name,
+                      items: CommitStyle.values.map((e) => e.name).toList(),
+                      onChanged: (val) {
+                        final style = CommitStyle.values.firstWhere(
+                          (e) => e.name == val,
+                        );
+                        settingsNotifier.setCommitStyle(style);
+                      },
+                    ),
                   ],
                 ),
                 16.sH,
@@ -316,6 +330,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ],
                 ),
+                16.sH,
+                _buildSection(
+                  title: 'Premium (Debug)',
+                  children: [
+                    _buildToggleRow(
+                      title: 'Unlock Premium Features',
+                      subtitle:
+                          'Toggle this to test Premium features (Dev only).',
+                      value: settings.isPremium,
+                      onChanged: (val) => settingsNotifier.setIsPremium(val),
+                    ),
+                  ],
+                ),
+                16.sH,
+                _buildSection(
+                  title: 'Danger Zone',
                 32.sH, // Bottom padding
               ],
             ),
