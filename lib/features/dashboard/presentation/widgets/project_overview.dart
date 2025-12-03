@@ -49,6 +49,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       // Remote and Creation Date are less likely to change frequently, but can be invalidated if needed
       ref.invalidate(remoteUrlProvider(widget.project.path));
       ref.invalidate(commitActivityProvider(widget.project.path));
+      ref.invalidate(totalCommitCountProvider(widget.project.path));
     }
   }
 
@@ -70,6 +71,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       );
       final commitActivityAsync = ref.watch(
         commitActivityProvider(widget.project.path),
+      );
+      final totalCommitsAsync = ref.watch(
+        totalCommitCountProvider(widget.project.path),
       );
 
       // Combine loading states or handle individually. For simplicity, we'll show loading if any critical data is loading.

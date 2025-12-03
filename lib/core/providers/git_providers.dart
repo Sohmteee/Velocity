@@ -130,6 +130,16 @@ final commitActivityProvider =
       return await gitService.getCommitActivity(path);
     });
 
+final totalCommitCountProvider = FutureProvider.family<int, String>((
+  ref,
+  path,
+) async {
+  // Watch recentCommitsProvider to auto-refresh when commits change
+  ref.watch(recentCommitsProvider(path));
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getTotalCommitCount(path);
+});
+
 final sortedProjectsProvider = FutureProvider<List<Project>>((ref) async {
   final projects = ref.watch(recentProjectsProvider);
   final futures = projects.map((project) async {

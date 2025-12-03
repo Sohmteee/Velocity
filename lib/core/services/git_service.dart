@@ -460,4 +460,14 @@ class GitService {
     // Directory check is safe without lock
     return await Directory('$path/.git').exists();
   }
+
+  Future<int> getTotalCommitCount(String path) async {
+    try {
+      var result = await _shell.cd(path).run('git rev-list --count HEAD');
+      return int.tryParse(result.outText.trim()) ?? 0;
+    } catch (e) {
+      debugPrint('GitService: Error getting total commit count: $e');
+      return 0;
+    }
+  }
 }
