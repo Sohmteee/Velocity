@@ -252,8 +252,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           'Controls how much context is sent to AI. Higher levels provide more context but use more tokens.',
                       value: settings.diffTruncationLevel,
                       items: ['Low', 'Medium', 'High', 'Very High', 'Max'],
-                      onChanged: (val) =>
-                          settingsNotifier.setDiffTruncationLevel(val!),
+                      onChanged: (val) {
+                        if (!settings.isPremium &&
+                            ['High', 'Very High', 'Max'].contains(val)) {
+                          // Show upgrade dialog or snackbar
+                          SnackbarUtils.showInfo(
+                            context,
+                            message:
+                                'High truncation levels are available in Premium.',
+                          );
+                          return;
+                        }
+                        settingsNotifier.setDiffTruncationLevel(val!);
+                      },
+                      itemBuilder: (context, item) {
+                        final isLocked =
+                            !settings.isPremium &&
+                            ['High', 'Very High', 'Max'].contains(item);
+                        return DropdownMenuItem<String>(
+                          value: item,
+                          enabled: !isLocked,
+                          child: Padding(
+                            padding: 4.padH,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  item,
+                                  style: TextStyle(
+                                    color: isLocked
+                                        ? context.semanticColors.textSecondary
+                                        : context.semanticColors.textPrimary,
+                                  ),
+                                ),
+                                if (isLocked)
+                                  Icon(
+                                    Icons.lock,
+                                    size: 14.sp,
+                                    color: context.semanticColors.textSecondary,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     Divider(color: context.semanticColors.border, height: 32.h),
                     _buildDropdownRow(
@@ -510,6 +552,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required String value,
     required List<String> items,
     required ValueChanged<String?> onChanged,
+    DropdownMenuItem<String> Function(BuildContext, String)? itemBuilder,
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -562,6 +605,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onChanged: onChanged,
                   isDense: true,
                   items: items.map((String item) {
+                    if (itemBuilder != null) {
+                      return itemBuilder(context, item);
+                    }
                     return DropdownMenuItem<String>(
                       value: item,
                       child: Padding(
