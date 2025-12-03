@@ -335,6 +335,19 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                   ),
                                 ),
                               ),
+                              16.sH,
+                              _buildDetailRow(
+                                'Total Commits',
+                                Text(
+                                  totalCommitsAsync.isLoading
+                                      ? '...'
+                                      : '${totalCommitsAsync.value ?? 0}',
+                                  style: TextStyle(
+                                    color: context.semanticColors.textPrimary,
+                                    fontSize: 13.sp,
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         ),
