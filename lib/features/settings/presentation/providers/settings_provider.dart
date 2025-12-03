@@ -99,11 +99,6 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     await _repository.saveSettings(state);
   }
 
-  Future<void> setCheckForUpdates(bool value) async {
-    state = state.copyWith(checkForUpdates: value);
-    await _repository.saveSettings(state);
-  }
-
   Future<void> setIsPremium(bool value) async {
     state = state.copyWith(isPremium: value);
     await _repository.saveSettings(state);

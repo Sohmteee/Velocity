@@ -346,6 +346,62 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 16.sH,
                 _buildSection(
                   title: 'Danger Zone',
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.all(16.w),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8.r),
+                        border: Border.all(color: Colors.red.withOpacity(0.3)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Clear Data',
+                            style: TextStyle(
+                              color: Colors.red,
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          8.sH,
+                          Text(
+                            'This will permanently delete all your local data, including settings, recent projects, and active tabs. This action cannot be undone.',
+                            style: TextStyle(
+                              color: context.semanticColors.textSecondary,
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                          16.sH,
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () =>
+                                  _showDeleteConfirmation(context, ref),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.red,
+                                foregroundColor: Colors.white,
+                                padding: EdgeInsets.symmetric(vertical: 12.h),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6.r),
+                                ),
+                              ),
+                              child: Text(
+                                'Clear Data',
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
                 32.sH, // Bottom padding
               ],
             ),
