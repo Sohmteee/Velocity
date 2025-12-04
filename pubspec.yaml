@@ -7,12 +7,16 @@ environment:
 dependencies:
   avatar_glow: ^3.0.1
   bitsdojo_window: ^0.1.6
+  cloud_firestore: ^6.1.0
   cupertino_icons: ^1.0.8
   desktop_drop: ^0.4.4
   file_picker: ^6.1.1
+  firebase_auth: ^6.1.2
+  firebase_core: ^4.2.1
   flutter:
     sdk: flutter
   flutter_animate: ^4.5.2
+  flutter_dotenv: ^6.0.0
   flutter_iconly: ^1.0.2
   flutter_riverpod: ^3.0.3
   flutter_screenutil: ^5.9.0
@@ -22,18 +26,15 @@ dependencies:
   google_generative_ai: ^0.4.0
   http: ^1.6.0
   local_notifier: ^0.1.5
+  package_info_plus: ^9.0.0
   path: ^1.9.1
   process_run: ^0.13.0
   shared_preferences: ^2.2.2
-  toastification: ^2.0.0
   timeago: ^3.7.1
+  toastification: ^2.0.0
   url_launcher: ^6.3.2
   watcher: ^1.1.0
   window_manager: ^0.3.8
-  package_info_plus: ^9.0.0
-  flutter_dotenv: ^6.0.0
-  firebase_core: ^4.2.1
-  firebase_auth: ^6.1.2
 dev_dependencies:
   flutter_launcher_icons: ^0.13.1
   flutter_lints: ^6.0.0
