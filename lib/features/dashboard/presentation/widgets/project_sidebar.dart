@@ -146,68 +146,12 @@ class ProjectSidebar extends ConsumerWidget {
           // Settings Item
           Padding(
             padding: EdgeInsets.only(bottom: 2.h),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onSettings,
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isCollapsed ? 0 : 24.w,
-                    vertical: 16.h,
-                  ),
-                  decoration: selectedTab == DashboardTab.settings
-                      ? BoxDecoration(
-                          border: Border(
-                            left: BorderSide(
-                              color: context.semanticColors.primary,
-                              width: 3.w,
-                            ),
-                          ),
-                          gradient: LinearGradient(
-                            colors: [
-                              context.semanticColors.primaryWithOpacity,
-                              Colors.transparent,
-                            ],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          ),
-                        )
-                      : null,
-                  child: Row(
-                    mainAxisAlignment: isCollapsed
-                        ? MainAxisAlignment.center
-                        : MainAxisAlignment.start,
-                    children: [
-                      SvgPicture.asset(
-                        'assets/svg/settings.svg',
-                        width: 20.sp,
-                        height: 20.sp,
-                        colorFilter: ColorFilter.mode(
-                          selectedTab == DashboardTab.settings
-                              ? context.semanticColors.primary
-                              : context.semanticColors.textSecondary,
-                          BlendMode.srcIn,
-                        ),
-                      ),
-                      if (!isCollapsed) ...[
-                        12.sW,
-                        Text(
-                          'Settings',
-                          style: TextStyle(
-                            color: selectedTab == DashboardTab.settings
-                                ? context.semanticColors.primary
-                                : context.semanticColors.textSecondary,
-                            fontSize: 14.sp,
-                            fontWeight: selectedTab == DashboardTab.settings
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+            child: _buildNavItem(
+              context,
+              DashboardTab.settings,
+              'Settings',
+              'assets/svg/settings.svg',
+              isCollapsed,
             ),
           ),
           if (!isCollapsed)
@@ -280,8 +224,8 @@ class ProjectSidebar extends ConsumerWidget {
             children: [
               SvgPicture.asset(
                 iconPath,
-                width: 12.sp,
-                height: 12.sp,
+                width: 14.sp,
+                height: 14.sp,
                 colorFilter: ColorFilter.mode(
                   isSelected
                       ? context.semanticColors.primary
