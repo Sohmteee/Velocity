@@ -32,10 +32,13 @@ class LoginScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               // Logo or Icon
-              Icon(
-                Icons.rocket_launch,
-                size: 48.sp,
-                color: context.semanticColors.primary,
+              SvgPicture.asset(
+                'assets/svg/github.svg',
+                width: 48.sp,
+                colorFilter: ColorFilter.mode(
+                  context.semanticColors.primary,
+                  BlendMode.srcIn,
+                ),
               ),
               24.sH,
               Text(
@@ -77,10 +80,14 @@ class LoginScreen extends ConsumerWidget {
                       }
                     }
                   },
-                  icon: const Icon(
-                    Icons.code,
-                    color: Colors.white,
-                  ), // GitHub icon placeholder
+                  icon: SvgPicture.asset(
+                    'assets/svg/github.svg',
+                    width: 20.sp,
+                    colorFilter: const ColorFilter.mode(
+                      Colors.white,
+                      BlendMode.srcIn,
+                    ),
+                  ),
                   label: Text(
                     'Sign in with GitHub',
                     style: GoogleFonts.lexend(
@@ -89,7 +96,7 @@ class LoginScreen extends ConsumerWidget {
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF24292e), // GitHub Black
+                    backgroundColor: context.semanticColors.primary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8.r),
