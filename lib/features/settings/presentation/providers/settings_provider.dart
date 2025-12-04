@@ -109,6 +109,11 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     await _repository.saveSettings(state);
   }
 
+  Future<void> setCustomCommitPrompt(String value) async {
+    state = state.copyWith(customCommitPrompt: value);
+    await _repository.saveSettings(state);
+  }
+
   Future<void> clearAllData() async {
     await _repository.clearAllData();
     state = const SettingsModel();

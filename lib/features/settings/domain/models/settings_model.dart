@@ -13,6 +13,7 @@ class SettingsModel {
   final bool checkForUpdates;
   final bool isPremium;
   final CommitStyle commitStyle;
+  final String customCommitPrompt;
 
   const SettingsModel({
     this.themeMode = 'System',
@@ -27,6 +28,7 @@ class SettingsModel {
     this.checkForUpdates = true,
     this.isPremium = false,
     this.commitStyle = CommitStyle.standard,
+    this.customCommitPrompt = '',
   });
 
   SettingsModel copyWith({
@@ -42,6 +44,7 @@ class SettingsModel {
     bool? checkForUpdates,
     bool? isPremium,
     CommitStyle? commitStyle,
+    String? customCommitPrompt,
   }) {
     return SettingsModel(
       themeMode: themeMode ?? this.themeMode,
@@ -57,6 +60,7 @@ class SettingsModel {
       checkForUpdates: checkForUpdates ?? this.checkForUpdates,
       isPremium: isPremium ?? this.isPremium,
       commitStyle: commitStyle ?? this.commitStyle,
+      customCommitPrompt: customCommitPrompt ?? this.customCommitPrompt,
     );
   }
 }

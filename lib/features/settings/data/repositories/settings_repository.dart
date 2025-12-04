@@ -17,6 +17,7 @@ class SettingsRepository {
   static const String _hasSeenOnboardingKey = 'has_seen_onboarding';
   static const String _isPremiumKey = 'is_premium';
   static const String _commitStyleKey = 'commit_style';
+  static const String _customCommitPromptKey = 'custom_commit_prompt';
 
   final _secureStorage = const FlutterSecureStorage();
 
@@ -53,6 +54,7 @@ class SettingsRepository {
       checkForUpdates: prefs.getBool(_checkForUpdatesKey) ?? true,
       isPremium: prefs.getBool(_isPremiumKey) ?? false,
       commitStyle: commitStyle,
+      customCommitPrompt: prefs.getString(_customCommitPromptKey) ?? '',
     );
   }
 
@@ -85,6 +87,7 @@ class SettingsRepository {
     await prefs.setBool(_checkForUpdatesKey, settings.checkForUpdates);
     await prefs.setBool(_isPremiumKey, settings.isPremium);
     await prefs.setString(_commitStyleKey, settings.commitStyle.name);
+    await prefs.setString(_customCommitPromptKey, settings.customCommitPrompt);
 
     try {
       await _secureStorage.write(key: _apiKeyKey, value: settings.apiKey);
