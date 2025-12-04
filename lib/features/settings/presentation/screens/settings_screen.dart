@@ -31,12 +31,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Timer? _debounceTimer;
   String? _apiKeyError;
 
+  final TextEditingController _customPromptController = TextEditingController();
+  Timer? _customPromptDebounceTimer;
+
   @override
   void initState() {
     super.initState();
     // Initialize controller with current settings
     final settings = ref.read(settingsProvider);
     _apiKeyController.text = settings.apiKey;
+    _customPromptController.text = settings.customCommitPrompt;
 
     // Check if we need to scroll immediately
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -64,8 +68,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   void dispose() {
     _apiKeyController.dispose();
+    _customPromptController.dispose();
     _scrollController.dispose();
     _debounceTimer?.cancel();
+    _customPromptDebounceTimer?.cancel();
     super.dispose();
   }
 
@@ -86,6 +92,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     });
   }
 
+  void _onCustomPromptChanged(String value) {
+    if (_customPromptDebounceTimer?.isActive ?? false) {
+      _customPromptDebounceTimer!.cancel();
+    }
+
+    _customPromptDebounceTimer = Timer(const Duration(milliseconds: 500), () {
+      ref.read(settingsProvider.notifier).setCustomCommitPrompt(value);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
@@ -94,6 +110,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.listen<SettingsModel>(settingsProvider, (previous, next) {
       if (next.apiKey != _apiKeyController.text) {
         _apiKeyController.text = next.apiKey;
+      }
+      if (next.customCommitPrompt != _customPromptController.text) {
+        _customPromptController.text = next.customCommitPrompt;
       }
     });
 
@@ -604,6 +623,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 fontSize: 11.sp,
                               ),
                             ),
+                            if (isSelected && style == CommitStyle.custom) ...[
+                              12.sH,
+                              TextField(
+                                controller: _customPromptController,
+                                onChanged: _onCustomPromptChanged,
+                                style: TextStyle(
+                                  color: context.semanticColors.textPrimary,
+                                  fontSize: 13.sp,
+                                ),
+                                maxLines: 3,
+                                decoration: InputDecoration(
+                                  hintText:
+                                      'Enter your custom instructions for the AI...',
+                                  hintStyle: TextStyle(
+                                    color: context.semanticColors.textSecondary,
+                                    fontSize: 13.sp,
+                                  ),
+                                  filled: true,
+                                  fillColor: context.semanticColors.background,
+                                  contentPadding: EdgeInsets.all(12.w),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(6.r),
+                                    borderSide: BorderSide(
+                                      color: context.semanticColors.border,
+                                    ),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(6.r),
+                                    borderSide: BorderSide(
+                                      color: context.semanticColors.border,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(6.r),
+                                    borderSide: BorderSide(
+                                      color: context.semanticColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
