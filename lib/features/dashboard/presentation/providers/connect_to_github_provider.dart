@@ -116,6 +116,7 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
         isLoading: false,
         isCheckingAuth: false,
         loadingText: '',
+        repos: [], // Clear repos on error
         error: 'Failed to load repositories: $e',
       );
     }
@@ -151,7 +152,10 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
     if (isAuthenticated) {
       await loadRepos();
     } else {
-      state = state.copyWith(isCheckingAuth: false);
+      state = state.copyWith(
+        isCheckingAuth: false,
+        repos: [], // Clear repos if not authenticated
+      );
     }
   }
 
