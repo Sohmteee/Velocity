@@ -114,46 +114,49 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
   }
 
   Widget _buildActionCards() {
-    return Row(
-      children: [
-        Expanded(
-          child: DropTarget(
-            onDragDone: (detail) {
-              setState(() {
-                _isDragging = false;
-              });
-              if (detail.files.isNotEmpty) {
-                widget.onFileDropped(detail.files.first.path);
-              }
-            },
-            onDragEntered: (detail) {
-              setState(() {
-                _isDragging = true;
-              });
-            },
-            onDragExited: (detail) {
-              setState(() {
-                _isDragging = false;
-              });
-            },
-            child: _buildActionCard(
-              isDashed: true,
-              iconPath: 'assets/svg/file-upload.svg',
-              title: _isDragging
-                  ? 'Drop folder here'
-                  : 'Drag & drop a folder or browse files',
-              subtitle: 'Add an existing project from your computer.',
-              buttonText: 'Browse Files',
-              buttonIconPath: 'assets/svg/folder-open.svg',
-              onPressed: widget.onNewProject,
-              isPrimary: true,
-              isActiveDrop: _isDragging,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: DropTarget(
+              onDragDone: (detail) {
+                setState(() {
+                  _isDragging = false;
+                });
+                if (detail.files.isNotEmpty) {
+                  widget.onFileDropped(detail.files.first.path);
+                }
+              },
+              onDragEntered: (detail) {
+                setState(() {
+                  _isDragging = true;
+                });
+              },
+              onDragExited: (detail) {
+                setState(() {
+                  _isDragging = false;
+                });
+              },
+              child: _buildActionCard(
+                isDashed: true,
+                iconPath: 'assets/svg/file-upload.svg',
+                title: _isDragging
+                    ? 'Drop folder here'
+                    : 'Drag & drop a folder or browse files',
+                subtitle: 'Add an existing project from your computer.',
+                buttonText: 'Browse Files',
+                buttonIconPath: 'assets/svg/folder-open.svg',
+                onPressed: widget.onNewProject,
+                isPrimary: true,
+                isActiveDrop: _isDragging,
+              ),
             ),
           ),
-        ),
-        24.sW,
-        Expanded(child: _buildGitHubCloneCard()),
-      ],
+          24.sW,
+          Expanded(child: _buildGitHubCloneCard()),
+        ],
+      ),
     );
   }
 
@@ -163,7 +166,6 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
     final githubFgColor = isDark ? Colors.black : Colors.white;
 
     return Container(
-      height: 358.h,
       padding: EdgeInsets.all(32.w),
       decoration: BoxDecoration(
         color: context.semanticColors.cardBackground,
@@ -353,7 +355,6 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
     final githubFgColor = isDark ? Colors.black : Colors.white;
 
     return Container(
-      height: 358.h,
       decoration: BoxDecoration(
         color: isActiveDrop
             ? context.semanticColors.primary.withOpacity(0.1)
