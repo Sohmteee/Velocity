@@ -84,7 +84,15 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                           Navigator.of(context).pop(); // Close dialog
                           showDialog(
                             context: context,
-                            builder: (context) => const LoginScreen(),
+                            builder: (context) => LoginScreen(
+                              onLoginSuccess: () {
+                                showDialog(
+                                  context: context,
+                                  builder: (context) =>
+                                      const PremiumFeaturesDialog(),
+                                );
+                              },
+                            ),
                           );
                           return;
                         }

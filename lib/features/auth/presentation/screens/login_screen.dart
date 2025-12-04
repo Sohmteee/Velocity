@@ -7,7 +7,12 @@ import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
 
 class LoginScreen extends ConsumerWidget {
-  const LoginScreen({super.key});
+  final VoidCallback? onLoginSuccess;
+
+  const LoginScreen({
+    super.key,
+    this.onLoginSuccess,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,6 +74,7 @@ class LoginScreen extends ConsumerWidget {
                       await ref.read(authServiceProvider).signInWithGithub();
                       if (context.mounted) {
                         Navigator.pop(context);
+                        onLoginSuccess?.call();
                       }
                     } catch (e) {
                       if (context.mounted) {
