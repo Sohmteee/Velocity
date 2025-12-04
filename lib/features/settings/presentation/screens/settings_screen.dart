@@ -531,145 +531,166 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           return Padding(
             padding: EdgeInsets.only(bottom: 8.h),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () {
-                  if (isLocked) {
-                    SnackbarUtils.showInfo(
-                      context,
-                      message:
-                          'Upgrade to Premium to unlock $title commit style.',
-                    );
-                    return;
-                  }
-                  notifier.setCommitStyle(style);
-                },
+            child: Container(
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? context.semanticColors.primary.withOpacity(0.1)
+                    : context.semanticColors.sidebarBackground,
                 borderRadius: BorderRadius.circular(8.r),
-                child: Container(
-                  padding: EdgeInsets.all(12.w),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? context.semanticColors.primary.withOpacity(0.1)
-                        : context.semanticColors.sidebarBackground,
-                    borderRadius: BorderRadius.circular(8.r),
-                    border: Border.all(
-                      color: isSelected
-                          ? context.semanticColors.primary
-                          : context.semanticColors.border,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      // Radio Button
-                      Container(
-                        width: 18.w,
-                        height: 18.w,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isSelected
-                                ? context.semanticColors.primary
-                                : context.semanticColors.textSecondary,
-                            width: 2,
-                          ),
+                border: Border.all(
+                  color: isSelected
+                      ? context.semanticColors.primary
+                      : context.semanticColors.border,
+                ),
+              ),
+              child: Column(
+                children: [
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        if (isLocked) {
+                          SnackbarUtils.showInfo(
+                            context,
+                            message:
+                                'Upgrade to Premium to unlock $title commit style.',
+                          );
+                          return;
+                        }
+                        notifier.setCommitStyle(style);
+                      },
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(8.r),
+                        topRight: Radius.circular(8.r),
+                        bottomLeft: Radius.circular(
+                          isSelected && style == CommitStyle.custom ? 0 : 8.r,
                         ),
-                        child: isSelected
-                            ? Center(
-                                child: Container(
-                                  width: 10.w,
-                                  height: 10.w,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: context.semanticColors.primary,
-                                  ),
-                                ),
-                              )
-                            : null,
+                        bottomRight: Radius.circular(
+                          isSelected && style == CommitStyle.custom ? 0 : 8.r,
+                        ),
                       ),
-                      12.sW,
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Padding(
+                        padding: EdgeInsets.all(12.w),
+                        child: Row(
                           children: [
-                            Row(
-                              children: [
-                                Text(
-                                  title,
-                                  style: TextStyle(
-                                    color: context.semanticColors.textPrimary,
-                                    fontSize: 13.sp,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                            // Radio Button
+                            Container(
+                              width: 18.w,
+                              height: 18.w,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isSelected
+                                      ? context.semanticColors.primary
+                                      : context.semanticColors.textSecondary,
+                                  width: 2,
                                 ),
-                                if (isLocked) ...[
-                                  8.sW,
-                                  SvgPicture.asset(
-                                    "assets/svg/lock.svg",
-                                    height: 12.sp,
-                                    colorFilter: ColorFilter.mode(
-                                      context.semanticColors.textSecondary,
-                                      BlendMode.srcIn,
+                              ),
+                              child: isSelected
+                                  ? Center(
+                                      child: Container(
+                                        width: 10.w,
+                                        height: 10.w,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: context.semanticColors.primary,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            12.sW,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(
+                                        title,
+                                        style: TextStyle(
+                                          color: context
+                                              .semanticColors
+                                              .textPrimary,
+                                          fontSize: 13.sp,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      if (isLocked) ...[
+                                        8.sW,
+                                        SvgPicture.asset(
+                                          "assets/svg/lock.svg",
+                                          height: 12.sp,
+                                          colorFilter: ColorFilter.mode(
+                                            context
+                                                .semanticColors
+                                                .textSecondary,
+                                            BlendMode.srcIn,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  2.sH,
+                                  Text(
+                                    description,
+                                    style: TextStyle(
+                                      color:
+                                          context.semanticColors.textSecondary,
+                                      fontSize: 11.sp,
                                     ),
                                   ),
                                 ],
-                              ],
-                            ),
-                            2.sH,
-                            Text(
-                              description,
-                              style: TextStyle(
-                                color: context.semanticColors.textSecondary,
-                                fontSize: 11.sp,
                               ),
                             ),
-                            if (isSelected && style == CommitStyle.custom) ...[
-                              12.sH,
-                              TextField(
-                                controller: _customPromptController,
-                                onChanged: _onCustomPromptChanged,
-                                style: TextStyle(
-                                  color: context.semanticColors.textPrimary,
-                                  fontSize: 13.sp,
-                                ),
-                                maxLines: 3,
-                                decoration: InputDecoration(
-                                  hintText:
-                                      'Enter your custom instructions for the AI...',
-                                  hintStyle: TextStyle(
-                                    color: context.semanticColors.textSecondary,
-                                    fontSize: 13.sp,
-                                  ),
-                                  filled: true,
-                                  fillColor: context.semanticColors.background,
-                                  contentPadding: EdgeInsets.all(12.w),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(6.r),
-                                    borderSide: BorderSide(
-                                      color: context.semanticColors.border,
-                                    ),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(6.r),
-                                    borderSide: BorderSide(
-                                      color: context.semanticColors.border,
-                                    ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(6.r),
-                                    borderSide: BorderSide(
-                                      color: context.semanticColors.primary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
                           ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                  if (isSelected && style == CommitStyle.custom)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(12.w, 0, 12.w, 12.w),
+                      child: TextField(
+                        controller: _customPromptController,
+                        onChanged: _onCustomPromptChanged,
+                        style: TextStyle(
+                          color: context.semanticColors.textPrimary,
+                          fontSize: 13.sp,
+                        ),
+                        maxLines: 3,
+                        decoration: InputDecoration(
+                          hintText:
+                              'Enter your custom instructions for the AI...',
+                          hintStyle: TextStyle(
+                            color: context.semanticColors.textSecondary,
+                            fontSize: 13.sp,
+                          ),
+                          filled: true,
+                          fillColor: context.semanticColors.background,
+                          contentPadding: EdgeInsets.all(12.w),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(6.r),
+                            borderSide: BorderSide(
+                              color: context.semanticColors.border,
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(6.r),
+                            borderSide: BorderSide(
+                              color: context.semanticColors.border,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(6.r),
+                            borderSide: BorderSide(
+                              color: context.semanticColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           );

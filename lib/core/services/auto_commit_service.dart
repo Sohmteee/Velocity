@@ -270,6 +270,7 @@ class AutoCommitService {
         diff,
         truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
         style: settings.commitStyle,
+        customPrompt: settings.customCommitPrompt,
       );
 
       // 4. Atomicity Check: Verify diff hasn't changed

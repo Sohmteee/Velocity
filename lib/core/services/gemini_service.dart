@@ -9,6 +9,7 @@ class GeminiService {
     String diff, {
     int truncationLimit = 5000,
     CommitStyle style = CommitStyle.standard,
+    String? customPrompt,
   }) async {
     if (apiKey.isEmpty) {
       throw Exception('API Key is empty');
@@ -56,8 +57,19 @@ Format:
 - Detailed paragraph explaining the "why" and "how"
 ''';
         break;
+      case CommitStyle.custom:
+        if (customPrompt != null && customPrompt.isNotEmpty) {
+          styleInstruction = 'Instruction:\n$customPrompt';
+        } else {
+          styleInstruction = '''
+Format:
+- First line: Summary (max 50 chars, no period)
+- Blank line
+- Bullet points (max 3) for details if needed
+''';
+        }
+        break;
       case CommitStyle.standard:
-      default:
         styleInstruction = '''
 Format:
 - First line: Summary (max 50 chars, no period)
