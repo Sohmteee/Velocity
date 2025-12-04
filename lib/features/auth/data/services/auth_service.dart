@@ -140,7 +140,7 @@ class AuthService {
         'platform': 'desktop', // Since this is a desktop app
       }, SetOptions(merge: true));
     } catch (e) {
-      print('Firestore Sync Error: $e');
+      debugPrint('Firestore Sync Error: $e');
       // Non-blocking error, don't crash app
     }
   }
