@@ -22,6 +22,16 @@ All notable changes to this project will be documented in this file.
   - **Metadata Collection**: Automatically captures OS, app version, and build number for better debugging.
 - **UI Refinements**:
   - **Visual Polish**: Enhanced buttons and icons with the primary brand color and GitHub branding.
+- **Analytics & Usage Tracking**:
+  - **Session Tracking**: Logs session start and end times to Firestore.
+  - **Daily Usage**: Tracks total daily usage duration.
+  - **Heartbeat Sync**: Optimized "heartbeat" mechanism to sync data every 5 minutes with minimal database costs.
+- **Productivity Features**:
+  - **Uncommitted Changes Indicator**: Added a visual dot indicator in the sidebar for projects with uncommitted changes.
+  - **Premium Sync**: Premium status changes in Settings are now instantly synced to the cloud.
+- **UX Improvements**:
+  - **Loading States**: Added "Signing in..." loading state to the Login screen.
+  - **Streamlined Auth**: Improved the "Connect to GitHub" flow to prevent redundant sign-in prompts.
 
 ## [1.0.3] - 2025-12-02
 
