@@ -197,7 +197,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         24.sH,
                         // Recent Commits - Fixed Height for ~3 items
                         SizedBox(
-                          height: 210.h,
+                          height: 220.h,
                           child: _buildCard(
                             title: 'Recent Commits',
                             child:
@@ -713,13 +713,16 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           8.sW,
                           RichText(
                             text: TextSpan(
-                              style: TextStyle(fontSize: 12.sp),
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                fontFamily: 'monospace',
+                              ),
                               children: [
                                 TextSpan(
                                   text: stats.split(' ')[0],
                                   style: const TextStyle(color: Colors.green),
                                 ),
-                                const TextSpan(text: ' '),
+                                const TextSpan(text: '  '),
                                 TextSpan(
                                   text: stats.split(' ')[1],
                                   style: const TextStyle(
