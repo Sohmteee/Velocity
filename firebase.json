@@ -1,0 +1,15 @@
+{
+  "flutter": {
+    "platforms": {
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "velocity-56d59",
+          "configurations": {
+            "macos": "1:25962707932:ios:2ddd2fa593907a5bf1ed19",
+            "windows": "1:25962707932:web:46dbd39d851be85bf1ed19"
+          }
+        }
+      }
+    }
+  }
+}
