@@ -39,12 +39,14 @@ class PremiumUpsellCard extends ConsumerWidget {
             children: [
               Icon(Icons.star_rounded, color: Colors.amber, size: 20.sp),
               8.sW,
-              Text(
-                'Upgrade to Pro',
-                style: GoogleFonts.lexend(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.bold,
-                  color: context.semanticColors.textPrimary,
+              Expanded(
+                child: Text(
+                  'Upgrade to Pro',
+                  style: GoogleFonts.lexend(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.bold,
+                    color: context.semanticColors.textPrimary,
+                  ),
                 ),
               ),
             ],
