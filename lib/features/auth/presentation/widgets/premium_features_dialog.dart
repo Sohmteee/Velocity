@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
+import 'package:velocity/features/auth/presentation/screens/login_screen.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class PremiumFeaturesDialog extends ConsumerWidget {
@@ -77,6 +79,15 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                       ],
                       isPro: true,
                       onUpgrade: () {
+                        final user = ref.read(currentUserProvider);
+                        if (user == null) {
+                          Navigator.of(context).pop(); // Close dialog
+                          showDialog(
+                            context: context,
+                            builder: (context) => const LoginScreen(),
+                          );
+                          return;
+                        }
                         ref.read(settingsProvider.notifier).setIsPremium(true);
                         Navigator.of(context).pop();
                       },
