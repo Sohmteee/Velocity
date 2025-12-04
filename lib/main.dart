@@ -1,4 +1,5 @@
 import 'package:bitsdojo_window/bitsdojo_window.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -9,13 +10,12 @@ import 'package:toastification/toastification.dart';
 import 'package:velocity/core/app_colors.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/app_theme.dart';
+import 'package:velocity/features/analytics/services/usage_tracker_service.dart';
 import 'package:velocity/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/window_title_bar.dart';
 import 'package:velocity/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:velocity/features/settings/data/repositories/settings_repository.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
-
-import 'package:firebase_core/firebase_core.dart';
 import 'package:velocity/firebase_options.dart';
 
 void main() async {
@@ -68,6 +68,15 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
   @override
   void initState() {
     super.initState();
+    // Initialize Usage Tracker
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(usageTrackerServiceProvider).init();
+    });
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
   }
 
   @override

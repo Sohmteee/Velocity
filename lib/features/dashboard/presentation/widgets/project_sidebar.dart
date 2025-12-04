@@ -91,6 +91,7 @@ class ProjectSidebar extends ConsumerWidget {
                   final isActive = project.path == activePath;
                   return _ActiveProjectItem(
                     title: project.name,
+                    projectPath: project.path,
                     isActive: isActive,
                     onTap: () {
                       ref
@@ -254,28 +255,33 @@ class ProjectSidebar extends ConsumerWidget {
   }
 }
 
-class _ActiveProjectItem extends StatefulWidget {
+class _ActiveProjectItem extends ConsumerStatefulWidget {
   final String title;
+  final String projectPath;
   final bool isActive;
   final VoidCallback onTap;
   final VoidCallback onClose;
 
   const _ActiveProjectItem({
     required this.title,
+    required this.projectPath,
     required this.isActive,
     required this.onTap,
     required this.onClose,
   });
 
   @override
-  State<_ActiveProjectItem> createState() => _ActiveProjectItemState();
+  ConsumerState<_ActiveProjectItem> createState() => _ActiveProjectItemState();
 }
 
-class _ActiveProjectItemState extends State<_ActiveProjectItem> {
+class _ActiveProjectItemState extends ConsumerState<_ActiveProjectItem> {
   bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
+    final statusAsync = ref.watch(projectStatusProvider(widget.projectPath));
+    final hasChanges = statusAsync.asData?.value.isNotEmpty ?? false;
+
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
@@ -338,7 +344,19 @@ class _ActiveProjectItemState extends State<_ActiveProjectItem> {
                     ),
                   ),
                 ),
-                if (_isHovered)
+                if (hasChanges) ...[
+                  8.sW,
+                  Container(
+                    width: 6.sp,
+                    height: 6.sp,
+                    decoration: BoxDecoration(
+                      color: context.semanticColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+                if (_isHovered) ...[
+                  8.sW,
                   InkWell(
                     onTap: widget.onClose,
                     borderRadius: BorderRadius.circular(12.r),
@@ -355,6 +373,7 @@ class _ActiveProjectItemState extends State<_ActiveProjectItem> {
                       ),
                     ),
                   ),
+                ],
               ],
             ),
           ),

@@ -66,10 +66,23 @@ final recentCommitsProvider =
       return await gitService.getRecentCommits(path);
     });
 
+final projectWatcherProvider = StreamProvider.family<String, String>((
+  ref,
+  projectPath,
+) {
+  final watcherService = ref.watch(watcherServiceProvider);
+  return watcherService.events.where(
+    (eventPath) => eventPath.startsWith(projectPath),
+  );
+});
+
 final projectStatusProvider = FutureProvider.family<List<String>, String>((
   ref,
   path,
 ) async {
+  // Subscribe to changes for this project
+  ref.watch(projectWatcherProvider(path));
+
   final gitService = ref.watch(gitServiceProvider);
   return await gitService.getStatus(path);
 });
