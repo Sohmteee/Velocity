@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
@@ -42,7 +43,7 @@ class LoginScreen extends ConsumerWidget {
               ),
               24.sH,
               Text(
-                'Welcome to GitPilot',
+                'Welcome to Velocity',
                 style: GoogleFonts.lexend(
                   fontSize: 24.sp,
                   fontWeight: FontWeight.bold,
