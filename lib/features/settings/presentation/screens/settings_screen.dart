@@ -12,6 +12,7 @@ import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
+import 'package:velocity/features/feedback/presentation/widgets/feedback_dialog.dart';
 import 'package:velocity/features/settings/domain/models/settings_model.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
@@ -386,6 +387,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 16.sH,
                 _buildSection(
+                  title: 'Support',
+                  children: [
+                    _buildActionRow(
+                      title: 'Send Feedback',
+                      subtitle: 'Report bugs or request new features.',
+                      icon: IconlyLight.chat,
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => const FeedbackDialog(),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                16.sH,
+                _buildSection(
                   title: 'Danger Zone',
                   children: [
                     Container(
@@ -739,6 +757,70 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           );
         }),
       ],
+    );
+  }
+
+  Widget _buildActionRow({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8.r),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 8.h),
+          child: Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(8.w),
+                decoration: BoxDecoration(
+                  color: context.semanticColors.sidebarBackground,
+                  borderRadius: BorderRadius.circular(8.r),
+                  border: Border.all(color: context.semanticColors.border),
+                ),
+                child: Icon(
+                  icon,
+                  size: 20.sp,
+                  color: context.semanticColors.textPrimary,
+                ),
+              ),
+              16.sW,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: context.semanticColors.textPrimary,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    4.sH,
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: context.semanticColors.textSecondary,
+                        fontSize: 11.sp,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                size: 20.sp,
+                color: context.semanticColors.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
