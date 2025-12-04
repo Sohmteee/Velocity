@@ -1,5 +1,4 @@
 import 'package:bitsdojo_window/bitsdojo_window.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,22 +13,12 @@ import 'package:velocity/features/dashboard/presentation/widgets/window_title_ba
 import 'package:velocity/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:velocity/features/settings/data/repositories/settings_repository.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
-import 'package:velocity/firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   if (kReleaseMode) {
     debugPrint = (String? message, {int? wrapWidth}) {};
-  }
-
-  // Initialize Firebase
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-  } catch (e) {
-    debugPrint('Firebase initialization failed: $e');
   }
 
   // Initialize Local Notifier
@@ -96,55 +85,48 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
     double textScaleFactor;
     switch (settings.fontSize) {
       case 'Small':
-        textScaleFactor = 0.8;
-        break;
-      case 'Medium':
-        textScaleFactor = 1.0;
+        textScaleFactor = 0.75;
         break;
       case 'Large':
-        textScaleFactor = 1.2;
+        textScaleFactor = .85;
         break;
       default:
-        textScaleFactor = 1;
+        textScaleFactor = .8;
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return ScreenUtilInit(
-          designSize: const Size(1280, 800),
-          minTextAdapt: true,
-          splitScreenMode: false,
+    return ScreenUtilInit(
+      designSize: const Size(1280, 800),
+      minTextAdapt: false,
+      splitScreenMode: false,
+      builder: (context, child) {
+        return MaterialApp(
+          title: 'Velocity',
+          debugShowCheckedModeBanner: false,
+          themeMode: themeMode,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
           builder: (context, child) {
-            return MaterialApp(
-              title: 'Velocity',
-              debugShowCheckedModeBanner: false,
-              themeMode: themeMode,
-              theme: AppTheme.light,
-              darkTheme: AppTheme.dark,
-              builder: (context, child) {
-                return MediaQuery(
-                  data: MediaQuery.of(
-                    context,
-                  ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
-                  child: ToastificationWrapper(child: child!),
-                );
-              },
-              home: WindowBorder(
-                color: AppColors.border,
-                width: 1,
-                child: Column(
-                  children: [
-                    const WindowTitleBar(),
-                    Expanded(
-                      child: hasSeenOnboarding
-                          ? const DashboardScreen()
-                          : const OnboardingScreen(),
-                    ),
-                  ],
-                ),
-              ),
+            return MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+              child: ToastificationWrapper(child: child!),
             );
           },
+          home: WindowBorder(
+            color: AppColors.border,
+            width: 1,
+            child: Column(
+              children: [
+                const WindowTitleBar(),
+                Expanded(
+                  child: hasSeenOnboarding
+                      ? const DashboardScreen()
+                      : const OnboardingScreen(),
+                ),
+              ],
+            ),
+          ),
         );
       },
     );

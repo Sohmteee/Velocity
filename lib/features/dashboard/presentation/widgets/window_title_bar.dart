@@ -30,7 +30,7 @@ class WindowTitleBar extends ConsumerWidget {
                   },
                   child: SvgPicture.asset(
                     'assets/svg/sidebar.svg',
-                    height: 24.sp,
+                    height: 22.sp,
                     color: context.semanticColors.textSecondary,
                   ),
                 ),

@@ -3,18 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/auth/data/services/auth_service.dart';
+import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
 import 'package:velocity/features/auth/presentation/screens/login_screen.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class UserProfileWidget extends ConsumerWidget {
   const UserProfileWidget({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // TODO: Watch auth state
-    final isLoggedIn = false;
-    final userAvatarUrl = '';
-    final userName = 'Guest User';
-    final isPremium = false;
+    final userAsync = ref.watch(authStateProvider);
+    final user = userAsync.value;
+    final isLoggedIn = user != null;
+    final userAvatarUrl = user?.photoURL ?? '';
+    final userName = user?.displayName ?? 'User';
+
+    final settings = ref.watch(settingsProvider);
+    final isPremium = settings.isPremium;
 
     if (!isLoggedIn) {
       return InkWell(
@@ -89,7 +95,7 @@ class UserProfileWidget extends ConsumerWidget {
             backgroundColor: context.semanticColors.primary.withOpacity(0.1),
             child: userAvatarUrl.isEmpty
                 ? Text(
-                    userName[0].toUpperCase(),
+                    userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
                     style: TextStyle(
                       color: context.semanticColors.primary,
                       fontWeight: FontWeight.bold,
@@ -138,8 +144,8 @@ class UserProfileWidget extends ConsumerWidget {
               size: 18.sp,
               color: context.semanticColors.textSecondary,
             ),
-            onPressed: () {
-              // TODO: Implement Logout
+            onPressed: () async {
+              await ref.read(authServiceProvider).signOut();
             },
           ),
         ],

@@ -3,14 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class PremiumUpsellCard extends ConsumerWidget {
   const PremiumUpsellCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // TODO: Hide if already premium
-    final isPremium = false;
+    final settings = ref.watch(settingsProvider);
+    final isPremium = settings.isPremium;
 
     if (isPremium) return const SizedBox.shrink();
 
