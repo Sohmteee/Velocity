@@ -124,7 +124,7 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
 
   Future<void> connect() async {
     state = state
-        .copyWith(isLoading: true, loadingText: 'Connecting to GitHub...')
+        .copyWith(isLoading: true, loadingText: 'Signing in to GitHub...')
         .clearError();
     try {
       // Use AuthService to ensure full sign-in (Firebase + Firestore)

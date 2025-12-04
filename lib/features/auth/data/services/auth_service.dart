@@ -83,6 +83,9 @@ class AuthService {
         await _firebaseAuth.signInWithCredential(credential);
 
         await _checkAuthStatus();
+        if (_currentUser == null) {
+          throw Exception('Failed to retrieve user profile');
+        }
       }
     } catch (e) {
       print('Sign In Error: $e');
