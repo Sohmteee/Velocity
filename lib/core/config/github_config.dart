@@ -1,6 +1,8 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 class GitHubConfig {
-  static const String clientId = 'Ov23liiSuQ6i8xSYp7Nl';
-  static const String clientSecret = '***REMOVED***';
-  static const String redirectUri = 'http://localhost:4321/callback';
+  static String get clientId => dotenv.env['GITHUB_CLIENT_ID'] ?? '';
+  static String get clientSecret => dotenv.env['GITHUB_CLIENT_SECRET'] ?? '';
+  static String get redirectUri => dotenv.env['GITHUB_REDIRECT_URI'] ?? '';
   static const String scope = 'repo read:user';
 }
