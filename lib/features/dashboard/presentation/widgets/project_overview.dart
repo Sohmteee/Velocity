@@ -139,7 +139,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Left Column (2/3)
+                  // Left Column (3/5)
                   Expanded(
                     flex: 3,
                     child: Column(
@@ -197,7 +197,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         24.sH,
                         // Recent Commits - Fixed Height for ~3 items
                         SizedBox(
-                          height: 280.h,
+                          height: 210.h,
                           child: _buildCard(
                             title: 'Recent Commits',
                             child:
@@ -230,7 +230,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     ),
                   ),
                   24.sW,
-                  // Right Column (1/3)
+                  // Right Column (2/5)
                   Expanded(
                     flex: 2,
                     child: Column(
