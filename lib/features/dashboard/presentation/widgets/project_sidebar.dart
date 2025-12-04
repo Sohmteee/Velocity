@@ -280,8 +280,8 @@ class ProjectSidebar extends ConsumerWidget {
             children: [
               SvgPicture.asset(
                 iconPath,
-                width: 16.sp,
-                height: 16.sp,
+                width: 12.sp,
+                height: 12.sp,
                 colorFilter: ColorFilter.mode(
                   isSelected
                       ? context.semanticColors.primary
