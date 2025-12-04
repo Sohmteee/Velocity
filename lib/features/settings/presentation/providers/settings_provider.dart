@@ -123,6 +123,13 @@ class SettingsNotifier extends Notifier<SettingsModel> {
 
     state = newState;
     await _repository.saveSettings(state);
+
+    // Sync to Firestore
+    try {
+      await ref.read(authServiceProvider).updatePremiumStatus(value);
+    } catch (e) {
+      debugPrint('Failed to sync premium status: $e');
+    }
   }
 
   Future<void> setCommitStyle(CommitStyle value) async {

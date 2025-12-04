@@ -146,6 +146,17 @@ class AuthService {
       // Non-blocking error, don't crash app
     }
   }
+
+  Future<void> updatePremiumStatus(bool isPremium) async {
+    if (_currentUser == null) return;
+    try {
+      await _firestore.collection('users').doc(_currentUser!.uid).set({
+        'isPremium': isPremium,
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('Error updating premium status: $e');
+    }
+  }
 }
 
 final authServiceProvider = Provider<AuthService>((ref) {
