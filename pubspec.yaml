@@ -32,6 +32,8 @@ dependencies:
   window_manager: ^0.3.8
   package_info_plus: ^9.0.0
   flutter_dotenv: ^6.0.0
+  firebase_core: ^4.2.1
+  firebase_auth: ^6.1.2
 dev_dependencies:
   flutter_launcher_icons: ^0.13.1
   flutter_lints: ^6.0.0

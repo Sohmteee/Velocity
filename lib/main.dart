@@ -22,7 +22,16 @@ void main() async {
     debugPrint = (String? message, {int? wrapWidth}) {};
   }
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:velocity/firebase_options.dart';
+
+// ...
+
   await dotenv.load(fileName: ".env");
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   // Initialize Local Notifier
   await localNotifier.setup(
