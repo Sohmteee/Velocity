@@ -215,7 +215,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
           Expanded(
             child: ListView.separated(
               itemCount: features.length,
-              separatorBuilder: (_, __) => 12.sH,
+              separatorBuilder: (_, _) => 12.sH,
               itemBuilder: (context, index) {
                 final feature = features[index];
                 return Row(
