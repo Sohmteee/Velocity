@@ -154,13 +154,109 @@ class UserProfileWidget extends ConsumerWidget {
                   BlendMode.srcIn,
                 ),
               ),
-              onPressed: () async {
-                await ref.read(authServiceProvider).signOut();
-              },
+              onPressed: () => _showLogoutConfirmation(context, ref),
             ),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _showLogoutConfirmation(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: context.semanticColors.background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        insetPadding: 24.padAll,
+        contentPadding: 24.padAll,
+        actionsPadding: EdgeInsets.fromLTRB(24.w, 0, 24.w, 24.h),
+        constraints: BoxConstraints(maxWidth: 400.w),
+        title: Row(
+          children: [
+            Icon(
+              Icons.logout_rounded,
+              color: context.semanticColors.textPrimary,
+              size: 24.sp,
+            ),
+            12.sW,
+            Text(
+              'Log Out',
+              style: GoogleFonts.lexend(
+                color: context.semanticColors.textPrimary,
+                fontSize: 20.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Are you sure you want to log out?',
+              style: GoogleFonts.lexend(
+                color: context.semanticColors.textPrimary,
+                fontSize: 16.sp,
+              ),
+            ),
+            8.sH,
+            Text(
+              'Your local settings and projects will be preserved, but you will need to sign in again to access cloud features.',
+              style: GoogleFonts.lexend(
+                color: context.semanticColors.textSecondary,
+                fontSize: 14.sp,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+            ),
+            child: Text(
+              'Cancel',
+              style: GoogleFonts.lexend(
+                fontSize: 14.sp,
+                color: context.semanticColors.textSecondary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          8.sW,
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.withOpacity(0.1),
+              foregroundColor: Colors.red,
+              elevation: 0,
+              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+            child: Text(
+              'Log Out',
+              style: GoogleFonts.lexend(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await ref.read(authServiceProvider).signOut();
+    }
   }
 }
