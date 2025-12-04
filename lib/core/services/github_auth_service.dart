@@ -62,9 +62,78 @@ class GitHubAuthService {
           request.response
             ..statusCode = HttpStatus.ok
             ..headers.contentType = ContentType.html
-            ..write(
-              '<h1>Authentication Successful!</h1><p>You can close this window and return to the app.</p>',
-            );
+            ..write('''
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Authentication Successful</title>
+  <style>
+    body {
+      background-color: #0D1117;
+      color: #C9D1D9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      text-align: center;
+    }
+    .container {
+      background-color: #161B22;
+      padding: 40px;
+      border-radius: 12px;
+      border: 1px solid #30363D;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      max-width: 400px;
+      width: 90%;
+    }
+    h1 {
+      color: #FFFFFF;
+      margin-bottom: 16px;
+      font-size: 24px;
+    }
+    p {
+      color: #8B949E;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+    .icon {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 24px;
+      color: #238636;
+    }
+    .button {
+      background-color: #238636;
+      color: #ffffff;
+      padding: 12px 24px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-block;
+      transition: background-color 0.2s;
+    }
+    .button:hover {
+      background-color: #2ea043;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <svg class="icon" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+    </svg>
+    <h1>Authentication Successful!</h1>
+    <p>You have successfully signed in to Velocity. You can now close this window and return to the application.</p>
+    <a href="javascript:window.close()" class="button">Close Window</a>
+  </div>
+</body>
+</html>
+''');
           await request.response.close();
 
           await server.close();

@@ -3,6 +3,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2025-12-04
+
+### Added
+
+- **Premium Features**: Introduced a comprehensive premium subscription model.
+  - **Premium Dialog**: A detailed comparison view of Free vs. Pro plans.
+  - **Upsell Card**: A non-intrusive card in the sidebar encouraging users to upgrade.
+  - **Upgrade Flow**: Secure upgrade process that enforces user authentication.
+- **Authentication System**: Full GitHub OAuth integration.
+  - **Login Screen**: A branded login screen with "Sign in with GitHub".
+  - **User Profile**: Sidebar widget displaying user avatar, name, and plan status.
+  - **Logout Confirmation**: A safety dialog to prevent accidental logouts.
+  - **Custom Auth Page**: A beautifully styled HTML success page for the local auth server.
+- **Feedback System**: A robust in-app feedback mechanism.
+  - **Feedback Dialog**: Allows users to report bugs or request features.
+  - **Screenshot Support**: Users can now attach screenshots to their feedback.
+  - **Metadata Collection**: Automatically captures OS, app version, and build number for better debugging.
+- **UI Refinements**:
+  - **Visual Polish**: Enhanced buttons and icons with the primary brand color and GitHub branding.
+
 ## [1.0.3] - 2025-12-02
 
 ### Added

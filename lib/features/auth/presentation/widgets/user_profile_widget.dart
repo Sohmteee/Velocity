@@ -184,10 +184,14 @@ class UserProfileWidget extends ConsumerWidget {
         constraints: BoxConstraints(maxWidth: 400.w),
         title: Row(
           children: [
-            Icon(
-              Icons.logout_rounded,
-              color: context.semanticColors.textPrimary,
-              size: 24.sp,
+            SvgPicture.asset(
+              'assets/svg/user-logout.svg',
+              colorFilter: ColorFilter.mode(
+                context.semanticColors.textPrimary,
+                BlendMode.srcIn,
+              ),
+              height: 24.sp,
+              width: 24.sp,
             ),
             12.sW,
             Text(

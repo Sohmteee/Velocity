@@ -713,10 +713,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           8.sW,
                           RichText(
                             text: TextSpan(
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontFamily: 'monospace',
-                              ),
+                              style: TextStyle(fontSize: 12.sp),
                               children: [
                                 TextSpan(
                                   text: stats.split(' ')[0],
