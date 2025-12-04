@@ -15,17 +15,15 @@ import 'package:velocity/features/onboarding/presentation/screens/onboarding_scr
 import 'package:velocity/features/settings/data/repositories/settings_repository.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:velocity/firebase_options.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   if (kReleaseMode) {
     debugPrint = (String? message, {int? wrapWidth}) {};
   }
-
-import 'package:firebase_core/firebase_core.dart';
-import 'package:velocity/firebase_options.dart';
-
-// ...
 
   await dotenv.load(fileName: ".env");
 
