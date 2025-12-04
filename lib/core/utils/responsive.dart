@@ -21,7 +21,7 @@ extension ResponsiveInt on int {
   double get h => toDouble().h;
 
   /// Get responsive font size
-  double get sp => toDouble();
+  double get sp => toDouble(); // Use normal font size for now
 
   /// Get responsive radius
   double get r => toDouble().r;
