@@ -312,8 +312,8 @@ class _ActiveProjectItemState extends State<_ActiveProjectItem> {
                   widget.isActive
                       ? 'assets/svg/folder-open.svg'
                       : 'assets/svg/folder.svg',
-                  width: 16.sp,
-                  height: 16.sp,
+                  width: 14.sp,
+                  height: 14.sp,
                   colorFilter: ColorFilter.mode(
                     widget.isActive
                         ? context.semanticColors.primary
