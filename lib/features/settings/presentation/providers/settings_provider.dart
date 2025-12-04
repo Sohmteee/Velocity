@@ -100,7 +100,28 @@ class SettingsNotifier extends Notifier<SettingsModel> {
   }
 
   Future<void> setIsPremium(bool value) async {
-    state = state.copyWith(isPremium: value);
+    var newState = state.copyWith(isPremium: value);
+
+    if (!value) {
+      // Downgrading to free: Reset premium settings to free defaults
+
+      // 1. Reset Diff Truncation Level if > Medium
+      if (['High', 'Very High', 'Max'].contains(newState.diffTruncationLevel)) {
+        newState = newState.copyWith(diffTruncationLevel: 'Medium');
+      }
+
+      // 2. Reset Watcher Mode if 'All Open Tabs'
+      if (newState.watcherMode == 'All Open Tabs') {
+        newState = newState.copyWith(watcherMode: 'Active Tab Only');
+      }
+
+      // 3. Reset Commit Style if not Standard
+      if (newState.commitStyle != CommitStyle.standard) {
+        newState = newState.copyWith(commitStyle: CommitStyle.standard);
+      }
+    }
+
+    state = newState;
     await _repository.saveSettings(state);
   }
 

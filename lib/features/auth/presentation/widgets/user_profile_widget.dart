@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
@@ -79,7 +80,7 @@ class UserProfileWidget extends ConsumerWidget {
     }
 
     return Container(
-      padding: 12.padAll,
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
       decoration: BoxDecoration(
         color: context.semanticColors.sidebarBackground,
         borderRadius: BorderRadius.circular(8.r),
@@ -88,7 +89,7 @@ class UserProfileWidget extends ConsumerWidget {
       child: Row(
         children: [
           CircleAvatar(
-            radius: 16.r,
+            radius: 14.r,
             backgroundImage: userAvatarUrl.isNotEmpty
                 ? NetworkImage(userAvatarUrl)
                 : null,
@@ -99,14 +100,16 @@ class UserProfileWidget extends ConsumerWidget {
                     style: TextStyle(
                       color: context.semanticColors.primary,
                       fontWeight: FontWeight.bold,
+                      fontSize: 12.sp,
                     ),
                   )
                 : null,
           ),
-          12.sW,
+          8.sW,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Row(
                   children: [
@@ -116,7 +119,7 @@ class UserProfileWidget extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.lexend(
-                          fontSize: 14.sp,
+                          fontSize: 13.sp,
                           fontWeight: FontWeight.w500,
                           color: context.semanticColors.textPrimary,
                         ),
@@ -124,29 +127,37 @@ class UserProfileWidget extends ConsumerWidget {
                     ),
                     if (isPremium) ...[
                       4.sW,
-                      Icon(Icons.verified, size: 14.sp, color: Colors.amber),
+                      Icon(Icons.verified, size: 12.sp, color: Colors.amber),
                     ],
                   ],
                 ),
                 Text(
-                  isPremium ? 'Premium Plan' : 'Free Plan',
+                  isPremium ? 'Premium' : 'Free',
                   style: GoogleFonts.lexend(
-                    fontSize: 12.sp,
+                    fontSize: 11.sp,
                     color: context.semanticColors.textSecondary,
                   ),
                 ),
               ],
             ),
           ),
-          IconButton(
-            icon: Icon(
-              Icons.logout,
-              size: 18.sp,
-              color: context.semanticColors.textSecondary,
+          SizedBox(
+            width: 24.w,
+            height: 24.w,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              icon: SvgPicture.asset(
+                'assets/svg/user-logout.svg',
+                height: 14.sp,
+                colorFilter: ColorFilter.mode(
+                  context.semanticColors.textSecondary,
+                  BlendMode.srcIn,
+                ),
+              ),
+              onPressed: () async {
+                await ref.read(authServiceProvider).signOut();
+              },
             ),
-            onPressed: () async {
-              await ref.read(authServiceProvider).signOut();
-            },
           ),
         ],
       ),

@@ -1,0 +1,313 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_iconly/flutter_iconly.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:velocity/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
+
+class PremiumFeaturesDialog extends ConsumerWidget {
+  const PremiumFeaturesDialog({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
+      child: Container(
+        width: 800.w,
+        constraints: BoxConstraints(maxHeight: 700.h),
+        decoration: BoxDecoration(
+          color: context.semanticColors.background,
+          borderRadius: BorderRadius.circular(24.r),
+          border: Border.all(color: context.semanticColors.border),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 32,
+              offset: const Offset(0, 16),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            // Header
+            _buildHeader(context),
+
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Free Plan Column
+                  Expanded(
+                    child: _buildPlanColumn(
+                      context,
+                      title: 'Free',
+                      price: '\$0',
+                      period: '/forever',
+                      features: [
+                        _Feature('Basic AI Models', true),
+                        _Feature('Standard Commit Style', true),
+                        _Feature('Active Tab Watcher', true),
+                        _Feature('Community Support', true),
+                        _Feature('High Context Window', false),
+                        _Feature('Custom Commit Prompts', false),
+                        _Feature('Multi-Tab Watching', false),
+                      ],
+                      isPro: false,
+                    ),
+                  ),
+                  // Divider
+                  Container(width: 1, color: context.semanticColors.border),
+                  // Pro Plan Column
+                  Expanded(
+                    child: _buildPlanColumn(
+                      context,
+                      title: 'Pro',
+                      price: '\$9.99',
+                      period: '/month',
+                      features: [
+                        _Feature('Advanced AI Models', true),
+                        _Feature('All Commit Styles', true),
+                        _Feature('All Open Tabs Watcher', true),
+                        _Feature('Priority Support', true),
+                        _Feature('High Context Window', true),
+                        _Feature('Custom Commit Prompts', true),
+                        _Feature('Multi-Tab Watching', true),
+                      ],
+                      isPro: true,
+                      onUpgrade: () {
+                        ref.read(settingsProvider.notifier).setIsPremium(true);
+                        Navigator.of(context).pop();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(24.w),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: context.semanticColors.border),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Unlock Full Potential',
+                style: GoogleFonts.lexend(
+                  fontSize: 24.sp,
+                  fontWeight: FontWeight.bold,
+                  color: context.semanticColors.textPrimary,
+                ),
+              ),
+              4.sH,
+              Text(
+                'Choose the plan that fits your workflow.',
+                style: GoogleFonts.lexend(
+                  fontSize: 14.sp,
+                  color: context.semanticColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            icon: Icon(
+              Icons.close,
+              color: context.semanticColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlanColumn(
+    BuildContext context, {
+    required String title,
+    required String price,
+    required String period,
+    required List<_Feature> features,
+    required bool isPro,
+    VoidCallback? onUpgrade,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(24.w),
+      decoration: isPro
+          ? BoxDecoration(
+              color: context.semanticColors.primary.withOpacity(0.03),
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Plan Title
+          Row(
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.lexend(
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.bold,
+                  color: isPro
+                      ? context.semanticColors.primary
+                      : context.semanticColors.textPrimary,
+                ),
+              ),
+              if (isPro) ...[
+                8.sW,
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                  decoration: BoxDecoration(
+                    color: context.semanticColors.primary,
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Text(
+                    'RECOMMENDED',
+                    style: GoogleFonts.lexend(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          16.sH,
+          // Price
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                price,
+                style: GoogleFonts.lexend(
+                  fontSize: 32.sp,
+                  fontWeight: FontWeight.bold,
+                  color: context.semanticColors.textPrimary,
+                ),
+              ),
+              Text(
+                period,
+                style: GoogleFonts.lexend(
+                  fontSize: 14.sp,
+                  color: context.semanticColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          32.sH,
+          // Features
+          Expanded(
+            child: ListView.separated(
+              itemCount: features.length,
+              separatorBuilder: (_, __) => 12.sH,
+              itemBuilder: (context, index) {
+                final feature = features[index];
+                return Row(
+                  children: [
+                    Icon(
+                      feature.included
+                          ? IconlyBold.tickSquare
+                          : IconlyLight.closeSquare,
+                      size: 20.sp,
+                      color: feature.included
+                          ? (isPro
+                                ? context.semanticColors.primary
+                                : Colors.green)
+                          : context.semanticColors.textSecondary.withOpacity(
+                              0.5,
+                            ),
+                    ),
+                    12.sW,
+                    Text(
+                      feature.text,
+                      style: GoogleFonts.lexend(
+                        fontSize: 14.sp,
+                        color: feature.included
+                            ? context.semanticColors.textPrimary
+                            : context.semanticColors.textSecondary,
+                        decoration: feature.included
+                            ? null
+                            : TextDecoration.lineThrough,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          if (isPro) ...[
+            24.sH,
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: onUpgrade,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: context.semanticColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(vertical: 16.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  elevation: 0,
+                ),
+                child: Text(
+                  'Upgrade to Pro',
+                  style: GoogleFonts.lexend(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ] else ...[
+            24.sH,
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () {}, // Already on free
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: context.semanticColors.textPrimary,
+                  side: BorderSide(color: context.semanticColors.border),
+                  padding: EdgeInsets.symmetric(vertical: 16.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                ),
+                child: Text(
+                  'Current Plan',
+                  style: GoogleFonts.lexend(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Feature {
+  final String text;
+  final bool included;
+
+  _Feature(this.text, this.included);
+}

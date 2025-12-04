@@ -198,7 +198,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       subtitle: 'Choose how file changes are monitored.',
                       value: settings.watcherMode,
                       items: ['Active Tab Only', 'All Open Tabs'],
-                      onChanged: (val) => settingsNotifier.setWatcherMode(val!),
+                      onChanged: (val) {
+                        if (!settings.isPremium && val == 'All Open Tabs') {
+                          SnackbarUtils.showInfo(
+                            context,
+                            message:
+                                'Watching all open tabs is available in Premium.',
+                          );
+                          return;
+                        }
+                        settingsNotifier.setWatcherMode(val!);
+                      },
+                      itemBuilder: (context, item) {
+                        final isLocked =
+                            !settings.isPremium && item == 'All Open Tabs';
+                        return DropdownMenuItem<String>(
+                          value: item,
+                          enabled: !isLocked,
+                          child: Padding(
+                            padding: 4.padH,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  item,
+                                  style: TextStyle(
+                                    color: isLocked
+                                        ? context.semanticColors.textSecondary
+                                        : context.semanticColors.textPrimary,
+                                  ),
+                                ),
+                                if (isLocked)
+                                  SvgPicture.asset(
+                                    "assets/svg/lock.svg",
+                                    height: 14.sp,
+                                    colorFilter: ColorFilter.mode(
+                                      context.semanticColors.textSecondary,
+                                      BlendMode.srcIn,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     Divider(color: context.semanticColors.border, height: 32.h),
                     _buildToggleRow(

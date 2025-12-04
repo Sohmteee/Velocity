@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/auth/presentation/widgets/premium_features_dialog.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class PremiumUpsellCard extends ConsumerWidget {
@@ -41,7 +42,7 @@ class PremiumUpsellCard extends ConsumerWidget {
               8.sW,
               Expanded(
                 child: Text(
-                  'Upgrade to Pro',
+                  'Unlock Full Potential',
                   style: GoogleFonts.lexend(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.bold,
@@ -64,7 +65,10 @@ class PremiumUpsellCard extends ConsumerWidget {
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () {
-                // TODO: Show pricing modal
+                showDialog(
+                  context: context,
+                  builder: (context) => const PremiumFeaturesDialog(),
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: context.semanticColors.primary,
@@ -75,7 +79,7 @@ class PremiumUpsellCard extends ConsumerWidget {
                 ),
               ),
               child: Text(
-                'Upgrade',
+                'Explore Features',
                 style: GoogleFonts.lexend(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
