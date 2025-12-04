@@ -37,6 +37,7 @@ class GeminiService {
         styleInstruction = '''
 Format:
 - First line: Gitmoji + Summary (e.g., ✨ Add feature, 🐛 Fix bug)
+- Do NOT use conventional commit prefixes (e.g. do NOT use "feat:", "fix:")
 - Bullet points for details
 ''';
         break;
