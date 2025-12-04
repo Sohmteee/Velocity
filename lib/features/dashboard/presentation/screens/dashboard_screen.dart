@@ -82,8 +82,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 onItemSelected: (tab) {
                   ref.read(dashboardTabProvider.notifier).setTab(tab);
                   if (tab == DashboardTab.home ||
-                      tab == DashboardTab.allProjects) {
-                    // Clear active tab when going to Home/All Projects
+                      tab == DashboardTab.allProjects ||
+                      tab == DashboardTab.settings) {
+                    // Clear active tab when going to Home/All Projects/Settings
                     ref.read(activeTabPathProvider.notifier).set(null);
                   }
                 },
@@ -204,7 +205,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ref.read(projectTabsProvider.notifier).addTab(newProject);
     ref.read(activeTabPathProvider.notifier).set(path);
     ref.read(recentProjectsProvider.notifier).add(newProject);
-    // No need to set index, activeTabPath overrides it
+    ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
   }
 
   void _openProject(Project project) {
@@ -212,6 +213,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ref.read(projectTabsProvider.notifier).addTab(project);
     ref.read(activeTabPathProvider.notifier).set(project.path);
     ref.read(recentProjectsProvider.notifier).add(project);
-    // No need to set index, activeTabPath overrides it
+    ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
   }
 }

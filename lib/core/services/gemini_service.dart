@@ -37,7 +37,6 @@ class GeminiService {
         styleInstruction = '''
 Format:
 - First line: Gitmoji + Summary (e.g., ✨ Add feature, 🐛 Fix bug)
-- Blank line
 - Bullet points for details
 ''';
         break;
@@ -45,7 +44,6 @@ Format:
         styleInstruction = '''
 Format:
 - First line: Conventional Commit (e.g., feat: add feature, fix: resolve issue)
-- Blank line
 - Bullet points for details
 ''';
         break;
@@ -53,7 +51,6 @@ Format:
         styleInstruction = '''
 Format:
 - First line: Summary
-- Blank line
 - Detailed paragraph explaining the "why" and "how"
 ''';
         break;
@@ -64,7 +61,6 @@ Format:
           styleInstruction = '''
 Format:
 - First line: Summary (max 50 chars, no period)
-- Blank line
 - Bullet points (max 3) for details if needed
 ''';
         }
@@ -73,7 +69,6 @@ Format:
         styleInstruction = '''
 Format:
 - First line: Summary (max 50 chars, no period)
-- Blank line
 - Bullet points (max 3) for details if needed
 ''';
         break;
