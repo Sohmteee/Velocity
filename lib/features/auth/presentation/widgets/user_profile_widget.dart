@@ -43,11 +43,16 @@ class UserProfileWidget extends ConsumerWidget {
             children: [
               CircleAvatar(
                 radius: 16.r,
-                backgroundColor: context.semanticColors.hoverBackground,
-                child: Icon(
-                  Icons.person_outline,
-                  size: 18.sp,
-                  color: context.semanticColors.textSecondary,
+                backgroundColor: context.semanticColors.primary.withOpacity(
+                  0.1,
+                ),
+                child: SvgPicture.asset(
+                  'assets/svg/github.svg',
+                  width: 18.sp,
+                  colorFilter: ColorFilter.mode(
+                    context.semanticColors.primary,
+                    BlendMode.srcIn,
+                  ),
                 ),
               ),
               12.sW,
