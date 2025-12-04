@@ -81,6 +81,7 @@ Format:
     final prompt =
         '''
 Generate a git commit message for this diff.
+Write the message in STRICT PAST TENSE (e.g., "Fixed bug", "Added feature", "feat: Added feature").
 $styleInstruction
 
 Diff:
