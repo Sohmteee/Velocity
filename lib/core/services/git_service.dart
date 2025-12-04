@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -6,7 +7,7 @@ import 'package:process_run/shell.dart';
 import 'package:velocity/core/utils/mutex.dart';
 
 class GitService {
-  final Shell _shell = Shell();
+  final Shell _shell = Shell(stdoutEncoding: utf8);
   final _commitController = StreamController<String>.broadcast();
   final _lock = Mutex();
 
