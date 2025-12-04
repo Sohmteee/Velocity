@@ -1,20 +1,20 @@
 import 'dart:developer';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:velocity/features/feedback/domain/models/feedback_model.dart';
 
 class FeedbackService {
-  Future<void> submitFeedback(FeedbackModel feedback) async {
-    // TODO: Implement actual backend submission (Firebase/Discord)
-    log('Submitting Feedback:');
-    log('Type: ${feedback.type}');
-    log('Title: ${feedback.title}');
-    log('Description: ${feedback.description}');
-    log('User: ${feedback.userEmail}');
-    log('Metadata: ${feedback.metadata}');
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-    // Simulate network delay
-    await Future.delayed(const Duration(seconds: 1));
+  Future<void> submitFeedback(FeedbackModel feedback) async {
+    try {
+      await _firestore.collection('feedback').add(feedback.toJson());
+      log('Feedback submitted successfully');
+    } catch (e) {
+      log('Error submitting feedback: $e');
+      rethrow;
+    }
   }
 }
 
