@@ -52,6 +52,7 @@ Format:
         styleInstruction = '''
 Format:
 - First line: Summary
+- Do NOT use conventional commit prefixes (e.g. do NOT use "feat:", "fix:")
 - Detailed paragraph explaining the "why" and "how"
 ''';
         break;
@@ -62,6 +63,7 @@ Format:
           styleInstruction = '''
 Format:
 - First line: Summary (max 50 chars, no period)
+- Do NOT use conventional commit prefixes (e.g. do NOT use "feat:", "fix:")
 - Bullet points (max 3) for details if needed
 ''';
         }
@@ -70,6 +72,7 @@ Format:
         styleInstruction = '''
 Format:
 - First line: Summary (max 50 chars, no period)
+- Do NOT use conventional commit prefixes (e.g. do NOT use "feat:", "fix:")
 - Bullet points (max 3) for details if needed
 ''';
         break;
