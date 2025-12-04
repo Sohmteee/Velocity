@@ -392,7 +392,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     _buildActionRow(
                       title: 'Send Feedback',
                       subtitle: 'Report bugs or request new features.',
-                      icon: IconlyLight.chat,
+                      // icon: IconlyLight.chat,
                       onTap: () {
                         showDialog(
                           context: context,
@@ -763,7 +763,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget _buildActionRow({
     required String title,
     required String subtitle,
-    required IconData icon,
+    // required IconData icon,
     required VoidCallback onTap,
   }) {
     return Material(
@@ -775,20 +775,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           padding: EdgeInsets.symmetric(vertical: 8.h),
           child: Row(
             children: [
-              Container(
-                padding: EdgeInsets.all(8.w),
-                decoration: BoxDecoration(
-                  color: context.semanticColors.sidebarBackground,
-                  borderRadius: BorderRadius.circular(8.r),
-                  border: Border.all(color: context.semanticColors.border),
-                ),
-                child: Icon(
-                  icon,
-                  size: 20.sp,
-                  color: context.semanticColors.textPrimary,
-                ),
-              ),
-              16.sW,
+              // Container(
+              //   padding: EdgeInsets.all(8.w),
+              //   decoration: BoxDecoration(
+              //     color: context.semanticColors.sidebarBackground,
+              //     borderRadius: BorderRadius.circular(8.r),
+              //     border: Border.all(color: context.semanticColors.border),
+              //   ),
+              //   child: Icon(
+              //     IconlyLight.chat,
+              //     size: 20.sp,
+              //     color: context.semanticColors.textPrimary,
+              //   ),
+              // ),
+              // 16.sW,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
