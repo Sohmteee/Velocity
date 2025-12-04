@@ -246,10 +246,14 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
     state = state.where((p) => p.path != project.path).toList();
     state = [...state, project];
 
-    // Limit to 10 active tabs
-    if (state.length > 10) {
+    final settings = ref.read(settingsProvider);
+    final maxTabs = settings.isPremium ? 10 : 3;
+
+    // Limit to maxTabs active tabs
+    if (state.length > maxTabs) {
       // Remove the oldest (first in list)
-      state = state.sublist(1);
+      final removeCount = state.length - maxTabs;
+      state = state.sublist(removeCount);
     }
 
     _saveTabs();
