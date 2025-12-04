@@ -302,18 +302,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       },
                     ),
                     Divider(color: context.semanticColors.border, height: 32.h),
-                    _buildDropdownRow(
-                      title: 'Commit Style',
-                      subtitle:
-                          'Choose the personality for AI-generated commit messages.',
-                      value: settings.commitStyle.name,
-                      items: CommitStyle.values.map((e) => e.name).toList(),
-                      onChanged: (val) {
-                        final style = CommitStyle.values.firstWhere(
-                          (e) => e.name == val,
-                        );
-                        settingsNotifier.setCommitStyle(style);
-                      },
+                    _buildCommitStyleSelector(
+                      context,
+                      settings,
+                      settingsNotifier,
                     ),
                   ],
                 ),
@@ -459,6 +451,171 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
       }
     }
+  }
+
+  Widget _buildCommitStyleSelector(
+    BuildContext context,
+    SettingsModel settings,
+    SettingsNotifier notifier,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Commit Style',
+          style: TextStyle(
+            color: context.semanticColors.textPrimary,
+            fontSize: 13.sp,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        4.sH,
+        Text(
+          'Choose the personality for AI-generated commit messages.',
+          style: TextStyle(
+            color: context.semanticColors.textSecondary,
+            fontSize: 11.sp,
+          ),
+        ),
+        16.sH,
+        ...CommitStyle.values.map((style) {
+          final isSelected = settings.commitStyle == style;
+          final isLocked = !settings.isPremium && style != CommitStyle.standard;
+
+          String title;
+          String description;
+
+          switch (style) {
+            case CommitStyle.standard:
+              title = 'Standard';
+              description = 'Clear and concise commit messages.';
+              break;
+            case CommitStyle.emoji:
+              title = 'Emoji';
+              description = 'Adds expressive emojis to your commits. 🎨';
+              break;
+            case CommitStyle.conventional:
+              title = 'Conventional';
+              description =
+                  'Follows the Conventional Commits standard (feat, fix, chore).';
+              break;
+            case CommitStyle.detailed:
+              title = 'Detailed';
+              description =
+                  'Generates comprehensive explanations of your changes.';
+              break;
+            case CommitStyle.custom:
+              title = 'Custom';
+              description = 'Uses your custom prompt instructions.';
+              break;
+          }
+
+          return Padding(
+            padding: EdgeInsets.only(bottom: 8.h),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () {
+                  if (isLocked) {
+                    SnackbarUtils.showInfo(
+                      context,
+                      message:
+                          'Upgrade to Premium to unlock $title commit style.',
+                    );
+                    return;
+                  }
+                  notifier.setCommitStyle(style);
+                },
+                borderRadius: BorderRadius.circular(8.r),
+                child: Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? context.semanticColors.primary.withOpacity(0.1)
+                        : context.semanticColors.sidebarBackground,
+                    borderRadius: BorderRadius.circular(8.r),
+                    border: Border.all(
+                      color: isSelected
+                          ? context.semanticColors.primary
+                          : context.semanticColors.border,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      // Radio Button
+                      Container(
+                        width: 18.w,
+                        height: 18.w,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected
+                                ? context.semanticColors.primary
+                                : context.semanticColors.textSecondary,
+                            width: 2,
+                          ),
+                        ),
+                        child: isSelected
+                            ? Center(
+                                child: Container(
+                                  width: 10.w,
+                                  height: 10.w,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: context.semanticColors.primary,
+                                  ),
+                                ),
+                              )
+                            : null,
+                      ),
+                      12.sW,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  title,
+                                  style: TextStyle(
+                                    color: context.semanticColors.textPrimary,
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (isLocked) ...[
+                                  8.sW,
+                                  SvgPicture.asset(
+                                    "assets/svg/lock.svg",
+                                    height: 12.sp,
+                                    colorFilter: ColorFilter.mode(
+                                      context.semanticColors.textSecondary,
+                                      BlendMode.srcIn,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            2.sH,
+                            Text(
+                              description,
+                              style: TextStyle(
+                                color: context.semanticColors.textSecondary,
+                                fontSize: 11.sp,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
   }
 
   Widget _buildSection({
