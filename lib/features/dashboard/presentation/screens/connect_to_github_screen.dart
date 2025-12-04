@@ -115,7 +115,7 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
         children: [
           // Content
           Expanded(
-            child: state.isLoading
+            child: (state.isLoading || state.isCheckingAuth)
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,

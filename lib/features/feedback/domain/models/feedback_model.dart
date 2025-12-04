@@ -1,6 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+enum FeedbackType {
+  bug('bug'),
+  featureRequest('feature request'),
+  other('other');
 
-enum FeedbackType { bug, featureRequest, other }
+  final String name;
+  const FeedbackType(this.name);
+}
 
 class FeedbackModel {
   final FeedbackType type;
@@ -19,7 +24,7 @@ class FeedbackModel {
 
   Map<String, dynamic> toJson() {
     return {
-      'type': type.toString().split('.').last,
+      'type': type.name,
       'title': title,
       'description': description,
       'userEmail': userEmail,

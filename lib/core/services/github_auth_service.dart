@@ -34,7 +34,11 @@ class GitHubAuthService {
     HttpServer? server;
     try {
       // 1. Start a local server to listen for the redirect
-      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 4321);
+      server = await HttpServer.bind(
+        InternetAddress.loopbackIPv4,
+        4321,
+        shared: true,
+      );
       developer.log('Listening on localhost:${server.port}');
 
       // 2. Construct the authorization URL

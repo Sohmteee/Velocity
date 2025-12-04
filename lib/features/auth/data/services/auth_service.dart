@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide User;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:velocity/core/services/github_api_service.dart';
 import 'package:velocity/core/services/github_auth_service.dart';
@@ -101,6 +102,7 @@ class AuthService {
   ) async {
     try {
       final userDoc = _firestore.collection('users').doc(user.uid);
+      final docSnapshot = await userDoc.get();
       final now = DateTime.now();
       final today = DateTime(
         now.year,
@@ -108,8 +110,7 @@ class AuthService {
         now.day,
       ).toIso8601String().split('T')[0];
 
-      // Update User Profile
-      await userDoc.set({
+      final Map<String, dynamic> userData = {
         'uid': user.uid,
         'email': user.email,
         'displayName': user.displayName,
@@ -119,18 +120,16 @@ class AuthService {
         'publicRepos': profile['public_repos'],
         'followers': profile['followers'],
         'following': profile['following'],
-        // Don't overwrite isPremium if it exists, otherwise default to false
-        'isPremium': FieldValue.increment(0),
-      }, SetOptions(merge: true));
+      };
 
-      // Ensure isPremium defaults to false if it didn't exist
-      // The increment(0) trick works for numbers but isPremium is likely boolean.
-      // Better approach: use merge: true and only set isPremium if not exists?
-      // Firestore doesn't have "set if missing" easily in one go without reading.
-      // For now, let's assume we handle premium status separately or just init it.
-      // Actually, let's just read it once or use a safe update.
-      // A simple way to ensure it exists is to update it only if it's null, but that requires a read.
-      // Let's just set 'metadata' with merge.
+      if (!docSnapshot.exists) {
+        // New user: Initialize isPremium to false
+        userData['isPremium'] = false;
+      }
+      // If user exists, we don't include 'isPremium' in userData, so it won't be overwritten.
+
+      // Update User Profile
+      await userDoc.set(userData, SetOptions(merge: true));
 
       // Track Daily Retention
       final activityDoc = userDoc.collection('activity_log').doc(today);
