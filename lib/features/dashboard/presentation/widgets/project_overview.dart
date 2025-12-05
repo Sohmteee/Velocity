@@ -794,12 +794,18 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     final message = commit['message'] ?? '';
     final subject = message.split('\n').first;
     final author = commit['author'] ?? 'Unknown';
-    // Use the repo owner's username for avatar if available (most reliable)
-    // Falls back to extracted username from email
+    // Extract username from commit email
     final extractedUsername = commit['username'] ?? author;
-    // If repo owner is set and the author name matches the owner (case insensitive),
-    // use the repo owner's username for the avatar
-    final avatarUsername = repoOwner ?? extractedUsername;
+
+    // Determine which username to use for the avatar:
+    // - If repo owner is set and author name matches it (case insensitive), use repo owner
+    // - Otherwise, use the extracted username from the commit email
+    String avatarUsername = extractedUsername;
+    if (repoOwner != null &&
+        author.toLowerCase().contains(repoOwner.toLowerCase())) {
+      avatarUsername = repoOwner;
+    }
+
     final date = DateTime.parse(
       commit['date'] ?? DateTime.now().toIso8601String(),
     ).toLocal();
@@ -862,10 +868,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           CircleAvatar(
             radius: 14.r,
             backgroundColor: Colors.grey[800],
-            backgroundImage: NetworkImage(
+            foregroundImage: NetworkImage(
               'https://github.com/$avatarUsername.png?s=64',
             ),
-            onBackgroundImageError: (_, _) {},
+            onForegroundImageError: (_, _) {},
             child: Text(
               author.substring(0, 1).toUpperCase(),
               style: TextStyle(color: Colors.white, fontSize: 11.sp),
