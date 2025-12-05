@@ -788,6 +788,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     final message = commit['message'] ?? '';
     final subject = message.split('\n').first;
     final author = commit['author'] ?? 'Unknown';
+    final username = commit['username'] ?? author;
     final date = DateTime.parse(
       commit['date'] ?? DateTime.now().toIso8601String(),
     ).toLocal();
@@ -851,7 +852,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             radius: 14.r,
             backgroundColor: Colors.grey[800],
             backgroundImage: NetworkImage(
-              'https://github.com/$author.png?s=64',
+              'https://github.com/$username.png?s=64',
             ),
             onBackgroundImageError: (_, _) {},
             child: Text(

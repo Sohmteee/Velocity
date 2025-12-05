@@ -190,14 +190,15 @@ class GitService {
       const delimiter = '|||COMMIT|||';
       // Format:
       // Hash
-      // Author
+      // Author Name
+      // Author Email
       // Date
       // Body (Full Message)
       // Delimiter
       var result = await _shell
           .cd(path)
           .run(
-            'git log -n $count --pretty=format:"%h%n%an%n%aI%n%B%n$delimiter"',
+            'git log -n $count --pretty=format:"%h%n%an%n%ae%n%aI%n%B%n$delimiter"',
           );
 
       final output = result.outText;
@@ -208,17 +209,34 @@ class GitService {
           .where((block) => block.trim().isNotEmpty)
           .map((block) {
             final lines = block.trim().split('\n');
-            if (lines.length < 3) return <String, String>{};
+            if (lines.length < 4) return <String, String>{};
 
             final hash = lines[0].trim();
             final author = lines[1].trim();
-            final date = lines[2].trim();
+            final email = lines[2].trim();
+            final date = lines[3].trim();
             // Message is the rest, joined back together
-            final message = lines.sublist(3).join('\n').trim();
+            final message = lines.sublist(4).join('\n').trim();
+
+            // Extract GitHub username from email
+            // Handles formats like:
+            // - username@users.noreply.github.com
+            // - 12345678+username@users.noreply.github.com
+            String? username;
+            if (email.contains('@users.noreply.github.com')) {
+              final localPart = email.split('@').first;
+              if (localPart.contains('+')) {
+                username = localPart.split('+').last;
+              } else {
+                username = localPart;
+              }
+            }
 
             return {
               'hash': hash,
               'author': author,
+              'email': email,
+              'username': username ?? author, // Fallback to author name
               'date': date,
               'message': message,
             };
