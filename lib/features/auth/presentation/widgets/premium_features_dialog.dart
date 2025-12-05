@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:velocity/content/paystack_providers.dart';
+import 'package:velocity/core/providers/paystack_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
@@ -78,7 +81,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                         _Feature('Multi-Tab Watching', true),
                       ],
                       isPro: true,
-                      onUpgrade: () {
+                      onUpgrade: () async {
                         final user = ref.read(currentUserProvider);
                         if (user == null) {
                           Navigator.of(context).pop(); // Close dialog
@@ -96,8 +99,133 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                           );
                           return;
                         }
-                        ref.read(settingsProvider.notifier).setIsPremium(true);
-                        Navigator.of(context).pop();
+
+                        try {
+                          // Show loading indicator
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (context) => const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          );
+
+                          // Initialize Paystack Transaction
+                          final paystackService = ref.read(
+                            paystackServiceProvider,
+                          );
+                          final transactionData = await paystackService
+                              .initializeTransaction(
+                                email: user.email,
+                                amount: 9.99,
+                              );
+
+                          // Close loading indicator
+                          if (context.mounted) Navigator.of(context).pop();
+
+                          final authUrl = transactionData['authorization_url'];
+                          final reference = transactionData['reference'];
+
+                          if (await canLaunchUrl(Uri.parse(authUrl))) {
+                            await launchUrl(Uri.parse(authUrl));
+
+                            // Show Verification Dialog
+                            if (context.mounted) {
+                              showDialog(
+                                context: context,
+                                barrierDismissible: false,
+                                builder: (context) => AlertDialog(
+                                  title: const Text('Complete Payment'),
+                                  content: const Text(
+                                    'Please complete the payment in your browser. Once done, click the button below.',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () async {
+                                        // Show loading
+                                        showDialog(
+                                          context: context,
+                                          barrierDismissible: false,
+                                          builder: (context) => const Center(
+                                            child: CircularProgressIndicator(),
+                                          ),
+                                        );
+
+                                        final verified = await paystackService
+                                            .verifyTransaction(reference);
+
+                                        // Close loading
+                                        if (context.mounted) {
+                                          Navigator.of(context).pop();
+                                        }
+
+                                        if (verified) {
+                                          if (context.mounted) {
+                                            // Close verify dialog
+                                            Navigator.of(context).pop();
+                                            // Upgrade user
+                                            await ref
+                                                .read(settingsProvider.notifier)
+                                                .setIsPremium(true);
+                                            // Close premium dialog
+                                            Navigator.of(context).pop();
+
+                                            // Show Success Toast
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Upgrade Successful! Welcome to Pro.',
+                                                ),
+                                                backgroundColor: Colors.green,
+                                              ),
+                                            );
+                                          }
+                                        } else {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Payment verification failed. Please try again.',
+                                                ),
+                                                backgroundColor: Colors.red,
+                                              ),
+                                            );
+                                          }
+                                        }
+                                      },
+                                      child: const Text('I have paid'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+                          } else {
+                            throw 'Could not launch $authUrl';
+                          }
+                        } catch (e) {
+                          // Close loading if open (simplified error handling)
+                          if (context.mounted) Navigator.of(context).pop();
+                          debugPrint('Payment Error: $e');
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Payment Initialization Failed: $e',
+                                ),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
                       },
                     ),
                   ),
