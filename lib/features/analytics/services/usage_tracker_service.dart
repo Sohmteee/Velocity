@@ -21,15 +21,30 @@ class UsageTrackerService with WidgetsBindingObserver {
 
   String? _currentSessionId;
   DateTime? _sessionStartTime;
+  StreamSubscription? _authSubscription;
 
   UsageTrackerService(this._authService, this._firestore);
 
   void init() {
     WidgetsBinding.instance.addObserver(this);
+
+    // Try to start session immediately if user is already logged in
     _startSession();
+
+    // Also listen for auth state changes to start session when user logs in
+    _authSubscription = _authService.authStateChanges.listen((user) {
+      if (user != null && _currentSessionId == null) {
+        debugPrint('UsageTracker: User logged in, starting session');
+        _startSession();
+      } else if (user == null && _currentSessionId != null) {
+        debugPrint('UsageTracker: User logged out, stopping session');
+        _stopSession();
+      }
+    });
   }
 
   void dispose() {
+    _authSubscription?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _stopSession();
   }
