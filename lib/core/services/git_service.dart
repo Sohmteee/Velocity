@@ -421,14 +421,27 @@ class GitService {
         return null;
       }
 
-      // Get the first commit date using --reverse and -1 to get only the first commit
-      // This works on both Windows and Unix (avoiding pipe to head which is Unix-only)
+      // Get the root commit (first commit with no parents) using rev-list
+      // Then get its author date
       var result = await _shell
           .cd(path)
-          .run('git log --reverse --format="%aI" -1');
-      final dateStr = result.outText.trim();
-      if (dateStr.isEmpty) return null;
-      return DateTime.tryParse(dateStr);
+          .run('git rev-list --max-parents=0 HEAD --format="%aI"');
+
+      // Output format is:
+      // commit <hash>
+      // <date>
+      // We need to extract the date line
+      final lines = result.outText.trim().split('\n');
+      for (final line in lines) {
+        final trimmed = line.trim();
+        // Skip the "commit <hash>" line
+        if (trimmed.startsWith('commit ')) continue;
+        if (trimmed.isEmpty) continue;
+        // This should be the date
+        final parsed = DateTime.tryParse(trimmed);
+        if (parsed != null) return parsed;
+      }
+      return null;
     } catch (e) {
       debugPrint('GitService: Error getting repo creation date: $e');
       return null;
