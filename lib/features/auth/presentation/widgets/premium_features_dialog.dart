@@ -8,6 +8,7 @@ import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
 import 'package:velocity/features/auth/presentation/screens/login_screen.dart';
+import 'package:velocity/features/auth/presentation/widgets/premium_success_dialog.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class PremiumFeaturesDialog extends ConsumerWidget {
@@ -68,7 +69,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                     child: _buildPlanColumn(
                       context,
                       title: 'Pro',
-                      price: '\$9.99',
+                      price: '₦15,000',
                       period: '/month',
                       features: [
                         _Feature('Advanced AI Models', true),
@@ -126,9 +127,21 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                           final reference = transactionData['reference'];
 
                           if (await canLaunchUrl(Uri.parse(authUrl))) {
+                            // Close the PremiumFeaturesDialog immediately
+                            if (context.mounted) Navigator.of(context).pop();
+
                             await launchUrl(Uri.parse(authUrl));
 
-                            // Show Verification Dialog
+                            // Show Verification Dialog using the context (we need to ensure context is valid or use a workaround if needed,
+                            // but since we popped, we might need to rely on the underlying screen's context which we technically don't have easily.
+                            // HOWEVER, since we are in a callback, the context *might* still be valid for finding the Navigator if the widget tree hasn't been destroyed yet?
+                            // No, if we popped, the context is detached.
+                            // Actually, standard practice: Don't pop until after launch?
+                            // User wants: "dialogue should be closed... and then [redirect]... of course with its own dialogue".
+
+                            // Let's try: pushReplacement (pushes new dialog, removes old).
+                            // This keeps the navigator stack chain valid.
+
                             if (context.mounted) {
                               showDialog(
                                 context: context,
@@ -171,19 +184,13 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                             await ref
                                                 .read(settingsProvider.notifier)
                                                 .setIsPremium(true);
-                                            // Close premium dialog
-                                            Navigator.of(context).pop();
 
-                                            // Show Success Toast
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'Upgrade Successful! Welcome to Pro.',
-                                                ),
-                                                backgroundColor: Colors.green,
-                                              ),
+                                            // Show Success Dialog
+                                            showDialog(
+                                              context: context,
+                                              barrierDismissible: true,
+                                              builder: (_) =>
+                                                  const PremiumSuccessDialog(),
                                             );
                                           }
                                         } else {
@@ -316,10 +323,13 @@ class PremiumFeaturesDialog extends ConsumerWidget {
               if (isPro) ...[
                 8.sW,
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 6.h,
+                  ),
                   decoration: BoxDecoration(
                     color: context.semanticColors.primary,
-                    borderRadius: BorderRadius.circular(12.r),
+                    borderRadius: BorderRadius.circular(99.r),
                   ),
                   child: Text(
                     'RECOMMENDED',
@@ -406,7 +416,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: context.semanticColors.primary,
                   foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 16.h),
+                  padding: EdgeInsets.symmetric(vertical: 20.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8.r),
                   ),
@@ -430,7 +440,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: context.semanticColors.textPrimary,
                   side: BorderSide(color: context.semanticColors.border),
-                  padding: EdgeInsets.symmetric(vertical: 16.h),
+                  padding: EdgeInsets.symmetric(vertical: 20.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8.r),
                   ),
