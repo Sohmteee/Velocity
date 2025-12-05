@@ -37,6 +37,9 @@ class AuthService {
         // 1. Get GitHub Profile
         final profile = await _apiService.getUserProfile();
 
+        // Wait for Firebase to restore auth state
+        await _firebaseAuth.authStateChanges().first;
+
         // 2. Ensure Firebase is signed in
         if (_firebaseAuth.currentUser == null) {
           final token = await _authService.getAccessToken();

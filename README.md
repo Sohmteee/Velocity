@@ -8,67 +8,72 @@
 
 ## 🚀 Features
 
-*   **🤖 AI-Powered Commit Messages**: Leverage Google's Gemini AI to automatically generate concise and descriptive commit messages based on your file changes.
-*   **🔄 Smart Auto-Commit**: Optional background service to automatically commit changes, keeping your history granular and safe.
-*   **🐙 GitHub Integration**: Seamlessly connect, clone, and manage your GitHub repositories directly from the app.
-*   **📊 Project Dashboard**: A centralized hub to manage all your local and remote projects with real-time status updates.
-*   **👀 Real-time File Watching**: Automatically detects file changes and updates the UI instantly.
-*   **🖥️ Native Desktop Experience**: Built for performance and aesthetics on Windows (and macOS/Linux compatible).
-*   **💻 Integrated Terminal**: Execute custom Git commands without leaving the application.
-*   **🔔 Local Notifications**: Stay updated with non-intrusive desktop notifications for important events.
+* **🤖 AI-Powered Commit Messages**: Leverage Google's Gemini AI to automatically generate concise and descriptive commit messages based on your file changes.
+* **🔄 Smart Auto-Commit**: Optional background service to automatically commit changes, keeping your history granular and safe.
+* **🐙 GitHub Integration**: Seamlessly connect, clone, and manage your GitHub repositories directly from the app.
+* **📊 Project Dashboard**: A centralized hub to manage all your local and remote projects with real-time status updates.
+* **👀 Real-time File Watching**: Automatically detects file changes and updates the UI instantly.
+* **🖥️ Native Desktop Experience**: Built for performance and aesthetics on Windows (and macOS/Linux compatible).
+* **💻 Integrated Terminal**: Execute custom Git commands without leaving the application.
+* **🔔 Local Notifications**: Stay updated with non-intrusive desktop notifications for important events.
 
 ## 🛠️ Tech Stack
 
-*   **Framework**: [Flutter](https://flutter.dev/) (Dart)
-*   **State Management**: [Riverpod](https://riverpod.dev/)
-*   **AI Engine**: [Google Generative AI SDK](https://pub.dev/packages/google_generative_ai) (Gemini)
-*   **Git Operations**: `process_run` & Native Git CLI
-*   **UI Components**: Custom modern UI with `flutter_animate`, `flutter_svg`, and `google_fonts`.
+* **Framework**: [Flutter](https://flutter.dev/) (Dart)
+* **State Management**: [Riverpod](https://riverpod.dev/)
+* **AI Engine**: [Google Generative AI SDK](https://pub.dev/packages/google_generative_ai) (Gemini)
+* **Git Operations**: `process_run` & Native Git CLI
+* **UI Components**: Custom modern UI with `flutter_animate`, `flutter_svg`, and `google_fonts`.
 
 ## 🏁 Getting Started
 
 ### Prerequisites
 
-*   **Flutter SDK**: Ensure you have Flutter installed (`flutter doctor`).
-*   **Git**: Git must be installed and accessible in your system PATH.
-*   **Gemini API Key**: To use AI features, you'll need an API key from [Google AI Studio](https://aistudio.google.com/).
+* **Flutter SDK**: Ensure you have Flutter installed (`flutter doctor`).
+* **Git**: Git must be installed and accessible in your system PATH.
+* **Gemini API Key**: To use AI features, you'll need an API key from [Google AI Studio](https://aistudio.google.com/).
 
 ### Installation
 
-1.  **Clone the repository:**
+1. **Clone the repository:**
+
     ```bash
-    git clone https://github.com/sohmteee/gitpilot.git
-    cd gitpilot
+    git clone https://github.com/sohmteee/Velocity.git
+    cd Velocity
     ```
 
-2.  **Install dependencies:**
+2. **Install dependencies:**
+
     ```bash
     flutter pub get
     ```
 
-3.  **Run the application:**
+3. **Run the application:**
+
     ```bash
     flutter run -d windows
     ```
+
     *(Or use `macos` / `linux` if you are on those platforms)*
 
 ## ⚙️ Configuration
 
 ### Setting up AI Features
-1.  Launch Velocity.
-2.  Navigate to **Settings** (Gear icon).
-3.  Enter your **Gemini API Key** in the designated field.
-4.  (Optional) Configure your GitHub Personal Access Token for private repo access.
+
+1. Launch Velocity.
+2. Navigate to **Settings** (Gear icon).
+3. Enter your **Gemini API Key** in the designated field.
+4. (Optional) Configure your GitHub Personal Access Token for private repo access.
 
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
 
-1.  Fork the project
-2.  Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3.  Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4.  Push to the branch (`git push origin feature/AmazingFeature`)
-5.  Open a Pull Request
+1. Fork the project
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
 
 ## 📄 License
 

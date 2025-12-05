@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -6,6 +8,7 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/auth/presentation/widgets/premium_upsell_card.dart';
 import 'package:velocity/features/auth/presentation/widgets/user_profile_widget.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
@@ -94,6 +97,16 @@ class ProjectSidebar extends ConsumerWidget {
                     projectPath: project.path,
                     isActive: isActive,
                     onTap: () {
+                      if (!Directory(project.path).existsSync()) {
+                        SnackbarUtils.showError(
+                          context,
+                          message: 'Project path not found: ${project.path}',
+                        );
+                        ref
+                            .read(projectTabsProvider.notifier)
+                            .closeTab(project.path);
+                        return;
+                      }
                       ref
                           .read(activeTabPathProvider.notifier)
                           .set(project.path);

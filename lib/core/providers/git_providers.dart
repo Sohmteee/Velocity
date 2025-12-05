@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:velocity/core/services/auto_commit_service.dart';
@@ -188,7 +190,17 @@ class RecentProjectsNotifier extends Notifier<List<Project>> {
   Future<void> _loadRecent() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonList = prefs.getStringList(_recentKey) ?? [];
-    state = jsonList.map((json) => Project.fromJson(jsonDecode(json))).toList();
+    final projects = jsonList
+        .map((json) => Project.fromJson(jsonDecode(json)))
+        .toList();
+
+    // Filter out non-existent paths
+    state = projects.where((p) => Directory(p.path).existsSync()).toList();
+
+    // If we filtered any out, save the clean list
+    if (state.length != projects.length) {
+      _saveRecent();
+    }
   }
 
   Future<void> _saveRecent() async {
@@ -243,7 +255,17 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
   Future<void> _loadTabs() async {
     final prefs = await SharedPreferences.getInstance();
     final tabsJson = prefs.getStringList(_tabsKey) ?? [];
-    state = tabsJson.map((json) => Project.fromJson(jsonDecode(json))).toList();
+    final projects = tabsJson
+        .map((json) => Project.fromJson(jsonDecode(json)))
+        .toList();
+
+    // Filter out non-existent paths
+    state = projects.where((p) => Directory(p.path).existsSync()).toList();
+
+    // If we filtered any out, save the clean list
+    if (state.length != projects.length) {
+      _saveTabs();
+    }
   }
 
   Future<void> _saveTabs() async {
@@ -300,7 +322,15 @@ class ActiveTabPathNotifier extends Notifier<String?> {
       state = null;
       return;
     }
-    state = prefs.getString(_activeTabKey);
+    final path = prefs.getString(_activeTabKey);
+
+    if (path != null && !Directory(path).existsSync()) {
+      // Path no longer exists
+      state = null;
+      await prefs.remove(_activeTabKey);
+    } else {
+      state = path;
+    }
   }
 
   Future<void> set(String? path) async {
@@ -410,7 +440,11 @@ class WatcherManagerNotifier extends Notifier<void> {
 
     // Start watching
     for (final path in desiredPaths) {
-      watcherService.watch(path);
+      if (Directory(path).existsSync()) {
+        watcherService.watch(path);
+      } else {
+        debugPrint('WatcherManager: Skipping non-existent path: $path');
+      }
     }
 
     // Cleanup on dispose (when dependencies change or app closes)
