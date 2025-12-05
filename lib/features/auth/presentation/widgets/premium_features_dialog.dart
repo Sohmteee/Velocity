@@ -129,6 +129,12 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                             'Premium: Got auth URL and reference: $reference',
                           );
 
+                          // IMPORTANT: Capture the notifier BEFORE popping any dialogs
+                          // Otherwise ref becomes invalid after widget unmounts
+                          final settingsNotifier = ref.read(
+                            settingsProvider.notifier,
+                          );
+
                           if (await canLaunchUrl(Uri.parse(authUrl))) {
                             debugPrint(
                               'Premium: Launching browser for payment...',
@@ -188,10 +194,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                             'Premium: Payment verified! Upgrading user...',
                                           );
 
-                                          // IMPORTANT: Capture the notifier BEFORE popping to avoid unmounted ref error
-                                          final settingsNotifier = ref.read(
-                                            settingsProvider.notifier,
-                                          );
+                                          // settingsNotifier was captured before popping the premium dialog
 
                                           if (dialogContext.mounted) {
                                             // Close verify dialog
