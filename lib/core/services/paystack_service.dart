@@ -7,16 +7,25 @@ import 'package:http/http.dart' as http;
 class PaystackService {
   static const String _baseUrl = 'https://api.paystack.co';
 
+  /// Initialize a subscription transaction using the Paystack Plan
   Future<Map<String, dynamic>> initializeTransaction({
     required String email,
-    required double amount,
+    required double
+    amount, // kept for API compatibility, but plan defines amount
   }) async {
     final secretKey = dotenv.env['PAYSTACK_SECRET_KEY'];
+    final planCode = dotenv.env['PAYSTACK_PLAN_CODE'];
+
     if (secretKey == null) {
       throw Exception('Paystack secret key not found in .env');
     }
+    if (planCode == null) {
+      throw Exception('Paystack plan code not found in .env');
+    }
 
     try {
+      debugPrint('Paystack: Initializing subscription with plan: $planCode');
+
       final response = await http.post(
         Uri.parse('$_baseUrl/transaction/initialize'),
         headers: {
@@ -25,27 +34,19 @@ class PaystackService {
         },
         body: jsonEncode({
           'email': email,
-          // Fixed to 15,000 NGN to match UI exactly
-          'amount': 15000 * 100,
-          'callback_url':
-              'https://google.com', // Success redirect to avoid localhost error
-          'channels': [
-            'card',
-            'bank',
-            'ussd',
-            'qr',
-            'mobile_money',
-            'bank_transfer',
-          ],
+          'plan': planCode, // Use plan for recurring subscription
+          'callback_url': 'https://google.com', // Success redirect
+          'channels': ['card'], // Card only for subscriptions
         }),
       );
 
       final data = jsonDecode(response.body);
+      debugPrint('Paystack: Init response: ${response.body}');
 
       if (response.statusCode == 200 && data['status'] == true) {
         return data['data'];
       } else {
-        throw Exception(data['message'] ?? 'Failed to initialize transaction');
+        throw Exception(data['message'] ?? 'Failed to initialize subscription');
       }
     } catch (e) {
       debugPrint('Paystack Init Error: $e');

@@ -21,7 +21,7 @@ class UserProfileWidget extends ConsumerWidget {
     final userName = user?.displayName ?? 'User';
 
     final settings = ref.watch(settingsProvider);
-    final isPremium = settings.isPremium;
+    final isPro = settings.isPro;
 
     if (!isLoggedIn) {
       return InkWell(
@@ -130,14 +130,14 @@ class UserProfileWidget extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    if (isPremium) ...[
+                    if (isPro) ...[
                       4.sW,
                       Icon(Icons.verified, size: 12.sp, color: Colors.amber),
                     ],
                   ],
                 ),
                 Text(
-                  isPremium ? 'Premium' : 'Free',
+                  isPro ? 'Pro' : 'Free',
                   style: GoogleFonts.lexend(
                     fontSize: 11.sp,
                     color: context.semanticColors.textSecondary,

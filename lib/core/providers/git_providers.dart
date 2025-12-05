@@ -290,7 +290,7 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
     state = [...state, project];
 
     final settings = ref.read(settingsProvider);
-    final maxTabs = settings.isPremium ? 10 : 3;
+    final maxTabs = settings.isPro ? 10 : 3;
 
     // Limit to maxTabs active tabs
     if (state.length > maxTabs) {

@@ -61,7 +61,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               8.sH,
               Text(
-                'Sign in to sync your settings and unlock premium features.',
+                'Sign in to sync your settings and unlock pro features.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.lexend(
                   fontSize: 14.sp,

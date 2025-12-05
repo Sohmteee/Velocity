@@ -200,11 +200,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       value: settings.watcherMode,
                       items: ['Active Tab Only', 'All Open Tabs'],
                       onChanged: (val) {
-                        if (!settings.isPremium && val == 'All Open Tabs') {
+                        if (!settings.isPro && val == 'All Open Tabs') {
                           SnackbarUtils.showInfo(
                             context,
                             message:
-                                'Watching all open tabs is available in Premium.',
+                                'Watching all open tabs is available in Pro.',
                           );
                           return;
                         }
@@ -212,7 +212,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       },
                       itemBuilder: (context, item) {
                         final isLocked =
-                            !settings.isPremium && item == 'All Open Tabs';
+                            !settings.isPro && item == 'All Open Tabs';
                         return DropdownMenuItem<String>(
                           value: item,
                           enabled: !isLocked,
@@ -317,13 +317,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       value: settings.diffTruncationLevel,
                       items: ['Low', 'Medium', 'High', 'Very High', 'Max'],
                       onChanged: (val) {
-                        if (!settings.isPremium &&
+                        if (!settings.isPro &&
                             ['High', 'Very High', 'Max'].contains(val)) {
                           // Show upgrade dialog or snackbar
                           SnackbarUtils.showInfo(
                             context,
                             message:
-                                'High truncation levels are available in Premium.',
+                                'High truncation levels are available in Pro.',
                           );
                           return;
                         }
@@ -331,7 +331,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       },
                       itemBuilder: (context, item) {
                         final isLocked =
-                            !settings.isPremium &&
+                            !settings.isPro &&
                             ['High', 'Very High', 'Max'].contains(item);
                         return DropdownMenuItem<String>(
                           value: item,
@@ -374,14 +374,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 16.sH,
                 _buildSection(
-                  title: 'Premium (Debug)',
+                  title: 'Pro (Debug)',
                   children: [
                     _buildToggleRow(
-                      title: 'Unlock Premium Features',
-                      subtitle:
-                          'Toggle this to test Premium features (Dev only).',
-                      value: settings.isPremium,
-                      onChanged: (val) => settingsNotifier.setIsPremium(val),
+                      title: 'Unlock Pro Features',
+                      subtitle: 'Toggle this to test Pro features (Dev only).',
+                      value: settings.isPro,
+                      onChanged: (val) => settingsNotifier.setIsPro(val),
                     ),
                   ],
                 ),
@@ -560,7 +559,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         16.sH,
         ...CommitStyle.values.map((style) {
           final isSelected = settings.commitStyle == style;
-          final isLocked = !settings.isPremium && style != CommitStyle.standard;
+          final isLocked = !settings.isPro && style != CommitStyle.standard;
 
           String title;
           String description;
@@ -614,7 +613,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           SnackbarUtils.showInfo(
                             context,
                             message:
-                                'Upgrade to Premium to unlock $title commit style.',
+                                'Upgrade to Pro to unlock $title commit style.',
                           );
                           return;
                         }

@@ -11,7 +11,7 @@ class SettingsModel {
   final String fontSize;
   final String watcherMode; // 'Active Tab Only' or 'All Open Tabs'
   final bool checkForUpdates;
-  final bool isPremium;
+  final bool isPro;
   final CommitStyle commitStyle;
   final String customCommitPrompt;
 
@@ -26,7 +26,7 @@ class SettingsModel {
     this.fontSize = 'Medium',
     this.watcherMode = 'Active Tab Only',
     this.checkForUpdates = true,
-    this.isPremium = false,
+    this.isPro = false,
     this.commitStyle = CommitStyle.standard,
     this.customCommitPrompt = '',
   });
@@ -42,7 +42,7 @@ class SettingsModel {
     String? fontSize,
     String? watcherMode,
     bool? checkForUpdates,
-    bool? isPremium,
+    bool? isPro,
     CommitStyle? commitStyle,
     String? customCommitPrompt,
   }) {
@@ -58,7 +58,7 @@ class SettingsModel {
       fontSize: fontSize ?? this.fontSize,
       watcherMode: watcherMode ?? this.watcherMode,
       checkForUpdates: checkForUpdates ?? this.checkForUpdates,
-      isPremium: isPremium ?? this.isPremium,
+      isPro: isPro ?? this.isPro,
       commitStyle: commitStyle ?? this.commitStyle,
       customCommitPrompt: customCommitPrompt ?? this.customCommitPrompt,
     );

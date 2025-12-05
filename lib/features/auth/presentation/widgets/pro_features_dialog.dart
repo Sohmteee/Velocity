@@ -8,11 +8,11 @@ import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
 import 'package:velocity/features/auth/presentation/screens/login_screen.dart';
-import 'package:velocity/features/auth/presentation/widgets/premium_success_dialog.dart';
+import 'package:velocity/features/auth/presentation/widgets/pro_success_dialog.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
-class PremiumFeaturesDialog extends ConsumerWidget {
-  const PremiumFeaturesDialog({super.key});
+class ProFeaturesDialog extends ConsumerWidget {
+  const ProFeaturesDialog({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,7 +92,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                 showDialog(
                                   context: context,
                                   builder: (context) =>
-                                      const PremiumFeaturesDialog(),
+                                      const ProFeaturesDialog(),
                                 );
                               },
                             ),
@@ -126,7 +126,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                           final authUrl = transactionData['authorization_url'];
                           final reference = transactionData['reference'];
                           debugPrint(
-                            'Premium: Got auth URL and reference: $reference',
+                            'Pro: Got auth URL and reference: $reference',
                           );
 
                           // IMPORTANT: Capture the notifier BEFORE popping any dialogs
@@ -136,14 +136,12 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                           );
 
                           if (await canLaunchUrl(Uri.parse(authUrl))) {
-                            debugPrint(
-                              'Premium: Launching browser for payment...',
-                            );
+                            debugPrint('Pro: Launching browser for payment...');
                             await launchUrl(Uri.parse(authUrl));
 
                             // Show Verification Dialog (replaces the current dialog)
                             if (context.mounted) {
-                              // First close the Premium dialog
+                              // First close the Pro dialog
                               Navigator.of(context).pop();
 
                               // Then show verification dialog
@@ -164,7 +162,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                     FilledButton(
                                       onPressed: () async {
                                         debugPrint(
-                                          'Premium: User clicked "I have paid"',
+                                          'Pro: User clicked "I have paid"',
                                         );
                                         // Show loading
                                         showDialog(
@@ -176,12 +174,12 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                         );
 
                                         debugPrint(
-                                          'Premium: Calling verifyTransaction...',
+                                          'Pro: Calling verifyTransaction...',
                                         );
                                         final verified = await paystackService
                                             .verifyTransaction(reference);
                                         debugPrint(
-                                          'Premium: Verification result: $verified',
+                                          'Pro: Verification result: $verified',
                                         );
 
                                         // Close loading
@@ -191,10 +189,10 @@ class PremiumFeaturesDialog extends ConsumerWidget {
 
                                         if (verified) {
                                           debugPrint(
-                                            'Premium: Payment verified! Upgrading user...',
+                                            'Pro: Payment verified! Upgrading user...',
                                           );
 
-                                          // settingsNotifier was captured before popping the premium dialog
+                                          // settingsNotifier was captured before popping the pro dialog
 
                                           if (dialogContext.mounted) {
                                             // Get the root navigator context BEFORE popping
@@ -208,29 +206,29 @@ class PremiumFeaturesDialog extends ConsumerWidget {
 
                                             // Upgrade user (using captured notifier)
                                             debugPrint(
-                                              'Premium: Calling setIsPremium(true)...',
+                                              'Pro: Calling setIsPro(true)...',
                                             );
-                                            await settingsNotifier.setIsPremium(
+                                            await settingsNotifier.setIsPro(
                                               true,
                                             );
                                             debugPrint(
-                                              'Premium: setIsPremium completed!',
+                                              'Pro: setIsPro completed!',
                                             );
 
                                             // Show Success Dialog using root context
                                             debugPrint(
-                                              'Premium: Showing success dialog...',
+                                              'Pro: Showing success dialog...',
                                             );
                                             showDialog(
                                               context: rootContext,
                                               barrierDismissible: true,
                                               builder: (_) =>
-                                                  const PremiumSuccessDialog(),
+                                                  const ProSuccessDialog(),
                                             );
                                           }
                                         } else {
                                           debugPrint(
-                                            'Premium: Verification FAILED!',
+                                            'Pro: Verification FAILED!',
                                           );
                                           if (dialogContext.mounted) {
                                             ScaffoldMessenger.of(

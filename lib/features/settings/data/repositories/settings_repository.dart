@@ -15,7 +15,7 @@ class SettingsRepository {
   static const String _watcherModeKey = 'watcher_mode';
   static const String _checkForUpdatesKey = 'check_for_updates';
   static const String _hasSeenOnboardingKey = 'has_seen_onboarding';
-  static const String _isPremiumKey = 'is_premium';
+  static const String _isProKey = 'is_pro';
   static const String _commitStyleKey = 'commit_style';
   static const String _customCommitPromptKey = 'custom_commit_prompt';
 
@@ -52,7 +52,7 @@ class SettingsRepository {
       fontSize: prefs.getString(_fontSizeKey) ?? 'Medium',
       watcherMode: prefs.getString(_watcherModeKey) ?? 'Active Tab Only',
       checkForUpdates: prefs.getBool(_checkForUpdatesKey) ?? true,
-      isPremium: prefs.getBool(_isPremiumKey) ?? false,
+      isPro: prefs.getBool(_isProKey) ?? false,
       commitStyle: commitStyle,
       customCommitPrompt: prefs.getString(_customCommitPromptKey) ?? '',
     );
@@ -85,7 +85,7 @@ class SettingsRepository {
     await prefs.setString(_fontSizeKey, settings.fontSize);
     await prefs.setString(_watcherModeKey, settings.watcherMode);
     await prefs.setBool(_checkForUpdatesKey, settings.checkForUpdates);
-    await prefs.setBool(_isPremiumKey, settings.isPremium);
+    await prefs.setBool(_isProKey, settings.isPro);
     await prefs.setString(_commitStyleKey, settings.commitStyle.name);
     await prefs.setString(_customCommitPromptKey, settings.customCommitPrompt);
 

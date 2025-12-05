@@ -9,7 +9,7 @@ import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
-import 'package:velocity/features/auth/presentation/widgets/premium_upsell_card.dart';
+import 'package:velocity/features/auth/presentation/widgets/pro_upsell_card.dart';
 import 'package:velocity/features/auth/presentation/widgets/user_profile_widget.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
@@ -155,7 +155,7 @@ class ProjectSidebar extends ConsumerWidget {
           ] else
             const Spacer(),
 
-          if (!isCollapsed) const PremiumUpsellCard(),
+          if (!isCollapsed) const ProUpsellCard(),
 
           // Settings Item
           Padding(

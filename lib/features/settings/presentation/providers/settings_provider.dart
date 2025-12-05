@@ -39,13 +39,13 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     _repository = ref.watch(settingsRepositoryProvider);
     _loadSettings();
 
-    // Listen to Auth changes to sync Premium status from backend
+    // Listen to Auth changes to sync Pro status from backend
     ref.listen(authServiceProvider.select((s) => s.currentUser), (prev, next) {
-      if (next != null && next.isPremium != state.isPremium) {
+      if (next != null && next.isPro != state.isPro) {
         debugPrint(
-          'Syncing Premium Status from User: ${next.isPremium} (Local was: ${state.isPremium})',
+          'Syncing Pro Status from User: ${next.isPro} (Local was: ${state.isPro})',
         );
-        setIsPremium(next.isPremium);
+        setIsPro(next.isPro);
       }
     });
 
@@ -111,11 +111,11 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     await _repository.saveSettings(state);
   }
 
-  Future<void> setIsPremium(bool value) async {
-    var newState = state.copyWith(isPremium: value);
+  Future<void> setIsPro(bool value) async {
+    var newState = state.copyWith(isPro: value);
 
     if (!value) {
-      // Downgrading to free: Reset premium settings to free defaults
+      // Downgrading to free: Reset pro settings to free defaults
 
       // 1. Reset Diff Truncation Level if > Medium
       if (['High', 'Very High', 'Max'].contains(newState.diffTruncationLevel)) {
@@ -138,9 +138,9 @@ class SettingsNotifier extends Notifier<SettingsModel> {
 
     // Sync to Firestore
     try {
-      await ref.read(authServiceProvider).updatePremiumStatus(value);
+      await ref.read(authServiceProvider).updateProStatus(value);
     } catch (e) {
-      debugPrint('Failed to sync premium status: $e');
+      debugPrint('Failed to sync pro status: $e');
     }
   }
 

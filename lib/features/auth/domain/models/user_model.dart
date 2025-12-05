@@ -3,13 +3,13 @@ class User {
   final String? email;
   final String? displayName;
   final String? photoURL;
-  final bool isPremium;
+  final bool isPro;
 
   User({
     required this.uid,
     this.email,
     this.displayName,
     this.photoURL,
-    this.isPremium = false,
+    this.isPro = false,
   });
 }

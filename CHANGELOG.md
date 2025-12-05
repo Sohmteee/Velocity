@@ -7,8 +7,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- **Premium Features**: Introduced a comprehensive premium subscription model.
-  - **Premium Dialog**: A detailed comparison view of Free vs. Pro plans.
+- **Pro Features**: Introduced a comprehensive pro subscription model.
+  - **Pro Dialog**: A detailed comparison view of Free vs. Pro plans.
   - **Upsell Card**: A non-intrusive card in the sidebar encouraging users to upgrade.
   - **Upgrade Flow**: Secure upgrade process that enforces user authentication.
 - **Authentication System**: Full GitHub OAuth integration.
@@ -28,7 +28,7 @@ All notable changes to this project will be documented in this file.
   - **Heartbeat Sync**: Optimized "heartbeat" mechanism to sync data every 5 minutes with minimal database costs.
 - **Productivity Features**:
   - **Uncommitted Changes Indicator**: Added a visual dot indicator in the sidebar for projects with uncommitted changes.
-  - **Premium Sync**: Premium status changes in Settings are now instantly synced to the cloud.
+  - **Pro Sync**: Pro status changes in Settings are now instantly synced to the cloud.
 - **UX Improvements**:
   - **Loading States**: Added "Signing in..." loading state to the Login screen.
   - **Streamlined Auth**: Improved the "Connect to GitHub" flow to prevent redundant sign-in prompts.

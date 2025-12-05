@@ -42,17 +42,17 @@ class AuthService {
         if (profile != null) {
           final uid = profile['id'].toString();
 
-          // Check Firestore for existing user data (specifically isPremium)
+          // Check Firestore for existing user data (specifically isPro)
           final existingDoc = await _firestore.getDocument('users', uid);
-          final isPremium = existingDoc?['isPremium'] ?? false;
-          debugPrint('AuthService: User isPremium from Firestore: $isPremium');
+          final isPro = existingDoc?['isPro'] ?? false;
+          debugPrint('AuthService: User isPro from Firestore: $isPro');
 
           final user = User(
             uid: uid,
             email: profile['email'] ?? '',
             displayName: profile['name'] ?? profile['login'] ?? 'User',
             photoURL: profile['avatar_url'] ?? '',
-            isPremium: isPremium,
+            isPro: isPro,
           );
 
           _updateUser(user);
@@ -121,8 +121,8 @@ class AuthService {
       };
 
       if (existingDoc == null) {
-        // New user: Initialize isPremium to false
-        userData['isPremium'] = false;
+        // New user: Initialize isPro to false
+        userData['isPro'] = false;
       }
 
       // Update User Profile
@@ -146,14 +146,14 @@ class AuthService {
     }
   }
 
-  Future<void> updatePremiumStatus(bool isPremium) async {
+  Future<void> updateProStatus(bool isPro) async {
     if (_currentUser == null) return;
     try {
       await _firestore.setDocument('users', _currentUser!.uid, {
-        'isPremium': isPremium,
+        'isPro': isPro,
       }, merge: true);
     } catch (e) {
-      debugPrint('Error updating premium status: $e');
+      debugPrint('Error updating pro status: $e');
     }
   }
 }

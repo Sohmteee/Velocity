@@ -3,18 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
-import 'package:velocity/features/auth/presentation/widgets/premium_features_dialog.dart';
+import 'package:velocity/features/auth/presentation/widgets/pro_features_dialog.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
-class PremiumUpsellCard extends ConsumerWidget {
-  const PremiumUpsellCard({super.key});
+class ProUpsellCard extends ConsumerWidget {
+  const ProUpsellCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
-    final isPremium = settings.isPremium;
+    final isPro = settings.isPro;
 
-    if (isPremium) return const SizedBox.shrink();
+    if (isPro) return const SizedBox.shrink();
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
@@ -67,7 +67,7 @@ class PremiumUpsellCard extends ConsumerWidget {
               onPressed: () {
                 showDialog(
                   context: context,
-                  builder: (context) => const PremiumFeaturesDialog(),
+                  builder: (context) => const ProFeaturesDialog(),
                 );
               },
               style: ElevatedButton.styleFrom(

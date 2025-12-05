@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 
-class PremiumSuccessDialog extends StatelessWidget {
-  const PremiumSuccessDialog({super.key});
+class ProSuccessDialog extends StatelessWidget {
+  const ProSuccessDialog({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -30,17 +31,21 @@ class PremiumSuccessDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Icon
+            // Icon - App Logo
             Container(
               padding: EdgeInsets.all(20.w),
               decoration: BoxDecoration(
                 color: context.semanticColors.primary.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                IconlyBold.star,
-                size: 48.sp,
-                color: context.semanticColors.primary,
+              child: SvgPicture.asset(
+                'assets/svg/icon.svg',
+                width: 48.w,
+                height: 48.h,
+                colorFilter: ColorFilter.mode(
+                  context.semanticColors.primary,
+                  BlendMode.srcIn,
+                ),
               ),
             ),
             24.sH,
@@ -78,9 +83,13 @@ class PremiumSuccessDialog extends StatelessWidget {
                 children: [
                   _buildFeatureItem(context, 'Advanced AI Models'),
                   12.sH,
+                  _buildFeatureItem(context, 'All Commit Styles'),
+                  12.sH,
+                  _buildFeatureItem(context, 'All Open Tabs Watcher'),
+                  12.sH,
                   _buildFeatureItem(context, 'Priority Support'),
                   12.sH,
-                  _buildFeatureItem(context, 'Unlimited Watcher Tabs'),
+                  _buildFeatureItem(context, 'High Context Window'),
                   12.sH,
                   _buildFeatureItem(context, 'Custom Commit Prompts'),
                 ],
