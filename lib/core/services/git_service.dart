@@ -421,9 +421,11 @@ class GitService {
         return null;
       }
 
+      // Get the first commit date using --reverse and -1 to get only the first commit
+      // This works on both Windows and Unix (avoiding pipe to head which is Unix-only)
       var result = await _shell
           .cd(path)
-          .run('git log --reverse --format="%aI" | head -1');
+          .run('git log --reverse --format="%aI" -1');
       final dateStr = result.outText.trim();
       if (dateStr.isEmpty) return null;
       return DateTime.tryParse(dateStr);

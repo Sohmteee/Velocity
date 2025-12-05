@@ -89,7 +89,7 @@ final projectStatusProvider = FutureProvider.family<List<String>, String>((
   return await gitService.getStatus(path);
 });
 
-final diffStatsProvider = FutureProvider.family<Map<String, String>, String>((
+final diffStatsProvider = FutureProvider.family<Map<String, dynamic>, String>((
   ref,
   path,
 ) async {
@@ -139,29 +139,50 @@ final repoCreationDateProvider = FutureProvider.family<DateTime?, String>((
   return await gitService.getRepoCreationDate(path);
 });
 
-final lastFetchDateProvider = FutureProvider.family<DateTime?, String>((
-  ref,
-  path,
-) async {
-  final gitService = ref.watch(gitServiceProvider);
-  return await gitService.getLastFetchDate(path);
-});
-
+// Sync status provider - tracks ahead/behind commits relative to remote
 final syncStatusProvider = FutureProvider.family<Map<String, int>?, String>((
   ref,
   path,
 ) async {
   final gitService = ref.watch(gitServiceProvider);
-  return await gitService.getSyncStatus(path);
+  try {
+    // Fetch first to get latest remote info
+    await gitService.runGitCommand(['fetch', 'origin'], path);
+
+    // Get current branch
+    final branch = await gitService.getCurrentBranch(path);
+
+    // Get ahead/behind counts
+    final result = await gitService.runGitCommand([
+      'rev-list',
+      '--left-right',
+      '--count',
+      '$branch...origin/$branch',
+    ], path);
+
+    final parts = result.trim().split(RegExp(r'\s+'));
+    if (parts.length >= 2) {
+      return {
+        'ahead': int.tryParse(parts[0]) ?? 0,
+        'behind': int.tryParse(parts[1]) ?? 0,
+      };
+    }
+    return {'ahead': 0, 'behind': 0};
+  } catch (e) {
+    debugPrint('SyncStatus Error: $e');
+    return null;
+  }
 });
 
-final commitActivityProvider =
-    FutureProvider.family<Map<DateTime, int>, String>((ref, path) async {
-      // Watch recentCommitsProvider to auto-refresh when commits change
-      ref.watch(recentCommitsProvider(path));
-      final gitService = ref.watch(gitServiceProvider);
-      return await gitService.getCommitActivity(path);
-    });
+final commitActivityProvider = FutureProvider.family<Map<String, int>, String>((
+  ref,
+  path,
+) async {
+  // Watch recentCommitsProvider to auto-refresh when commits change
+  ref.watch(recentCommitsProvider(path));
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getCommitActivity(path);
+});
 
 final totalCommitCountProvider = FutureProvider.family<int, String>((
   ref,
