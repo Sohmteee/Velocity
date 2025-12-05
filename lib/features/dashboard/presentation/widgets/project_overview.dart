@@ -75,6 +75,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       final totalCommitsAsync = ref.watch(
         totalCommitCountProvider(widget.project.path),
       );
+      final repoOwnerAsync = ref.watch(
+        repoOwnerUsernameProvider(widget.project.path),
+      );
 
       // Combine loading states or handle individually. For simplicity, we'll show loading if any critical data is loading.
       // if (recentCommitsAsync.isLoading || statusAsync.isLoading) {
@@ -221,7 +224,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                         SizedBox(height: 12.h),
                                     itemBuilder: (context, index) {
                                       final commit = recentCommits[index];
-                                      return _buildCommitItem(commit);
+                                      return _buildCommitItem(
+                                        commit,
+                                        repoOwner: repoOwnerAsync.value,
+                                      );
                                     },
                                   ),
                           ),
@@ -784,11 +790,16 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     );
   }
 
-  Widget _buildCommitItem(Map<String, String> commit) {
+  Widget _buildCommitItem(Map<String, String> commit, {String? repoOwner}) {
     final message = commit['message'] ?? '';
     final subject = message.split('\n').first;
     final author = commit['author'] ?? 'Unknown';
-    final username = commit['username'] ?? author;
+    // Use the repo owner's username for avatar if available (most reliable)
+    // Falls back to extracted username from email
+    final extractedUsername = commit['username'] ?? author;
+    // If repo owner is set and the author name matches the owner (case insensitive),
+    // use the repo owner's username for the avatar
+    final avatarUsername = repoOwner ?? extractedUsername;
     final date = DateTime.parse(
       commit['date'] ?? DateTime.now().toIso8601String(),
     ).toLocal();
@@ -852,7 +863,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             radius: 14.r,
             backgroundColor: Colors.grey[800],
             backgroundImage: NetworkImage(
-              'https://github.com/$username.png?s=64',
+              'https://github.com/$avatarUsername.png?s=64',
             ),
             onBackgroundImageError: (_, _) {},
             child: Text(

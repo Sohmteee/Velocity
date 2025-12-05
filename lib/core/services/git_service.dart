@@ -222,6 +222,7 @@ class GitService {
             // Handles formats like:
             // - username@users.noreply.github.com
             // - 12345678+username@users.noreply.github.com
+            // - username@gmail.com (or other providers)
             String? username;
             if (email.contains('@users.noreply.github.com')) {
               final localPart = email.split('@').first;
@@ -230,6 +231,10 @@ class GitService {
               } else {
                 username = localPart;
               }
+            } else if (email.contains('@')) {
+              // For regular emails, try using the local part as username
+              // This works when the email prefix matches the GitHub username
+              username = email.split('@').first;
             }
 
             return {

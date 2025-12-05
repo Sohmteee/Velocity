@@ -113,6 +113,24 @@ final remoteUrlProvider = FutureProvider.family<String?, String>((
   return await gitService.getRemote(path);
 });
 
+/// Extracts the GitHub username (repo owner) from the remote URL
+final repoOwnerUsernameProvider = FutureProvider.family<String?, String>((
+  ref,
+  path,
+) async {
+  final remoteUrl = await ref.watch(remoteUrlProvider(path).future);
+  if (remoteUrl == null) return null;
+
+  // Handle formats:
+  // - https://github.com/username/repo.git
+  // - git@github.com:username/repo.git
+  final httpsMatch = RegExp(r'github\.com[/:]([^/]+)/').firstMatch(remoteUrl);
+  if (httpsMatch != null) {
+    return httpsMatch.group(1);
+  }
+  return null;
+});
+
 final repoCreationDateProvider = FutureProvider.family<DateTime?, String>((
   ref,
   path,
