@@ -23,6 +23,7 @@ class GitService {
   Future<String> init(String path) async {
     return _lock.protect(() async {
       try {
+<<<<<<< HEAD
         // Use -b main to set default branch to 'main' (modern standard)
         var result = await _shell.cd(path).run('git init -b main');
         return result.outText;
@@ -38,6 +39,12 @@ class GitService {
         } catch (e2) {
           return 'Error: $e2';
         }
+=======
+        var result = await _shell.cd(path).run('git init');
+        return result.outText;
+      } catch (e) {
+        return 'Error: $e';
+>>>>>>> 601725719ba106d23e78113128766057bc0623cc
       }
     });
   }
@@ -197,10 +204,13 @@ class GitService {
     String path, {
     int count = 5,
   }) async {
+<<<<<<< HEAD
     // Check if the repository has any commits first to avoid noisy errors
     if (!await hasCommits(path)) {
       return [];
     }
+=======
+>>>>>>> 601725719ba106d23e78113128766057bc0623cc
     try {
       const delimiter = '|||COMMIT|||';
       // Format:
@@ -269,6 +279,7 @@ class GitService {
   }
 
   Future<Map<DateTime, int>> getCommitActivity(String path) async {
+<<<<<<< HEAD
     // Check if the repository has any commits first
     if (!await hasCommits(path)) {
       // Return empty activity map with last 7 days at 0
@@ -284,6 +295,8 @@ class GitService {
       }
       return activity;
     }
+=======
+>>>>>>> 601725719ba106d23e78113128766057bc0623cc
     try {
       // Get commits for the last 7 days
       var result = await _shell
@@ -394,10 +407,13 @@ class GitService {
   }
 
   Future<DateTime?> getRepoCreationDate(String path) async {
+<<<<<<< HEAD
     // Check if the repository has any commits first
     if (!await hasCommits(path)) {
       return null;
     }
+=======
+>>>>>>> 601725719ba106d23e78113128766057bc0623cc
     try {
       // Get the date of the root commit (first commit)
       // --max-parents=0 finds commits with no parents (roots)
@@ -524,6 +540,7 @@ class GitService {
     return await Directory('$path/.git').exists();
   }
 
+<<<<<<< HEAD
   /// Check if the repository has at least one commit.
   /// Returns false for empty (freshly initialized) repositories.
   Future<bool> hasCommits(String path) async {
@@ -540,6 +557,9 @@ class GitService {
     if (!await hasCommits(path)) {
       return 0;
     }
+=======
+  Future<int> getTotalCommitCount(String path) async {
+>>>>>>> 601725719ba106d23e78113128766057bc0623cc
     try {
       var result = await _shell.cd(path).run('git rev-list --count HEAD');
       return int.tryParse(result.outText.trim()) ?? 0;
