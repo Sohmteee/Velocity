@@ -17,6 +17,7 @@ import 'package:velocity/features/onboarding/presentation/screens/onboarding_scr
 import 'package:velocity/features/settings/data/repositories/settings_repository.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 import 'package:velocity/firebase_options.dart';
+import 'package:window_manager/window_manager.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +29,7 @@ void main() async {
   await dotenv.load(fileName: ".env");
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await windowManager.ensureInitialized();
 
   // Initialize Local Notifier
   await localNotifier.setup(
@@ -64,10 +66,14 @@ class VelocityApp extends ConsumerStatefulWidget {
   ConsumerState<VelocityApp> createState() => _VelocityAppState();
 }
 
-class _VelocityAppState extends ConsumerState<VelocityApp> {
+class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
   @override
   void initState() {
     super.initState();
+    windowManager.addListener(this);
+    windowManager.setPreventClose(
+      true,
+    ); // Prevent default close to handle it asynchronously
     // Initialize Usage Tracker
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(usageTrackerServiceProvider).init();
@@ -76,7 +82,16 @@ class _VelocityAppState extends ConsumerState<VelocityApp> {
 
   @override
   void dispose() {
+    windowManager.removeListener(this);
     super.dispose();
+  }
+
+  @override
+  void onWindowClose() async {
+    await ref
+        .read(usageTrackerServiceProvider)
+        .stopSession(); // Wait for session stop
+    await windowManager.destroy(); // Manually destroy window
   }
 
   @override

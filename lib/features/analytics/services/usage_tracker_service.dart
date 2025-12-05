@@ -38,7 +38,7 @@ class UsageTrackerService with WidgetsBindingObserver {
         _startSession();
       } else if (user == null && _currentSessionId != null) {
         debugPrint('UsageTracker: User logged out, stopping session');
-        _stopSession();
+        stopSession();
       }
     });
   }
@@ -46,7 +46,7 @@ class UsageTrackerService with WidgetsBindingObserver {
   void dispose() {
     _authSubscription?.cancel();
     WidgetsBinding.instance.removeObserver(this);
-    _stopSession();
+    stopSession();
   }
 
   @override
@@ -55,7 +55,7 @@ class UsageTrackerService with WidgetsBindingObserver {
       _startSession();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      _stopSession();
+      stopSession();
     }
   }
 
@@ -85,7 +85,7 @@ class UsageTrackerService with WidgetsBindingObserver {
   }
 
   /// Stop the current session - writes once to Firestore
-  Future<void> _stopSession() async {
+  Future<void> stopSession() async {
     final user = _authService.currentUser;
     if (user == null ||
         _currentSessionId == null ||
