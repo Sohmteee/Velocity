@@ -180,7 +180,8 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                 if (hasUnstaged || isClean)
                                   Expanded(
                                     child: _buildCard(
-                                      title: 'Changes (${unstaged.length.formatted})',
+                                      title:
+                                          'Changes (${unstaged.length.formatted})',
                                       headerAction: Row(
                                         children: [
                                           // Actions...
@@ -348,7 +349,8 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                 Text(
                                   totalCommitsAsync.isLoading
                                       ? '...'
-                                      : (totalCommitsAsync.value ?? 0).formatted,
+                                      : (totalCommitsAsync.value ?? 0)
+                                            .formatted,
                                   style: TextStyle(
                                     color: context.semanticColors.textPrimary,
                                     fontSize: 13.sp,
@@ -490,7 +492,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             ],
             _buildHeaderAction(
               'Push${aheadCount > 0 ? ' (${aheadCount.formatted})' : ''}',
-              'assets/svg/upload.svg',
+              'assets/svg/progress-upload.svg',
               isPrimary: true,
               isDisabled: isPushDisabled || widget.isAutoCommitting,
               onPressed: widget.onPush ?? () {},
