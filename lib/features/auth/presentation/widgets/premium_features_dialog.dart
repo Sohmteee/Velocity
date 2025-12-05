@@ -48,7 +48,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                     child: _buildPlanColumn(
                       context,
                       title: 'Free',
-                      price: '\$0',
+                      price: '₦0',
                       period: '/forever',
                       features: [
                         _Feature('Basic AI Models', true),

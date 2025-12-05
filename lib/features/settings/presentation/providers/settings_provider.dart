@@ -38,6 +38,17 @@ class SettingsNotifier extends Notifier<SettingsModel> {
   SettingsModel build() {
     _repository = ref.watch(settingsRepositoryProvider);
     _loadSettings();
+
+    // Listen to Auth changes to sync Premium status from backend
+    ref.listen(authServiceProvider.select((s) => s.currentUser), (prev, next) {
+      if (next != null && next.isPremium != state.isPremium) {
+        debugPrint(
+          'Syncing Premium Status from User: ${next.isPremium} (Local was: ${state.isPremium})',
+        );
+        setIsPremium(next.isPremium);
+      }
+    });
+
     return const SettingsModel();
   }
 

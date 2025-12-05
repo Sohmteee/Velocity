@@ -40,11 +40,19 @@ class AuthService {
         debugPrint('AuthService: Got profile: ${profile != null}');
 
         if (profile != null) {
+          final uid = profile['id'].toString();
+
+          // Check Firestore for existing user data (specifically isPremium)
+          final existingDoc = await _firestore.getDocument('users', uid);
+          final isPremium = existingDoc?['isPremium'] ?? false;
+          debugPrint('AuthService: User isPremium from Firestore: $isPremium');
+
           final user = User(
-            uid: profile['id'].toString(),
+            uid: uid,
             email: profile['email'] ?? '',
             displayName: profile['name'] ?? profile['login'] ?? 'User',
             photoURL: profile['avatar_url'] ?? '',
+            isPremium: isPremium,
           );
 
           _updateUser(user);
