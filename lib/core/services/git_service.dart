@@ -87,11 +87,48 @@ class GitService {
     });
   }
 
+  /// Push changes to remote repository.
+  /// If push is rejected due to non-fast-forward (remote has new commits),
+  /// this will automatically pull with --allow-unrelated-histories and retry.
   Future<String> push(String path) async {
     return _lock.protect(() async {
       try {
         var result = await _shell.cd(path).run('git push');
         return result.outText;
+      } on ShellException catch (e) {
+        final errorText = e.result?.errText ?? e.message;
+
+        // Check if this is a non-fast-forward rejection
+        if (errorText.contains('non-fast-forward') ||
+            errorText.contains('rejected') ||
+            errorText.contains('failed to push') ||
+            errorText.contains('fetch first')) {
+          debugPrint('GitService: Push rejected, attempting pull and retry...');
+
+          try {
+            // Get the current branch
+            final branch = await _getCurrentBranchInternal(path);
+
+            // Pull with allow-unrelated-histories to merge divergent histories
+            await _shell
+                .cd(path)
+                .run(
+                  'git pull origin $branch --allow-unrelated-histories --no-rebase',
+                );
+
+            // Retry push
+            var retryResult = await _shell.cd(path).run('git push');
+            debugPrint('GitService: Push retry succeeded after pull');
+            return retryResult.outText;
+          } catch (pullError) {
+            debugPrint('GitService: Pull and retry failed: $pullError');
+            throw Exception(
+              'Push failed: Remote has changes. Pull failed: $pullError',
+            );
+          }
+        }
+
+        throw Exception('Push failed: $errorText');
       } catch (e) {
         throw Exception('Push failed: $e');
       }
