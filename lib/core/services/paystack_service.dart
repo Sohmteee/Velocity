@@ -29,6 +29,7 @@ class PaystackService {
           'callback_url':
               dotenv.env['GITHUB_REDIRECT_URI'] ??
               'http://localhost:4321', // Use existing redirect or default
+          'currency': 'USD',
           'channels': [
             'card',
             'bank',

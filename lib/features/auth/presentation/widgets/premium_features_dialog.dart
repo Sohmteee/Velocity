@@ -115,7 +115,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                           );
                           final transactionData = await paystackService
                               .initializeTransaction(
-                                email: user.email,
+                                email: user.email ?? 'no-email@velocity.app',
                                 amount: 9.99,
                               );
 
