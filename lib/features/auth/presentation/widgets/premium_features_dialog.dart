@@ -187,16 +187,23 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                           debugPrint(
                                             'Premium: Payment verified! Upgrading user...',
                                           );
+
+                                          // IMPORTANT: Capture the notifier BEFORE popping to avoid unmounted ref error
+                                          final settingsNotifier = ref.read(
+                                            settingsProvider.notifier,
+                                          );
+
                                           if (dialogContext.mounted) {
                                             // Close verify dialog
                                             Navigator.of(dialogContext).pop();
-                                            // Upgrade user
+
+                                            // Upgrade user (using captured notifier)
                                             debugPrint(
                                               'Premium: Calling setIsPremium(true)...',
                                             );
-                                            await ref
-                                                .read(settingsProvider.notifier)
-                                                .setIsPremium(true);
+                                            await settingsNotifier.setIsPremium(
+                                              true,
+                                            );
                                             debugPrint(
                                               'Premium: setIsPremium completed!',
                                             );
