@@ -12,6 +12,8 @@ final usageTrackerServiceProvider = Provider<UsageTrackerService>((ref) {
   return UsageTrackerService(authService, firestoreService);
 });
 
+/// Tracks user sessions with minimal Firestore writes.
+/// Only writes on session start and session stop (2 writes per session).
 class UsageTrackerService with WidgetsBindingObserver {
   final AuthService _authService;
   final FirestoreService _firestore;
@@ -19,11 +21,6 @@ class UsageTrackerService with WidgetsBindingObserver {
 
   String? _currentSessionId;
   DateTime? _sessionStartTime;
-  DateTime? _lastSyncTime;
-  Timer? _heartbeatTimer;
-
-  // Sync interval: 5 minutes
-  static const Duration _syncInterval = Duration(minutes: 5);
 
   UsageTrackerService(this._authService, this._firestore);
 
@@ -47,6 +44,7 @@ class UsageTrackerService with WidgetsBindingObserver {
     }
   }
 
+  /// Start a new session - writes once to Firestore
   Future<void> _startSession() async {
     final user = _authService.currentUser;
     if (user == null) return;
@@ -55,38 +53,24 @@ class UsageTrackerService with WidgetsBindingObserver {
 
     _currentSessionId = _uuid.v4();
     _sessionStartTime = DateTime.now();
-    _lastSyncTime = _sessionStartTime;
 
-    debugPrint('Starting Analytics Session: $_currentSessionId');
+    debugPrint('UsageTracker: Starting session $_currentSessionId');
 
     try {
-      // Create Session Document
+      // Single write: Create session document
       await _firestore
           .setSubDocument('users', user.uid, 'sessions', _currentSessionId!, {
             'startTime': _firestore.serverTimestamp,
-            'endTime': _firestore.serverTimestamp,
             'platform': 'desktop',
-            'durationSeconds': 0,
+            'status': 'active',
           });
-
-      // Start Heartbeat
-      _heartbeatTimer?.cancel();
-      _heartbeatTimer = Timer.periodic(_syncInterval, (_) => _heartbeat());
     } catch (e) {
-      debugPrint('Error starting analytics session: $e');
+      debugPrint('UsageTracker: Error starting session: $e');
     }
   }
 
+  /// Stop the current session - writes once to Firestore
   Future<void> _stopSession() async {
-    debugPrint('Stopping Analytics Session: $_currentSessionId');
-    _heartbeatTimer?.cancel();
-    await _heartbeat(); // Final sync
-    _currentSessionId = null;
-    _sessionStartTime = null;
-    _lastSyncTime = null;
-  }
-
-  Future<void> _heartbeat() async {
     final user = _authService.currentUser;
     if (user == null ||
         _currentSessionId == null ||
@@ -94,55 +78,48 @@ class UsageTrackerService with WidgetsBindingObserver {
       return;
     }
 
+    debugPrint('UsageTracker: Stopping session $_currentSessionId');
+
     try {
       final now = DateTime.now();
+      final durationSeconds = now.difference(_sessionStartTime!).inSeconds;
       final today = DateTime(
         now.year,
         now.month,
         now.day,
       ).toIso8601String().split('T')[0];
 
-      final secondsSinceStart = now.difference(_sessionStartTime!).inSeconds;
-      final secondsSinceLastSync = _lastSyncTime != null
-          ? now.difference(_lastSyncTime!).inSeconds
-          : 0;
+      // Write 1: Update session with end time and duration
+      await _firestore
+          .setSubDocument('users', user.uid, 'sessions', _currentSessionId!, {
+            'endTime': _firestore.serverTimestamp,
+            'durationSeconds': durationSeconds,
+            'status': 'completed',
+          }, merge: true);
 
-      if (secondsSinceLastSync == 0) return; // Nothing to update
-
-      _lastSyncTime = now;
-
-      // 1. Update Session
+      // Write 2: Update daily activity log
       await _firestore.setSubDocument(
         'users',
         user.uid,
-        'sessions',
-        _currentSessionId!,
+        'activity_log',
+        today,
         {
-          'endTime': _firestore.serverTimestamp,
-          'durationSeconds': secondsSinceStart,
+          'date': today,
+          'lastActive': _firestore.serverTimestamp,
+          'platform': 'desktop',
         },
         merge: true,
       );
 
-      // 2. Update User Last Active
+      // Write 3: Update user's last active
       await _firestore.setDocument('users', user.uid, {
         'lastActive': _firestore.serverTimestamp,
       }, merge: true);
-
-      // 3. Update Daily Activity Log
-      // Note: For HTTP, we approximate increment by fetching current value first
-      final existingActivity = await _firestore.getDocument('users', user.uid);
-      final currentDuration = existingActivity?['durationSeconds'] ?? 0;
-
-      await _firestore
-          .setSubDocument('users', user.uid, 'activity_log', today, {
-            'date': today,
-            'lastUpdated': _firestore.serverTimestamp,
-            'durationSeconds': currentDuration + secondsSinceLastSync,
-            'platform': 'desktop',
-          }, merge: true);
     } catch (e) {
-      debugPrint('Error sending analytics heartbeat: $e');
+      debugPrint('UsageTracker: Error stopping session: $e');
     }
+
+    _currentSessionId = null;
+    _sessionStartTime = null;
   }
 }
