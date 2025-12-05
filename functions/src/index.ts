@@ -1,0 +1,316 @@
+/**
+ * Firebase Cloud Functions for Velocity Pro subscription management
+ * 
+ * This module exports all Cloud Functions:
+ * - onPaystackWebhook: HTTP endpoint to receive Paystack webhook events
+ * - checkSubscriptionExpiry: Scheduled function to revoke expired subscriptions
+ */
+
+import * as functions from "firebase-functions";
+import * as admin from "firebase-admin";
+import * as crypto from "crypto";
+
+// Initialize Firebase Admin
+admin.initializeApp();
+const db = admin.firestore();
+
+// Get Paystack secret key from environment config
+const PAYSTACK_SECRET_KEY = functions.config().paystack?.secret_key || process.env.PAYSTACK_SECRET_KEY || "";
+
+/**
+ * Verifies the Paystack webhook signature
+ */
+function verifyPaystackSignature(payload: string, signature: string): boolean {
+  if (!PAYSTACK_SECRET_KEY) {
+    functions.logger.error("Paystack secret key not configured!");
+    return false;
+  }
+  
+  const hash = crypto
+    .createHmac("sha512", PAYSTACK_SECRET_KEY)
+    .update(payload)
+    .digest("hex");
+  
+  return hash === signature;
+}
+
+/**
+ * Find user by email in Firestore
+ */
+async function findUserByEmail(email: string): Promise<string | null> {
+  const usersSnapshot = await db.collection("users")
+    .where("email", "==", email.toLowerCase())
+    .limit(1)
+    .get();
+  
+  if (usersSnapshot.empty) {
+    functions.logger.warn(`No user found with email: ${email}`);
+    return null;
+  }
+  
+  return usersSnapshot.docs[0].id;
+}
+
+/**
+ * Activate Pro subscription for a user
+ */
+async function activateProSubscription(
+  userId: string,
+  customerCode: string,
+  subscriptionCode: string,
+  planCode: string,
+  nextChargeDate?: string
+): Promise<void> {
+  await db.collection("users").doc(userId).set({
+    isPro: true,
+    subscription: {
+      status: "active",
+      paystackCustomerCode: customerCode,
+      paystackSubscriptionCode: subscriptionCode,
+      planCode: planCode,
+      startDate: admin.firestore.FieldValue.serverTimestamp(),
+      nextChargeDate: nextChargeDate || null,
+      cancelledAt: null,
+    },
+  }, { merge: true });
+  
+  functions.logger.info(`Activated Pro subscription for user: ${userId}`);
+}
+
+/**
+ * Revoke Pro subscription for a user
+ */
+async function revokeProSubscription(userId: string, reason: string): Promise<void> {
+  await db.collection("users").doc(userId).set({
+    isPro: false,
+    subscription: {
+      status: "expired",
+      cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+      cancellationReason: reason,
+    },
+  }, { merge: true });
+  
+  functions.logger.info(`Revoked Pro subscription for user: ${userId}, reason: ${reason}`);
+}
+
+/**
+ * HTTP Cloud Function: Paystack Webhook Handler
+ * 
+ * Receives webhook events from Paystack and updates user Pro status accordingly.
+ * 
+ * Events handled:
+ * - charge.success: Payment successful (activates Pro)
+ * - subscription.create: Subscription activated
+ * - subscription.not_renew: User cancelled (will expire at period end)
+ * - subscription.disable: Subscription terminated (revokes Pro)
+ * - invoice.payment_failed: Payment failed (notification only)
+ */
+export const onPaystackWebhook = functions.https.onRequest(async (req, res) => {
+  // Only accept POST requests
+  if (req.method !== "POST") {
+    res.status(405).send("Method Not Allowed");
+    return;
+  }
+
+  // Verify webhook signature
+  const signature = req.headers["x-paystack-signature"] as string;
+  const rawBody = JSON.stringify(req.body);
+
+  if (!verifyPaystackSignature(rawBody, signature)) {
+    functions.logger.error("Invalid Paystack webhook signature");
+    res.status(401).send("Invalid signature");
+    return;
+  }
+
+  const event = req.body;
+  const eventType = event.event;
+  const data = event.data;
+
+  functions.logger.info(`Received Paystack webhook: ${eventType}`);
+  functions.logger.info(`Webhook data:`, JSON.stringify(data));
+
+  try {
+    switch (eventType) {
+      case "charge.success": {
+        // Payment successful - this comes from subscription payments too
+        const email = data.customer?.email;
+        const customerCode = data.customer?.customer_code;
+        const subscriptionCode = data.subscription?.subscription_code;
+        const planCode = data.plan?.plan_code;
+        
+        if (!email) {
+          functions.logger.error("No email in charge.success event");
+          break;
+        }
+
+        const userId = await findUserByEmail(email);
+        if (userId) {
+          await activateProSubscription(
+            userId,
+            customerCode || "",
+            subscriptionCode || "",
+            planCode || "",
+            data.subscription?.next_payment_date
+          );
+        }
+        break;
+      }
+
+      case "subscription.create": {
+        // New subscription created
+        const email = data.customer?.email;
+        const customerCode = data.customer?.customer_code;
+        const subscriptionCode = data.subscription_code;
+        const planCode = data.plan?.plan_code;
+        const nextPaymentDate = data.next_payment_date;
+
+        if (!email) {
+          functions.logger.error("No email in subscription.create event");
+          break;
+        }
+
+        const userId = await findUserByEmail(email);
+        if (userId) {
+          await activateProSubscription(
+            userId,
+            customerCode || "",
+            subscriptionCode || "",
+            planCode || "",
+            nextPaymentDate
+          );
+        }
+        break;
+      }
+
+      case "subscription.not_renew": {
+        // User cancelled - will expire at period end
+        const email = data.customer?.email;
+        
+        if (!email) {
+          functions.logger.error("No email in subscription.not_renew event");
+          break;
+        }
+
+        const userId = await findUserByEmail(email);
+        if (userId) {
+          // Mark as cancelled but don't revoke Pro yet (they paid until period end)
+          await db.collection("users").doc(userId).set({
+            subscription: {
+              status: "cancelled",
+              cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+            },
+          }, { merge: true });
+          functions.logger.info(`Subscription cancelled for user: ${userId}, will expire at period end`);
+        }
+        break;
+      }
+
+      case "subscription.disable": {
+        // Subscription terminated - revoke Pro immediately
+        const email = data.customer?.email;
+        
+        if (!email) {
+          functions.logger.error("No email in subscription.disable event");
+          break;
+        }
+
+        const userId = await findUserByEmail(email);
+        if (userId) {
+          await revokeProSubscription(userId, "subscription_disabled");
+        }
+        break;
+      }
+
+      case "invoice.payment_failed": {
+        // Payment failed - log for monitoring
+        const email = data.customer?.email;
+        functions.logger.warn(`Payment failed for customer: ${email}`);
+        // Could send notification to user here
+        break;
+      }
+
+      default:
+        functions.logger.info(`Unhandled event type: ${eventType}`);
+    }
+
+    res.status(200).send("OK");
+  } catch (error) {
+    functions.logger.error("Error processing webhook:", error);
+    res.status(500).send("Internal Server Error");
+  }
+});
+
+/**
+ * Scheduled Cloud Function: Check Subscription Expiry
+ * 
+ * Runs daily to check for expired subscriptions and revoke Pro status.
+ * This is a fallback in case webhooks are missed.
+ */
+export const checkSubscriptionExpiry = functions.pubsub
+  .schedule("every 24 hours")
+  .timeZone("UTC")
+  .onRun(async () => {
+    functions.logger.info("Running subscription expiry check...");
+
+    try {
+      // Get all Pro users with cancelled status
+      const cancelledUsersSnapshot = await db.collection("users")
+        .where("isPro", "==", true)
+        .where("subscription.status", "==", "cancelled")
+        .get();
+
+      const now = new Date();
+      let revokedCount = 0;
+
+      for (const doc of cancelledUsersSnapshot.docs) {
+        const userData = doc.data();
+        const nextChargeDate = userData.subscription?.nextChargeDate;
+
+        if (nextChargeDate) {
+          const expiryDate = new Date(nextChargeDate);
+          if (now > expiryDate) {
+            // Subscription has expired
+            await revokeProSubscription(doc.id, "subscription_expired");
+            revokedCount++;
+          }
+        }
+      }
+
+      functions.logger.info(`Subscription expiry check complete. Revoked ${revokedCount} subscriptions.`);
+      return null;
+    } catch (error) {
+      functions.logger.error("Error in subscription expiry check:", error);
+      return null;
+    }
+  });
+
+/**
+ * Callable function to manually verify subscription status
+ * Can be called from Flutter app to force-check status
+ */
+export const verifySubscription = functions.https.onCall(async (data, context) => {
+  // Require authentication
+  if (!context.auth) {
+    throw new functions.https.HttpsError("unauthenticated", "Must be logged in");
+  }
+
+  const userId = context.auth.uid;
+  
+  try {
+    const userDoc = await db.collection("users").doc(userId).get();
+    const userData = userDoc.data();
+    
+    if (!userData) {
+      return { isPro: false, status: "no_user" };
+    }
+
+    return {
+      isPro: userData.isPro || false,
+      status: userData.subscription?.status || "none",
+      nextChargeDate: userData.subscription?.nextChargeDate || null,
+    };
+  } catch (error) {
+    functions.logger.error("Error verifying subscription:", error);
+    throw new functions.https.HttpsError("internal", "Error verifying subscription");
+  }
+});

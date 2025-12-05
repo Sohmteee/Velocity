@@ -1,0 +1,6 @@
+Installation Complete!
+
+Thank you for installing Velocity.
+You can now launch the application from your desktop or start menu.
+
+If you encounter any issues, please check the settings to configure your API keys.

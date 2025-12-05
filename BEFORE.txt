@@ -1,0 +1,6 @@
+Welcome to Velocity!
+
+Velocity is a powerful Git companion designed to streamline your workflow.
+Before installing, please ensure you have Git installed on your system.
+
+This installer will guide you through the setup process.

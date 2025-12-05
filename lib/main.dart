@@ -1,0 +1,205 @@
+import 'package:bitsdojo_window/bitsdojo_window.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:local_notifier/local_notifier.dart';
+import 'package:toastification/toastification.dart';
+import 'package:velocity/core/app_colors.dart';
+import 'package:velocity/core/providers/ui_providers.dart';
+import 'package:velocity/core/theme/app_theme.dart';
+import 'package:velocity/features/analytics/services/usage_tracker_service.dart';
+import 'package:velocity/features/auth/data/services/auth_service.dart';
+import 'package:velocity/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:velocity/features/dashboard/presentation/widgets/window_title_bar.dart';
+import 'package:velocity/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:velocity/features/settings/data/repositories/settings_repository.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
+import 'package:velocity/firebase_options.dart';
+import 'package:window_manager/window_manager.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  if (kReleaseMode) {
+    debugPrint = (String? message, {int? wrapWidth}) {};
+  }
+
+  await dotenv.load(fileName: ".env");
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await windowManager.ensureInitialized();
+
+  // Initialize Local Notifier
+  await localNotifier.setup(
+    appName: 'Velocity',
+    shortcutPolicy: ShortcutPolicy.requireCreate,
+  );
+
+  // Check Onboarding Status
+  final settingsRepo = SettingsRepository();
+  final hasSeenOnboarding = await settingsRepo.getHasSeenOnboarding();
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        onboardingCompletedProvider.overrideWith((ref) => hasSeenOnboarding),
+      ],
+      child: const VelocityApp(),
+    ),
+  );
+
+  doWhenWindowReady(() {
+    const initialSize = Size(1024, 740);
+    appWindow.minSize = initialSize;
+    appWindow.size = initialSize;
+    appWindow.alignment = Alignment.center;
+    appWindow.show();
+  });
+}
+
+class VelocityApp extends ConsumerStatefulWidget {
+  const VelocityApp({super.key});
+
+  @override
+  ConsumerState<VelocityApp> createState() => _VelocityAppState();
+}
+
+class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
+  @override
+  void initState() {
+    super.initState();
+    windowManager.addListener(this);
+    windowManager.setPreventClose(
+      true,
+    ); // Prevent default close to handle it asynchronously
+    // Initialize Usage Tracker
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(usageTrackerServiceProvider).init();
+    });
+  }
+
+  @override
+  void dispose() {
+    // Dispose services to prevent memory leaks
+    ref.read(usageTrackerServiceProvider).dispose();
+    ref.read(authServiceProvider).dispose();
+    windowManager.removeListener(this);
+    super.dispose();
+  }
+
+  @override
+  void onWindowClose() async {
+    // Show a closing dialog to prevent user from thinking app is lagging
+    if (mounted) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            content: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 16),
+                Text(
+                  'Closing application...',
+                  style: TextStyle(
+                    color: Theme.of(context).textTheme.bodyMedium?.color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Stop the usage tracking session
+    await ref.read(usageTrackerServiceProvider).stopSession();
+
+    // Destroy the window
+    await windowManager.destroy();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    // Watch the onboarding state
+    final hasSeenOnboarding = ref.watch(onboardingCompletedProvider);
+
+    ThemeMode themeMode;
+    switch (settings.themeMode) {
+      case 'Light':
+        themeMode = ThemeMode.light;
+        break;
+      case 'Dark':
+        themeMode = ThemeMode.dark;
+        break;
+      case 'System':
+      default:
+        themeMode = ThemeMode.system;
+        break;
+    }
+
+    double textScaleFactor;
+    switch (settings.fontSize) {
+      case 'Small':
+        textScaleFactor = 0.75;
+        break;
+      case 'Large':
+        textScaleFactor = .85;
+        break;
+      default:
+        textScaleFactor = .8;
+    }
+
+    return ScreenUtilInit(
+      designSize: const Size(1280, 800),
+      minTextAdapt: false,
+      splitScreenMode: false,
+      builder: (context, child) {
+        return MaterialApp(
+          title: 'Velocity',
+          debugShowCheckedModeBanner: false,
+          themeMode: themeMode,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          builder: (context, child) {
+            return MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+              child: ToastificationWrapper(child: child!),
+            );
+          },
+          home: WindowBorder(
+            color: AppColors.border,
+            width: 1,
+            child: Column(
+              children: [
+                const WindowTitleBar(),
+                Expanded(
+                  child: hasSeenOnboarding
+                      ? const DashboardScreen()
+                      : const OnboardingScreen(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

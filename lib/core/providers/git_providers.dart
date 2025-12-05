@@ -1,0 +1,487 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:velocity/core/services/auto_commit_service.dart';
+import 'package:velocity/core/services/gemini_service.dart';
+import 'package:velocity/core/services/git_service.dart';
+import 'package:velocity/core/services/watcher_service.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
+import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
+import 'package:velocity/features/dashboard/domain/models/project_model.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
+
+final gitServiceProvider = Provider<GitService>((ref) {
+  return GitService();
+});
+
+final geminiServiceProvider = Provider<GeminiService>((ref) {
+  return GeminiService();
+});
+
+final autoCommitServiceProvider = Provider<AutoCommitService>((ref) {
+  final gitService = ref.watch(gitServiceProvider);
+  final geminiService = ref.watch(geminiServiceProvider);
+
+  final service = AutoCommitService(ref, gitService, geminiService);
+
+  // Listen to git commits to stop timer
+  final commitSub = gitService.onCommit.listen((path) {
+    service.onCommit(path);
+  });
+
+  // Listen to watcher events
+  final watcherService = ref.watch(watcherServiceProvider);
+  final watcherSub = watcherService.events.listen((eventPath) {
+    // Ignore .git changes for auto-commit
+    if (eventPath.contains('.git') || eventPath.contains(r'\.git')) return;
+
+    // Find which project this event belongs to
+    final tabs = ref.read(projectTabsProvider);
+    for (final project in tabs) {
+      if (eventPath.startsWith(project.path)) {
+        service.onProjectChange(project.path);
+        break;
+      }
+    }
+
+    // Also check active tab if not in tabs list (though it should be)
+    final activeTab = ref.read(activeTabPathProvider);
+    if (activeTab != null && eventPath.startsWith(activeTab)) {
+      service.onProjectChange(activeTab);
+    }
+  });
+
+  ref.onDispose(() {
+    commitSub.cancel();
+    watcherSub.cancel();
+  });
+
+  return service;
+});
+
+final recentCommitsProvider =
+    FutureProvider.family<List<Map<String, String>>, String>((ref, path) async {
+      final gitService = ref.watch(gitServiceProvider);
+      return await gitService.getRecentCommits(path);
+    });
+
+final projectWatcherProvider = StreamProvider.family<String, String>((
+  ref,
+  projectPath,
+) {
+  final watcherService = ref.watch(watcherServiceProvider);
+  return watcherService.events.where(
+    (eventPath) => eventPath.startsWith(projectPath),
+  );
+});
+
+final projectStatusProvider = FutureProvider.family<List<String>, String>((
+  ref,
+  path,
+) async {
+  // Subscribe to changes for this project
+  ref.watch(projectWatcherProvider(path));
+
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getStatus(path);
+});
+
+final diffStatsProvider = FutureProvider.family<Map<String, String>, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getDiffStats(path);
+});
+
+final currentBranchProvider = FutureProvider.family<String, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getCurrentBranch(path);
+});
+
+final remoteUrlProvider = FutureProvider.family<String?, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getRemote(path);
+});
+
+/// Extracts the GitHub username (repo owner) from the remote URL
+final repoOwnerUsernameProvider = FutureProvider.family<String?, String>((
+  ref,
+  path,
+) async {
+  final remoteUrl = await ref.watch(remoteUrlProvider(path).future);
+  if (remoteUrl == null) return null;
+
+  // Handle formats:
+  // - https://github.com/username/repo.git
+  // - git@github.com:username/repo.git
+  final httpsMatch = RegExp(r'github\.com[/:]([^/]+)/').firstMatch(remoteUrl);
+  if (httpsMatch != null) {
+    return httpsMatch.group(1);
+  }
+  return null;
+});
+
+final repoCreationDateProvider = FutureProvider.family<DateTime?, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getRepoCreationDate(path);
+});
+
+final lastFetchDateProvider = FutureProvider.family<DateTime?, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getLastFetchDate(path);
+});
+
+final syncStatusProvider = FutureProvider.family<Map<String, int>?, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getSyncStatus(path);
+});
+
+final commitActivityProvider =
+    FutureProvider.family<Map<DateTime, int>, String>((ref, path) async {
+      // Watch recentCommitsProvider to auto-refresh when commits change
+      ref.watch(recentCommitsProvider(path));
+      final gitService = ref.watch(gitServiceProvider);
+      return await gitService.getCommitActivity(path);
+    });
+
+final totalCommitCountProvider = FutureProvider.family<int, String>((
+  ref,
+  path,
+) async {
+  // Watch recentCommitsProvider to auto-refresh when commits change
+  ref.watch(recentCommitsProvider(path));
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getTotalCommitCount(path);
+});
+
+final sortedProjectsProvider = FutureProvider<List<Project>>((ref) async {
+  final projects = ref.watch(recentProjectsProvider);
+  final futures = projects.map((project) async {
+    try {
+      final commits = await ref.watch(
+        recentCommitsProvider(project.path).future,
+      );
+      final date = commits.isNotEmpty && commits.first['date'] != null
+          ? DateTime.parse(commits.first['date']!)
+          : DateTime.fromMillisecondsSinceEpoch(0);
+      return MapEntry(project, date);
+    } catch (_) {
+      return MapEntry(project, DateTime.fromMillisecondsSinceEpoch(0));
+    }
+  });
+
+  final results = await Future.wait(futures);
+  final sorted = results.toList()..sort((a, b) => b.value.compareTo(a.value));
+
+  return sorted.map((e) => e.key).toList();
+});
+
+// Recent Projects Management
+class RecentProjectsNotifier extends Notifier<List<Project>> {
+  static const String _recentKey = 'recent_projects_history';
+
+  @override
+  List<Project> build() {
+    _loadRecent();
+    return [];
+  }
+
+  Future<void> _loadRecent() async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonList = prefs.getStringList(_recentKey) ?? [];
+    final projects = jsonList
+        .map((json) => Project.fromJson(jsonDecode(json)))
+        .toList();
+
+    // Filter out non-existent paths and non-git repos
+    state = projects.where((p) {
+      final dir = Directory(p.path);
+      final gitDir = Directory('${p.path}/.git');
+      return dir.existsSync() && gitDir.existsSync();
+    }).toList();
+
+    // If we filtered any out, save the clean list
+    if (state.length != projects.length) {
+      _saveRecent();
+    }
+  }
+
+  Future<void> _saveRecent() async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonList = state
+        .map((project) => jsonEncode(project.toJson()))
+        .toList();
+    await prefs.setStringList(_recentKey, jsonList);
+  }
+
+  void add(Project project) {
+    // Remove if exists to bump to top (start of list for recent)
+    // Actually, for "recent", we usually want the newest at the top (index 0)
+    // or we can just append and let the sorter handle it.
+    // But let's keep a simple list where index 0 is most recent added.
+
+    // Remove existing
+    final filtered = state.where((p) => p.path != project.path).toList();
+
+    // Add to start
+    state = [project, ...filtered];
+
+    // Limit to, say, 20 recent projects to keep it clean
+    if (state.length > 20) {
+      state = state.sublist(0, 20);
+    }
+
+    _saveRecent();
+  }
+
+  void remove(String path) {
+    state = state.where((p) => p.path != path).toList();
+    _saveRecent();
+  }
+}
+
+final recentProjectsProvider =
+    NotifierProvider<RecentProjectsNotifier, List<Project>>(() {
+      return RecentProjectsNotifier();
+    });
+
+// Tab Management
+class ProjectTabsNotifier extends Notifier<List<Project>> {
+  static const String _tabsKey = 'open_project_tabs';
+
+  @override
+  List<Project> build() {
+    _loadTabs();
+    return [];
+  }
+
+  Future<void> _loadTabs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final tabsJson = prefs.getStringList(_tabsKey) ?? [];
+    final projects = tabsJson
+        .map((json) => Project.fromJson(jsonDecode(json)))
+        .toList();
+
+    // Filter out non-existent paths and non-git repos
+    state = projects.where((p) {
+      final dir = Directory(p.path);
+      final gitDir = Directory('${p.path}/.git');
+      return dir.existsSync() && gitDir.existsSync();
+    }).toList();
+
+    // If we filtered any out, save the clean list
+    if (state.length != projects.length) {
+      _saveTabs();
+    }
+  }
+
+  Future<void> _saveTabs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final tabsJson = state
+        .map((project) => jsonEncode(project.toJson()))
+        .toList();
+    await prefs.setStringList(_tabsKey, tabsJson);
+  }
+
+  void addTab(Project project) {
+    // Remove if exists to bump to end
+    state = state.where((p) => p.path != project.path).toList();
+    state = [...state, project];
+
+    final settings = ref.read(settingsProvider);
+    final maxTabs = settings.isPro ? 10 : 3;
+
+    // Limit to maxTabs active tabs
+    if (state.length > maxTabs) {
+      // Remove the oldest (first in list)
+      final removeCount = state.length - maxTabs;
+      state = state.sublist(removeCount);
+    }
+
+    _saveTabs();
+  }
+
+  void closeTab(String path) {
+    state = state.where((p) => p.path != path).toList();
+    _saveTabs();
+  }
+}
+
+final projectTabsProvider =
+    NotifierProvider<ProjectTabsNotifier, List<Project>>(() {
+      return ProjectTabsNotifier();
+    });
+
+class ActiveTabPathNotifier extends Notifier<String?> {
+  static const String _activeTabKey = 'active_tab_path';
+
+  @override
+  String? build() {
+    _loadActiveTab();
+    return null;
+  }
+
+  Future<void> _loadActiveTab() async {
+    final prefs = await SharedPreferences.getInstance();
+    // Check if we should open last project
+    final openLast = prefs.getBool('open_last_project') ?? true;
+    if (!openLast) {
+      state = null;
+      return;
+    }
+    final path = prefs.getString(_activeTabKey);
+
+    if (path != null && !Directory(path).existsSync()) {
+      // Path no longer exists
+      state = null;
+      await prefs.remove(_activeTabKey);
+    } else if (path != null) {
+      state = path;
+      // Also set the dashboard tab to project so Home isn't highlighted
+      ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
+    } else {
+      state = null;
+    }
+  }
+
+  Future<void> set(String? path) async {
+    state = path;
+    final prefs = await SharedPreferences.getInstance();
+    if (path != null) {
+      await prefs.setString(_activeTabKey, path);
+    } else {
+      await prefs.remove(_activeTabKey);
+    }
+  }
+}
+
+final activeTabPathProvider = NotifierProvider<ActiveTabPathNotifier, String?>(
+  () {
+    return ActiveTabPathNotifier();
+  },
+);
+
+class DashboardTabNotifier extends Notifier<DashboardTab> {
+  @override
+  DashboardTab build() {
+    return DashboardTab.home;
+  }
+
+  void setTab(DashboardTab tab) {
+    state = tab;
+  }
+}
+
+final dashboardTabProvider =
+    NotifierProvider<DashboardTabNotifier, DashboardTab>(() {
+      return DashboardTabNotifier();
+    });
+
+class CloneScreenArguments {
+  final String? initialUrl;
+  final GitHubRepo? selectedRepo;
+
+  CloneScreenArguments({this.initialUrl, this.selectedRepo});
+}
+
+class CloneScreenArgumentsNotifier extends Notifier<CloneScreenArguments?> {
+  @override
+  CloneScreenArguments? build() {
+    return null;
+  }
+
+  void set(CloneScreenArguments? args) {
+    state = args;
+  }
+}
+
+final cloneScreenArgumentsProvider =
+    NotifierProvider<CloneScreenArgumentsNotifier, CloneScreenArguments?>(() {
+      return CloneScreenArgumentsNotifier();
+    });
+
+class AddProjectTriggerNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void trigger() {
+    state++;
+  }
+}
+
+final addProjectTriggerProvider =
+    NotifierProvider<AddProjectTriggerNotifier, int>(() {
+      return AddProjectTriggerNotifier();
+    });
+
+// Watcher Management
+final watcherServiceProvider = Provider<WatcherService>((ref) {
+  final service = WatcherService();
+  ref.onDispose(() => service.dispose());
+  return service;
+});
+
+final watcherManagerProvider = NotifierProvider<WatcherManagerNotifier, void>(
+  () {
+    return WatcherManagerNotifier();
+  },
+);
+
+class WatcherManagerNotifier extends Notifier<void> {
+  @override
+  void build() {
+    final watcherService = ref.watch(watcherServiceProvider);
+    final settings = ref.watch(settingsProvider);
+    final tabs = ref.watch(projectTabsProvider);
+    final activeTab = ref.watch(activeTabPathProvider);
+
+    // Determine which paths should be watched
+    final Set<String> desiredPaths = {};
+
+    if (settings.watcherMode == 'All Open Tabs') {
+      for (final project in tabs) {
+        desiredPaths.add(project.path);
+      }
+    } else {
+      // Active Tab Only
+      if (activeTab != null) {
+        desiredPaths.add(activeTab);
+      }
+    }
+
+    // Start watching
+    for (final path in desiredPaths) {
+      if (Directory(path).existsSync()) {
+        watcherService.watch(path);
+      } else {
+        debugPrint('WatcherManager: Skipping non-existent path: $path');
+      }
+    }
+
+    // Cleanup on dispose (when dependencies change or app closes)
+    ref.onDispose(() {
+      for (final path in desiredPaths) {
+        watcherService.stopWatching(path);
+      }
+    });
+  }
+}

@@ -1,0 +1,237 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:velocity/core/services/firestore_service.dart';
+import 'package:velocity/core/services/github_api_service.dart';
+import 'package:velocity/core/services/github_auth_service.dart';
+import 'package:velocity/features/auth/domain/models/user_model.dart';
+
+class AuthService {
+  final GitHubAuthService _authService;
+  final GitHubApiService _apiService;
+  final FirestoreService _firestore;
+
+  User? _currentUser;
+  final _authStateController = StreamController<User?>.broadcast();
+
+  AuthService(this._authService, this._apiService, this._firestore) {
+    _checkAuthStatus();
+  }
+
+  Stream<User?> get authStateChanges => _authStateController.stream;
+
+  User? get currentUser => _currentUser;
+
+  void _updateUser(User? user) {
+    _currentUser = user;
+    _authStateController.add(user);
+  }
+
+  /// Dispose resources. Call this on app shutdown.
+  void dispose() {
+    _authStateController.close();
+  }
+
+  Future<void> _checkAuthStatus() async {
+    debugPrint('AuthService: Checking auth status...');
+    final isAuthenticated = await _authService.isAuthenticated();
+    debugPrint('AuthService: isAuthenticated = $isAuthenticated');
+    if (isAuthenticated) {
+      try {
+        // Get GitHub Profile
+        debugPrint('AuthService: Getting GitHub profile...');
+        final profile = await _apiService.getUserProfile();
+        debugPrint('AuthService: Got profile: ${profile != null}');
+
+        if (profile != null) {
+          final uid = profile['id'].toString();
+
+          // Check Firestore for existing user data (check both isPro and legacy isPremium)
+          final existingDoc = await _firestore.getDocument('users', uid);
+          debugPrint(
+            'AuthService: Firestore doc exists: ${existingDoc != null}',
+          );
+          debugPrint('AuthService: Firestore doc data: $existingDoc');
+
+          // Support both new 'isPro' field and legacy 'isPremium' field
+          // Ensure we get a boolean value
+          final rawIsPro = existingDoc?['isPro'] ?? existingDoc?['isPremium'];
+          final isPro = rawIsPro == true; // Explicitly convert to boolean
+          debugPrint(
+            'AuthService: Raw isPro value: $rawIsPro (type: ${rawIsPro.runtimeType})',
+          );
+          debugPrint('AuthService: Final isPro: $isPro');
+
+          final user = User(
+            uid: uid,
+            email: profile['email'] ?? '',
+            displayName: profile['name'] ?? profile['login'] ?? 'User',
+            photoURL: profile['avatar_url'] ?? '',
+            isPro: isPro,
+          );
+
+          _updateUser(user);
+
+          // Sync to Firestore (uses HTTP on Windows, native on other platforms)
+          debugPrint('AuthService: Syncing to Firestore...');
+          await _syncUserToFirestore(user, profile);
+          debugPrint('AuthService: Firestore sync complete');
+        }
+      } catch (e) {
+        debugPrint('Auth Check Error: $e');
+        if (_currentUser == null) {
+          await _authService.signOut();
+          _updateUser(null);
+        }
+      }
+    } else {
+      debugPrint('AuthService: Not authenticated, setting user to null');
+      _updateUser(null);
+    }
+  }
+
+  Future<void> signInWithGithub() async {
+    try {
+      final token = await _authService.authenticate();
+      if (token != null) {
+        await _checkAuthStatus();
+        if (_currentUser == null) {
+          throw Exception('Failed to retrieve user profile');
+        }
+      }
+    } catch (e) {
+      debugPrint('Sign In Error: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> signOut() async {
+    await _authService.signOut();
+    _updateUser(null);
+  }
+
+  Future<void> _syncUserToFirestore(
+    User user,
+    Map<String, dynamic> profile,
+  ) async {
+    try {
+      final existingDoc = await _firestore.getDocument('users', user.uid);
+      final now = DateTime.now();
+      final today = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).toIso8601String().split('T')[0];
+
+      final Map<String, dynamic> userData = {
+        'uid': user.uid,
+        'email': user.email,
+        'displayName': user.displayName,
+        'photoURL': user.photoURL,
+        'lastSeen': _firestore.serverTimestamp,
+        'githubProfileUrl': profile['html_url'],
+        'publicRepos': profile['public_repos'],
+        'followers': profile['followers'],
+        'following': profile['following'],
+      };
+
+      if (existingDoc == null) {
+        // New user: Initialize isPro to false
+        userData['isPro'] = false;
+      }
+
+      // Update User Profile
+      await _firestore.setDocument('users', user.uid, userData, merge: true);
+
+      // Track Daily Retention
+      await _firestore.setSubDocument(
+        'users',
+        user.uid,
+        'activity_log',
+        today,
+        {
+          'date': today,
+          'lastActive': _firestore.serverTimestamp,
+          'platform': 'desktop',
+        },
+        merge: true,
+      );
+    } catch (e) {
+      debugPrint('Firestore Sync Error: $e');
+    }
+  }
+
+  Future<void> updateProStatus(bool isPro) async {
+    if (_currentUser == null) return;
+    try {
+      await _firestore.setDocument('users', _currentUser!.uid, {
+        'isPro': isPro,
+      }, merge: true);
+    } catch (e) {
+      debugPrint('Error updating pro status: $e');
+    }
+  }
+
+  /// Refresh Pro status from Firestore
+  /// Call this after payment to check if server has updated the status
+  Future<bool> refreshProStatusFromFirestore() async {
+    if (_currentUser == null) return false;
+    
+    try {
+      final doc = await _firestore.getDocument('users', _currentUser!.uid);
+      if (doc != null) {
+        final rawIsPro = doc['isPro'] ?? doc['isPremium'] ?? false;
+        final isPro = rawIsPro == true;
+        
+        debugPrint('AuthService: Refreshed Pro status from Firestore: $isPro');
+        
+        if (isPro != _currentUser!.isPro) {
+          final updatedUser = User(
+            uid: _currentUser!.uid,
+            email: _currentUser!.email,
+            displayName: _currentUser!.displayName,
+            photoURL: _currentUser!.photoURL,
+            isPro: isPro,
+          );
+          _updateUser(updatedUser);
+        }
+        return isPro;
+      }
+    } catch (e) {
+      debugPrint('Error refreshing Pro status: $e');
+    }
+    return _currentUser?.isPro ?? false;
+  }
+
+  /// Start polling for Pro status changes
+  /// Used after payment to wait for webhook to update Firestore
+  /// Returns true when Pro status becomes true, or after timeout
+  Future<bool> waitForProActivation({
+    Duration timeout = const Duration(seconds: 30),
+    Duration pollInterval = const Duration(seconds: 2),
+  }) async {
+    if (_currentUser == null) return false;
+    
+    final startTime = DateTime.now();
+    
+    while (DateTime.now().difference(startTime) < timeout) {
+      final isPro = await refreshProStatusFromFirestore();
+      if (isPro) {
+        debugPrint('AuthService: Pro status activated via webhook!');
+        return true;
+      }
+      await Future.delayed(pollInterval);
+    }
+    
+    debugPrint('AuthService: Pro activation timeout');
+    return false;
+  }
+}
+
+final authServiceProvider = Provider<AuthService>((ref) {
+  final authService = ref.watch(gitHubAuthServiceProvider);
+  final apiService = ref.watch(gitHubApiServiceProvider);
+  final firestoreService = ref.watch(firestoreServiceProvider);
+  return AuthService(authService, apiService, firestoreService);
+});

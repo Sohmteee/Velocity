@@ -1,0 +1,559 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_iconly/flutter_iconly.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:velocity/core/providers/paystack_providers.dart';
+import 'package:velocity/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/core/utils/snackbar_utils.dart';
+import 'package:velocity/features/auth/data/services/auth_service.dart';
+import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
+import 'package:velocity/features/auth/presentation/screens/login_screen.dart';
+import 'package:velocity/features/auth/presentation/widgets/pro_success_dialog.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
+
+class ProFeaturesDialog extends ConsumerWidget {
+  const ProFeaturesDialog({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
+      child: Container(
+        width: 800.w,
+        constraints: BoxConstraints(maxHeight: 700.h),
+        decoration: BoxDecoration(
+          color: context.semanticColors.background,
+          borderRadius: BorderRadius.circular(24.r),
+          border: Border.all(color: context.semanticColors.border),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 32,
+              offset: const Offset(0, 16),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            // Header
+            _buildHeader(context),
+
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Free Plan Column
+                  Expanded(
+                    child: _buildPlanColumn(
+                      context,
+                      title: 'Free',
+                      price: '₦0',
+                      period: '/forever',
+                      features: [
+                        _Feature('Basic AI Models', true),
+                        _Feature('Standard Commit Style', true),
+                        _Feature('Active Tab Watcher', true),
+                        _Feature('Community Support', true),
+                        _Feature('High Context Window', false),
+                        _Feature('Custom Commit Prompts', false),
+                        _Feature('Multi-Tab Watching', false),
+                      ],
+                      isPro: false,
+                    ),
+                  ),
+                  // Divider
+                  Container(width: 1, color: context.semanticColors.border),
+                  // Pro Plan Column
+                  Expanded(
+                    child: _buildPlanColumn(
+                      context,
+                      title: 'Pro',
+                      price: '₦15,000',
+                      period: '/month',
+                      features: [
+                        _Feature('Advanced AI Models', true),
+                        _Feature('All Commit Styles', true),
+                        _Feature('All Open Tabs Watcher', true),
+                        _Feature('Priority Support', true),
+                        _Feature('High Context Window', true),
+                        _Feature('Custom Commit Prompts', true),
+                        _Feature('Multi-Tab Watching', true),
+                      ],
+                      isPro: true,
+                      onUpgrade: () async {
+                        final user = ref.read(currentUserProvider);
+                        if (user == null) {
+                          Navigator.of(context).pop(); // Close dialog
+                          showDialog(
+                            context: context,
+                            builder: (context) => LoginScreen(
+                              onLoginSuccess: () {
+                                showDialog(
+                                  context: context,
+                                  builder: (context) =>
+                                      const ProFeaturesDialog(),
+                                );
+                              },
+                            ),
+                          );
+                          return;
+                        }
+
+                        try {
+                          // Show loading indicator
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (context) => const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          );
+
+                          // Initialize Paystack Transaction
+                          final paystackService = ref.read(
+                            paystackServiceProvider,
+                          );
+                          final transactionData = await paystackService
+                              .initializeTransaction(
+                                email: user.email ?? 'no-email@velocity.app',
+                              );
+
+                          // Close loading indicator
+                          if (context.mounted) Navigator.of(context).pop();
+
+                          final authUrl = transactionData['authorization_url'];
+                          final reference = transactionData['reference'];
+                          debugPrint(
+                            'Pro: Got auth URL and reference: $reference',
+                          );
+
+                          // IMPORTANT: Capture the notifier BEFORE popping any dialogs
+                          // Otherwise ref becomes invalid after widget unmounts
+                          final settingsNotifier = ref.read(
+                            settingsProvider.notifier,
+                          );
+
+                          if (await canLaunchUrl(Uri.parse(authUrl))) {
+                            debugPrint('Pro: Launching browser for payment...');
+                            await launchUrl(Uri.parse(authUrl));
+
+                            // Show Verification Dialog (replaces the current dialog)
+                            if (context.mounted) {
+                              // First close the Pro dialog
+                              Navigator.of(context).pop();
+
+                              // Then show verification dialog
+                              showDialog(
+                                context: context,
+                                barrierDismissible: false,
+                                builder: (dialogContext) => AlertDialog(
+                                  title: const Text('Complete Payment'),
+                                  content: const Text(
+                                    'Please complete the payment in your browser. Once done, click the button below.',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(dialogContext).pop(),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () async {
+                                        debugPrint(
+                                          'Pro: User clicked "I have paid"',
+                                        );
+                                        // Show loading with server verification message
+                                        showDialog(
+                                          context: dialogContext,
+                                          barrierDismissible: false,
+                                          builder: (_) => AlertDialog(
+                                            content: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const CircularProgressIndicator(),
+                                                16.sH,
+                                                Text(
+                                                  'Verifying payment...',
+                                                  style: GoogleFonts.lexend(
+                                                    fontSize: 14.sp,
+                                                  ),
+                                                ),
+                                                8.sH,
+                                                Text(
+                                                  'This may take a few seconds',
+                                                  style: GoogleFonts.lexend(
+                                                    fontSize: 12.sp,
+                                                    color: Colors.grey,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+
+                                        // Get auth service for server-side verification
+                                        final authService = ref.read(
+                                          authServiceProvider,
+                                        );
+
+                                        debugPrint(
+                                          'Pro: Waiting for server-side Pro activation...',
+                                        );
+
+                                        // First try server-side verification (webhook updates Firestore)
+                                        final serverVerified = await authService
+                                            .waitForProActivation(
+                                              timeout: const Duration(
+                                                seconds: 15,
+                                              ),
+                                              pollInterval: const Duration(
+                                                seconds: 2,
+                                              ),
+                                            );
+
+                                        bool verified = serverVerified;
+
+                                        // If server-side didn't work, fallback to client-side verification
+                                        if (!verified) {
+                                          debugPrint(
+                                            'Pro: Server-side timeout, trying client-side verification...',
+                                          );
+                                          verified = await paystackService
+                                              .verifyTransaction(reference);
+
+                                          if (verified) {
+                                            // Client-side verified, but server didn't update yet
+                                            // Update locally and sync to Firestore
+                                            debugPrint(
+                                              'Pro: Client-side verified, syncing to Firestore...',
+                                            );
+                                          }
+                                        }
+
+                                        debugPrint(
+                                          'Pro: Final verification result: $verified (server: $serverVerified)',
+                                        );
+
+                                        // Close loading
+                                        if (dialogContext.mounted) {
+                                          Navigator.of(dialogContext).pop();
+                                        }
+
+                                        if (verified) {
+                                          debugPrint(
+                                            'Pro: Payment verified! Upgrading user...',
+                                          );
+
+                                          if (dialogContext.mounted) {
+                                            // Get the root navigator context BEFORE popping
+                                            final rootContext = Navigator.of(
+                                              dialogContext,
+                                              rootNavigator: true,
+                                            ).context;
+
+                                            // Close verify dialog
+                                            Navigator.of(dialogContext).pop();
+
+                                            // Upgrade user (using captured notifier)
+                                            // Only set locally if we did client-side verification
+                                            if (!serverVerified) {
+                                              debugPrint(
+                                                'Pro: Calling setIsPro(true) for client-side...',
+                                              );
+                                              await settingsNotifier.setIsPro(
+                                                true,
+                                              );
+                                            } else {
+                                              // Server already set isPro, just sync settings
+                                              debugPrint(
+                                                'Pro: Server verified, refreshing settings...',
+                                              );
+                                              await authService
+                                                  .refreshProStatusFromFirestore();
+                                            }
+                                            debugPrint(
+                                              'Pro: Pro status updated!',
+                                            );
+
+                                            // Show Success Dialog using root context
+                                            debugPrint(
+                                              'Pro: Showing success dialog...',
+                                            );
+                                            showDialog(
+                                              context: rootContext,
+                                              barrierDismissible: true,
+                                              builder: (_) =>
+                                                  const ProSuccessDialog(),
+                                            );
+                                          }
+                                        } else {
+                                          debugPrint(
+                                            'Pro: Verification FAILED!',
+                                          );
+                                          if (dialogContext.mounted) {
+                                            SnackbarUtils.showError(
+                                              dialogContext,
+                                              message:
+                                                  'Payment verification failed. Please try again or contact support.',
+                                            );
+                                          }
+                                        }
+                                      },
+                                      child: const Text('I have paid'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+                          } else {
+                            throw 'Could not launch $authUrl';
+                          }
+                        } catch (e) {
+                          // Close loading if open (simplified error handling)
+                          if (context.mounted) Navigator.of(context).pop();
+                          debugPrint('Payment Error: $e');
+                          if (context.mounted) {
+                            SnackbarUtils.showError(
+                              context,
+                              message: 'Payment Initialization Failed: $e',
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(24.w),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: context.semanticColors.border),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Unlock Full Potential',
+                style: GoogleFonts.lexend(
+                  fontSize: 24.sp,
+                  fontWeight: FontWeight.bold,
+                  color: context.semanticColors.textPrimary,
+                ),
+              ),
+              4.sH,
+              Text(
+                'Choose the plan that fits your workflow.',
+                style: GoogleFonts.lexend(
+                  fontSize: 14.sp,
+                  color: context.semanticColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            icon: Icon(
+              Icons.close,
+              color: context.semanticColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlanColumn(
+    BuildContext context, {
+    required String title,
+    required String price,
+    required String period,
+    required List<_Feature> features,
+    required bool isPro,
+    VoidCallback? onUpgrade,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(24.w),
+      decoration: isPro
+          ? BoxDecoration(
+              color: context.semanticColors.primary.withOpacity(0.03),
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Plan Title
+          Row(
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.lexend(
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.bold,
+                  color: isPro
+                      ? context.semanticColors.primary
+                      : context.semanticColors.textPrimary,
+                ),
+              ),
+              if (isPro) ...[
+                8.sW,
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 6.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.semanticColors.primary,
+                    borderRadius: BorderRadius.circular(99.r),
+                  ),
+                  child: Text(
+                    'RECOMMENDED',
+                    style: GoogleFonts.lexend(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          16.sH,
+          // Price
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                price,
+                style: GoogleFonts.lexend(
+                  fontSize: 32.sp,
+                  fontWeight: FontWeight.bold,
+                  color: context.semanticColors.textPrimary,
+                ),
+              ),
+              Text(
+                period,
+                style: GoogleFonts.lexend(
+                  fontSize: 14.sp,
+                  color: context.semanticColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          32.sH,
+          // Features
+          Expanded(
+            child: ListView.separated(
+              itemCount: features.length,
+              separatorBuilder: (_, _) => 12.sH,
+              itemBuilder: (context, index) {
+                final feature = features[index];
+                return Row(
+                  children: [
+                    Icon(
+                      feature.included
+                          ? IconlyBold.tickSquare
+                          : IconlyLight.closeSquare,
+                      size: 20.sp,
+                      color: feature.included
+                          ? (isPro
+                                ? context.semanticColors.primary
+                                : Colors.green)
+                          : context.semanticColors.textSecondary.withOpacity(
+                              0.5,
+                            ),
+                    ),
+                    12.sW,
+                    Text(
+                      feature.text,
+                      style: GoogleFonts.lexend(
+                        fontSize: 14.sp,
+                        color: feature.included
+                            ? context.semanticColors.textPrimary
+                            : context.semanticColors.textSecondary,
+                        decoration: feature.included
+                            ? null
+                            : TextDecoration.lineThrough,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          if (isPro) ...[
+            24.sH,
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: onUpgrade,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: context.semanticColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(vertical: 20.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  elevation: 0,
+                ),
+                child: Text(
+                  'Upgrade to Pro',
+                  style: GoogleFonts.lexend(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ] else ...[
+            24.sH,
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () {}, // Already on free
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: context.semanticColors.textPrimary,
+                  side: BorderSide(color: context.semanticColors.border),
+                  padding: EdgeInsets.symmetric(vertical: 20.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                ),
+                child: Text(
+                  'Current Plan',
+                  style: GoogleFonts.lexend(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Feature {
+  final String text;
+  final bool included;
+
+  _Feature(this.text, this.included);
+}
