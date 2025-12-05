@@ -765,59 +765,58 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // required IconData icon,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8.r),
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 8.h),
-          child: Row(
-            children: [
-              // Container(
-              //   padding: EdgeInsets.all(8.w),
-              //   decoration: BoxDecoration(
-              //     color: context.semanticColors.sidebarBackground,
-              //     borderRadius: BorderRadius.circular(8.r),
-              //     border: Border.all(color: context.semanticColors.border),
-              //   ),
-              //   child: Icon(
-              //     IconlyLight.chat,
-              //     size: 20.sp,
-              //     color: context.semanticColors.textPrimary,
-              //   ),
-              // ),
-              // 16.sW,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: context.semanticColors.textPrimary,
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w500,
-                      ),
+    return Mouse(
+      onTap: onTap,
+      hoverColor: Colors.transparent,
+      splashColor: Colors.transparent,
+      borderRadius: BorderRadius.circular(8.r),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 8.h),
+        child: Row(
+          children: [
+            // Container(
+            //   padding: EdgeInsets.all(8.w),
+            //   decoration: BoxDecoration(
+            //     color: context.semanticColors.sidebarBackground,
+            //     borderRadius: BorderRadius.circular(8.r),
+            //     border: Border.all(color: context.semanticColors.border),
+            //   ),
+            //   child: Icon(
+            //     IconlyLight.chat,
+            //     size: 20.sp,
+            //     color: context.semanticColors.textPrimary,
+            //   ),
+            // ),
+            // 16.sW,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: context.semanticColors.textPrimary,
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w500,
                     ),
-                    4.sH,
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: context.semanticColors.textSecondary,
-                        fontSize: 11.sp,
-                      ),
+                  ),
+                  4.sH,
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: context.semanticColors.textSecondary,
+                      fontSize: 11.sp,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Icon(
-                Icons.chevron_right,
-                size: 20.sp,
-                color: context.semanticColors.textSecondary,
-              ),
-            ],
-          ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              size: 20.sp,
+              color: context.semanticColors.textSecondary,
+            ),
+          ],
         ),
       ),
     );
