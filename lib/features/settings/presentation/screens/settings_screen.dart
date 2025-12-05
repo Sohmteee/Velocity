@@ -772,6 +772,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: InkWell(
           onTap: onTap,
           hoverColor: Colors.transparent,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
           borderRadius: BorderRadius.circular(8.r),
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: 8.h),

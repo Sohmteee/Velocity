@@ -42,9 +42,11 @@ class AuthService {
         if (profile != null) {
           final uid = profile['id'].toString();
 
-          // Check Firestore for existing user data (specifically isPro)
+          // Check Firestore for existing user data (check both isPro and legacy isPremium)
           final existingDoc = await _firestore.getDocument('users', uid);
-          final isPro = existingDoc?['isPro'] ?? false;
+          // Support both new 'isPro' field and legacy 'isPremium' field
+          final isPro =
+              existingDoc?['isPro'] ?? existingDoc?['isPremium'] ?? false;
           debugPrint('AuthService: User isPro from Firestore: $isPro');
 
           final user = User(
