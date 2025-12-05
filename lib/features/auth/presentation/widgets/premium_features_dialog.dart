@@ -125,28 +125,26 @@ class PremiumFeaturesDialog extends ConsumerWidget {
 
                           final authUrl = transactionData['authorization_url'];
                           final reference = transactionData['reference'];
+                          debugPrint(
+                            'Premium: Got auth URL and reference: $reference',
+                          );
 
                           if (await canLaunchUrl(Uri.parse(authUrl))) {
-                            // Close the PremiumFeaturesDialog immediately
-                            if (context.mounted) Navigator.of(context).pop();
-
+                            debugPrint(
+                              'Premium: Launching browser for payment...',
+                            );
                             await launchUrl(Uri.parse(authUrl));
 
-                            // Show Verification Dialog using the context (we need to ensure context is valid or use a workaround if needed,
-                            // but since we popped, we might need to rely on the underlying screen's context which we technically don't have easily.
-                            // HOWEVER, since we are in a callback, the context *might* still be valid for finding the Navigator if the widget tree hasn't been destroyed yet?
-                            // No, if we popped, the context is detached.
-                            // Actually, standard practice: Don't pop until after launch?
-                            // User wants: "dialogue should be closed... and then [redirect]... of course with its own dialogue".
-
-                            // Let's try: pushReplacement (pushes new dialog, removes old).
-                            // This keeps the navigator stack chain valid.
-
+                            // Show Verification Dialog (replaces the current dialog)
                             if (context.mounted) {
+                              // First close the Premium dialog
+                              Navigator.of(context).pop();
+
+                              // Then show verification dialog
                               showDialog(
                                 context: context,
                                 barrierDismissible: false,
-                                builder: (context) => AlertDialog(
+                                builder: (dialogContext) => AlertDialog(
                                   title: const Text('Complete Payment'),
                                   content: const Text(
                                     'Please complete the payment in your browser. Once done, click the button below.',
@@ -154,7 +152,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
-                                          Navigator.of(context).pop(),
+                                          Navigator.of(dialogContext).pop(),
                                       child: const Text('Cancel'),
                                     ),
                                     FilledButton(
@@ -164,9 +162,9 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                         );
                                         // Show loading
                                         showDialog(
-                                          context: context,
+                                          context: dialogContext,
                                           barrierDismissible: false,
-                                          builder: (context) => const Center(
+                                          builder: (_) => const Center(
                                             child: CircularProgressIndicator(),
                                           ),
                                         );
@@ -181,17 +179,17 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                         );
 
                                         // Close loading
-                                        if (context.mounted) {
-                                          Navigator.of(context).pop();
+                                        if (dialogContext.mounted) {
+                                          Navigator.of(dialogContext).pop();
                                         }
 
                                         if (verified) {
                                           debugPrint(
                                             'Premium: Payment verified! Upgrading user...',
                                           );
-                                          if (context.mounted) {
+                                          if (dialogContext.mounted) {
                                             // Close verify dialog
-                                            Navigator.of(context).pop();
+                                            Navigator.of(dialogContext).pop();
                                             // Upgrade user
                                             debugPrint(
                                               'Premium: Calling setIsPremium(true)...',
@@ -208,7 +206,7 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                               'Premium: Showing success dialog...',
                                             );
                                             showDialog(
-                                              context: context,
+                                              context: dialogContext,
                                               barrierDismissible: true,
                                               builder: (_) =>
                                                   const PremiumSuccessDialog(),
@@ -218,9 +216,9 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                           debugPrint(
                                             'Premium: Verification FAILED!',
                                           );
-                                          if (context.mounted) {
+                                          if (dialogContext.mounted) {
                                             ScaffoldMessenger.of(
-                                              context,
+                                              dialogContext,
                                             ).showSnackBar(
                                               const SnackBar(
                                                 content: Text(
