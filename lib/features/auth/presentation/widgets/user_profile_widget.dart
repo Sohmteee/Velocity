@@ -137,7 +137,7 @@ class UserProfileWidget extends ConsumerWidget {
                   ],
                 ),
                 Text(
-                  isPro ? 'Pro' : 'Free',
+                  '${isPro ? 'Pro' : 'Free'} User',
                   style: GoogleFonts.lexend(
                     fontSize: 11.sp,
                     color: context.semanticColors.textSecondary,

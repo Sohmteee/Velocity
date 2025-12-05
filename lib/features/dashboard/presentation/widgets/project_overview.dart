@@ -850,6 +850,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           CircleAvatar(
             radius: 14.r,
             backgroundColor: Colors.grey[800],
+            backgroundImage: NetworkImage(
+              'https://github.com/$author.png?s=64',
+            ),
+            onBackgroundImageError: (_, _) {},
             child: Text(
               author.substring(0, 1).toUpperCase(),
               style: TextStyle(color: Colors.white, fontSize: 11.sp),
