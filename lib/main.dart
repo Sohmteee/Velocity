@@ -88,10 +88,45 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
 
   @override
   void onWindowClose() async {
-    await ref
-        .read(usageTrackerServiceProvider)
-        .stopSession(); // Wait for session stop
-    await windowManager.destroy(); // Manually destroy window
+    // Show a closing dialog to prevent user from thinking app is lagging
+    if (mounted) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            content: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 16),
+                Text(
+                  'Closing application...',
+                  style: TextStyle(
+                    color: Theme.of(context).textTheme.bodyMedium?.color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Stop the usage tracking session
+    await ref.read(usageTrackerServiceProvider).stopSession();
+
+    // Destroy the window
+    await windowManager.destroy();
   }
 
   @override

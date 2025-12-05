@@ -246,21 +246,7 @@ class _FeedbackDialogState extends ConsumerState<FeedbackDialog> {
       onTap: () => setState(() => _selectedType = type),
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 10.h),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? context.semanticColors.background
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(8.r),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8.r)),
         child: Column(
           children: [
             Icon(

@@ -44,10 +44,19 @@ class AuthService {
 
           // Check Firestore for existing user data (check both isPro and legacy isPremium)
           final existingDoc = await _firestore.getDocument('users', uid);
+          debugPrint(
+            'AuthService: Firestore doc exists: ${existingDoc != null}',
+          );
+          debugPrint('AuthService: Firestore doc data: $existingDoc');
+
           // Support both new 'isPro' field and legacy 'isPremium' field
-          final isPro =
-              existingDoc?['isPro'] ?? existingDoc?['isPremium'] ?? false;
-          debugPrint('AuthService: User isPro from Firestore: $isPro');
+          // Ensure we get a boolean value
+          final rawIsPro = existingDoc?['isPro'] ?? existingDoc?['isPremium'];
+          final isPro = rawIsPro == true; // Explicitly convert to boolean
+          debugPrint(
+            'AuthService: Raw isPro value: $rawIsPro (type: ${rawIsPro.runtimeType})',
+          );
+          debugPrint('AuthService: Final isPro: $isPro');
 
           final user = User(
             uid: uid,

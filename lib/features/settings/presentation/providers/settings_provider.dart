@@ -39,13 +39,18 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     _repository = ref.watch(settingsRepositoryProvider);
     _loadSettings();
 
-    // Listen to Auth changes to sync Pro status from backend
-    ref.listen(authServiceProvider.select((s) => s.currentUser), (prev, next) {
-      if (next != null && next.isPro != state.isPro) {
+    // Listen to Auth stream changes to sync Pro status from backend
+    // We use the stream directly since the AuthService provider doesn't rebuild on user changes
+    final authService = ref.read(authServiceProvider);
+    authService.authStateChanges.listen((user) {
+      debugPrint(
+        'Settings: Auth stream changed. user: ${user?.displayName}, isPro: ${user?.isPro}, state.isPro: ${state.isPro}',
+      );
+      if (user != null && user.isPro != state.isPro) {
         debugPrint(
-          'Syncing Pro Status from User: ${next.isPro} (Local was: ${state.isPro})',
+          'Settings: Syncing Pro Status from stream: ${user.isPro} (Local was: ${state.isPro})',
         );
-        setIsPro(next.isPro);
+        setIsPro(user.isPro);
       }
     });
 
@@ -58,6 +63,24 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     if (!_initCompleter.isCompleted) _initCompleter.complete();
 
     debugPrint('Settings loaded. API Key length: ${state.apiKey.length}');
+
+    // After loading, sync isPro from current auth user (in case auth loaded first)
+    _syncProStatusFromAuth();
+  }
+
+  /// Syncs the isPro status from the current authenticated user
+  void _syncProStatusFromAuth() {
+    final currentUser = ref.read(authServiceProvider).currentUser;
+    debugPrint(
+      'Settings: Checking current auth user for isPro sync. User: ${currentUser?.displayName}, isPro: ${currentUser?.isPro}',
+    );
+
+    if (currentUser != null && currentUser.isPro != state.isPro) {
+      debugPrint(
+        'Settings: Syncing isPro from auth: ${currentUser.isPro} (was: ${state.isPro})',
+      );
+      setIsPro(currentUser.isPro);
+    }
   }
 
   Future<void> setTheme(String theme) async {
@@ -112,25 +135,42 @@ class SettingsNotifier extends Notifier<SettingsModel> {
   }
 
   Future<void> setIsPro(bool value) async {
+    debugPrint(
+      'setIsPro called with value: $value (current state.isPro: ${state.isPro})',
+    );
     var newState = state.copyWith(isPro: value);
 
     if (!value) {
       // Downgrading to free: Reset pro settings to free defaults
+      debugPrint('Downgrading to free - resetting pro settings...');
 
-      // 1. Reset Diff Truncation Level if > Medium
+      // 1. Reset Diff Truncation Level if > Medium (Medium is highest free option)
       if (['High', 'Very High', 'Max'].contains(newState.diffTruncationLevel)) {
+        debugPrint(
+          'Resetting diffTruncationLevel from ${newState.diffTruncationLevel} to Medium',
+        );
         newState = newState.copyWith(diffTruncationLevel: 'Medium');
       }
 
-      // 2. Reset Watcher Mode if 'All Open Tabs'
+      // 2. Reset Watcher Mode if 'All Open Tabs' (Active Tab Only is free option)
       if (newState.watcherMode == 'All Open Tabs') {
+        debugPrint(
+          'Resetting watcherMode from All Open Tabs to Active Tab Only',
+        );
         newState = newState.copyWith(watcherMode: 'Active Tab Only');
       }
 
-      // 3. Reset Commit Style if not Standard
+      // 3. Reset Commit Style if not Standard (Standard is free option)
       if (newState.commitStyle != CommitStyle.standard) {
+        debugPrint(
+          'Resetting commitStyle from ${newState.commitStyle} to Standard',
+        );
         newState = newState.copyWith(commitStyle: CommitStyle.standard);
       }
+
+      debugPrint(
+        'Downgrade complete. New settings: diffTruncation=${newState.diffTruncationLevel}, watcherMode=${newState.watcherMode}, commitStyle=${newState.commitStyle}',
+      );
     }
 
     state = newState;
