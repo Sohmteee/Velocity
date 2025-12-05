@@ -197,6 +197,12 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                           // settingsNotifier was captured before popping the premium dialog
 
                                           if (dialogContext.mounted) {
+                                            // Get the root navigator context BEFORE popping
+                                            final rootContext = Navigator.of(
+                                              dialogContext,
+                                              rootNavigator: true,
+                                            ).context;
+
                                             // Close verify dialog
                                             Navigator.of(dialogContext).pop();
 
@@ -211,12 +217,12 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                               'Premium: setIsPremium completed!',
                                             );
 
-                                            // Show Success Dialog
+                                            // Show Success Dialog using root context
                                             debugPrint(
                                               'Premium: Showing success dialog...',
                                             );
                                             showDialog(
-                                              context: dialogContext,
+                                              context: rootContext,
                                               barrierDismissible: true,
                                               builder: (_) =>
                                                   const PremiumSuccessDialog(),
