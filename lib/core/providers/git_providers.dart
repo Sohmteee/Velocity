@@ -194,8 +194,12 @@ class RecentProjectsNotifier extends Notifier<List<Project>> {
         .map((json) => Project.fromJson(jsonDecode(json)))
         .toList();
 
-    // Filter out non-existent paths
-    state = projects.where((p) => Directory(p.path).existsSync()).toList();
+    // Filter out non-existent paths and non-git repos
+    state = projects.where((p) {
+      final dir = Directory(p.path);
+      final gitDir = Directory('${p.path}/.git');
+      return dir.existsSync() && gitDir.existsSync();
+    }).toList();
 
     // If we filtered any out, save the clean list
     if (state.length != projects.length) {
@@ -259,8 +263,12 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
         .map((json) => Project.fromJson(jsonDecode(json)))
         .toList();
 
-    // Filter out non-existent paths
-    state = projects.where((p) => Directory(p.path).existsSync()).toList();
+    // Filter out non-existent paths and non-git repos
+    state = projects.where((p) {
+      final dir = Directory(p.path);
+      final gitDir = Directory('${p.path}/.git');
+      return dir.existsSync() && gitDir.existsSync();
+    }).toList();
 
     // If we filtered any out, save the clean list
     if (state.length != projects.length) {

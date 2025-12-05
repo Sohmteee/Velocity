@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart' hide User;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:velocity/core/services/firestore_service.dart';
 import 'package:velocity/core/services/github_api_service.dart';
 import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/features/auth/domain/models/user_model.dart';
@@ -11,13 +10,12 @@ import 'package:velocity/features/auth/domain/models/user_model.dart';
 class AuthService {
   final GitHubAuthService _authService;
   final GitHubApiService _apiService;
-  final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirestoreService _firestore;
 
   User? _currentUser;
   final _authStateController = StreamController<User?>.broadcast();
 
-  AuthService(this._authService, this._apiService) {
+  AuthService(this._authService, this._apiService, this._firestore) {
     _checkAuthStatus();
   }
 
@@ -31,23 +29,15 @@ class AuthService {
   }
 
   Future<void> _checkAuthStatus() async {
+    debugPrint('AuthService: Checking auth status...');
     final isAuthenticated = await _authService.isAuthenticated();
+    debugPrint('AuthService: isAuthenticated = $isAuthenticated');
     if (isAuthenticated) {
       try {
-        // 1. Get GitHub Profile
+        // Get GitHub Profile
+        debugPrint('AuthService: Getting GitHub profile...');
         final profile = await _apiService.getUserProfile();
-
-        // Wait for Firebase to restore auth state
-        await _firebaseAuth.authStateChanges().first;
-
-        // 2. Ensure Firebase is signed in
-        if (_firebaseAuth.currentUser == null) {
-          final token = await _authService.getAccessToken();
-          if (token != null) {
-            final credential = GithubAuthProvider.credential(token);
-            await _firebaseAuth.signInWithCredential(credential);
-          }
-        }
+        debugPrint('AuthService: Got profile: ${profile != null}');
 
         if (profile != null) {
           final user = User(
@@ -59,20 +49,20 @@ class AuthService {
 
           _updateUser(user);
 
-          // 3. Sync to Firestore
+          // Sync to Firestore (uses HTTP on Windows, native on other platforms)
+          debugPrint('AuthService: Syncing to Firestore...');
           await _syncUserToFirestore(user, profile);
+          debugPrint('AuthService: Firestore sync complete');
         }
       } catch (e) {
-        // Token might be invalid or Firebase error
-        print('Auth Check Error: $e');
-        // Don't sign out immediately on error to avoid bad UX if offline
+        debugPrint('Auth Check Error: $e');
         if (_currentUser == null) {
           await _authService.signOut();
-          await _firebaseAuth.signOut();
           _updateUser(null);
         }
       }
     } else {
+      debugPrint('AuthService: Not authenticated, setting user to null');
       _updateUser(null);
     }
   }
@@ -81,24 +71,19 @@ class AuthService {
     try {
       final token = await _authService.authenticate();
       if (token != null) {
-        // Sign in to Firebase with the token
-        final credential = GithubAuthProvider.credential(token);
-        await _firebaseAuth.signInWithCredential(credential);
-
         await _checkAuthStatus();
         if (_currentUser == null) {
           throw Exception('Failed to retrieve user profile');
         }
       }
     } catch (e) {
-      print('Sign In Error: $e');
+      debugPrint('Sign In Error: $e');
       rethrow;
     }
   }
 
   Future<void> signOut() async {
     await _authService.signOut();
-    await _firebaseAuth.signOut();
     _updateUser(null);
   }
 
@@ -107,8 +92,7 @@ class AuthService {
     Map<String, dynamic> profile,
   ) async {
     try {
-      final userDoc = _firestore.collection('users').doc(user.uid);
-      final docSnapshot = await userDoc.get();
+      final existingDoc = await _firestore.getDocument('users', user.uid);
       final now = DateTime.now();
       final today = DateTime(
         now.year,
@@ -121,41 +105,45 @@ class AuthService {
         'email': user.email,
         'displayName': user.displayName,
         'photoURL': user.photoURL,
-        'lastSeen': FieldValue.serverTimestamp(),
+        'lastSeen': _firestore.serverTimestamp,
         'githubProfileUrl': profile['html_url'],
         'publicRepos': profile['public_repos'],
         'followers': profile['followers'],
         'following': profile['following'],
       };
 
-      if (!docSnapshot.exists) {
+      if (existingDoc == null) {
         // New user: Initialize isPremium to false
         userData['isPremium'] = false;
       }
-      // If user exists, we don't include 'isPremium' in userData, so it won't be overwritten.
 
       // Update User Profile
-      await userDoc.set(userData, SetOptions(merge: true));
+      await _firestore.setDocument('users', user.uid, userData, merge: true);
 
       // Track Daily Retention
-      final activityDoc = userDoc.collection('activity_log').doc(today);
-      await activityDoc.set({
-        'date': today,
-        'lastActive': FieldValue.serverTimestamp(),
-        'platform': 'desktop', // Since this is a desktop app
-      }, SetOptions(merge: true));
+      await _firestore.setSubDocument(
+        'users',
+        user.uid,
+        'activity_log',
+        today,
+        {
+          'date': today,
+          'lastActive': _firestore.serverTimestamp,
+          'platform': 'desktop',
+        },
+        merge: true,
+      );
     } catch (e) {
       debugPrint('Firestore Sync Error: $e');
-      // Non-blocking error, don't crash app
     }
   }
 
   Future<void> updatePremiumStatus(bool isPremium) async {
     if (_currentUser == null) return;
     try {
-      await _firestore.collection('users').doc(_currentUser!.uid).set({
+      await _firestore.setDocument('users', _currentUser!.uid, {
         'isPremium': isPremium,
-      }, SetOptions(merge: true));
+      }, merge: true);
     } catch (e) {
       debugPrint('Error updating premium status: $e');
     }
@@ -165,5 +153,6 @@ class AuthService {
 final authServiceProvider = Provider<AuthService>((ref) {
   final authService = ref.watch(gitHubAuthServiceProvider);
   final apiService = ref.watch(gitHubApiServiceProvider);
-  return AuthService(authService, apiService);
+  final firestoreService = ref.watch(firestoreServiceProvider);
+  return AuthService(authService, apiService, firestoreService);
 });

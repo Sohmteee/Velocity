@@ -1,15 +1,17 @@
 import 'dart:developer';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:velocity/core/services/firestore_service.dart';
 import 'package:velocity/features/feedback/domain/models/feedback_model.dart';
 
 class FeedbackService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirestoreService _firestore;
+
+  FeedbackService(this._firestore);
 
   Future<void> submitFeedback(FeedbackModel feedback) async {
     try {
-      await _firestore.collection('feedback').add(feedback.toJson());
+      await _firestore.addDocument('feedback', feedback.toJson());
       log('Feedback submitted successfully');
     } catch (e) {
       log('Error submitting feedback: $e');
@@ -19,5 +21,6 @@ class FeedbackService {
 }
 
 final feedbackServiceProvider = Provider<FeedbackService>((ref) {
-  return FeedbackService();
+  final firestoreService = ref.watch(firestoreServiceProvider);
+  return FeedbackService(firestoreService);
 });

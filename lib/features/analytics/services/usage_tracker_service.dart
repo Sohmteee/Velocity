@@ -1,19 +1,20 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+import 'package:velocity/core/services/firestore_service.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
 
 final usageTrackerServiceProvider = Provider<UsageTrackerService>((ref) {
   final authService = ref.watch(authServiceProvider);
-  return UsageTrackerService(authService);
+  final firestoreService = ref.watch(firestoreServiceProvider);
+  return UsageTrackerService(authService, firestoreService);
 });
 
 class UsageTrackerService with WidgetsBindingObserver {
   final AuthService _authService;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirestoreService _firestore;
   final Uuid _uuid = const Uuid();
 
   String? _currentSessionId;
@@ -24,7 +25,7 @@ class UsageTrackerService with WidgetsBindingObserver {
   // Sync interval: 5 minutes
   static const Duration _syncInterval = Duration(minutes: 5);
 
-  UsageTrackerService(this._authService);
+  UsageTrackerService(this._authService, this._firestore);
 
   void init() {
     WidgetsBinding.instance.addObserver(this);
@@ -59,20 +60,16 @@ class UsageTrackerService with WidgetsBindingObserver {
     debugPrint('Starting Analytics Session: $_currentSessionId');
 
     try {
-      // 1. Create Session Document
+      // Create Session Document
       await _firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('sessions')
-          .doc(_currentSessionId)
-          .set({
-            'startTime': FieldValue.serverTimestamp(),
-            'endTime': FieldValue.serverTimestamp(), // Initially same as start
+          .setSubDocument('users', user.uid, 'sessions', _currentSessionId!, {
+            'startTime': _firestore.serverTimestamp,
+            'endTime': _firestore.serverTimestamp,
             'platform': 'desktop',
             'durationSeconds': 0,
           });
 
-      // 2. Start Heartbeat
+      // Start Heartbeat
       _heartbeatTimer?.cancel();
       _heartbeatTimer = Timer.periodic(_syncInterval, (_) => _heartbeat());
     } catch (e) {
@@ -114,35 +111,36 @@ class UsageTrackerService with WidgetsBindingObserver {
 
       _lastSyncTime = now;
 
-      final batch = _firestore.batch();
-
       // 1. Update Session
-      final sessionRef = _firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('sessions')
-          .doc(_currentSessionId);
-
-      batch.update(sessionRef, {
-        'endTime': FieldValue.serverTimestamp(),
-        'durationSeconds': secondsSinceStart,
-      });
+      await _firestore.setSubDocument(
+        'users',
+        user.uid,
+        'sessions',
+        _currentSessionId!,
+        {
+          'endTime': _firestore.serverTimestamp,
+          'durationSeconds': secondsSinceStart,
+        },
+        merge: true,
+      );
 
       // 2. Update User Last Active
-      final userRef = _firestore.collection('users').doc(user.uid);
-      batch.update(userRef, {'lastActive': FieldValue.serverTimestamp()});
+      await _firestore.setDocument('users', user.uid, {
+        'lastActive': _firestore.serverTimestamp,
+      }, merge: true);
 
       // 3. Update Daily Activity Log
-      final activityRef = userRef.collection('activity_log').doc(today);
+      // Note: For HTTP, we approximate increment by fetching current value first
+      final existingActivity = await _firestore.getDocument('users', user.uid);
+      final currentDuration = existingActivity?['durationSeconds'] ?? 0;
 
-      batch.set(activityRef, {
-        'date': today,
-        'lastUpdated': FieldValue.serverTimestamp(),
-        'durationSeconds': FieldValue.increment(secondsSinceLastSync),
-        'platform': 'desktop',
-      }, SetOptions(merge: true));
-
-      await batch.commit();
+      await _firestore
+          .setSubDocument('users', user.uid, 'activity_log', today, {
+            'date': today,
+            'lastUpdated': _firestore.serverTimestamp,
+            'durationSeconds': currentDuration + secondsSinceLastSync,
+            'platform': 'desktop',
+          }, merge: true);
     } catch (e) {
       debugPrint('Error sending analytics heartbeat: $e');
     }
