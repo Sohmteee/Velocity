@@ -172,6 +172,61 @@ class AuthService {
       debugPrint('Error updating pro status: $e');
     }
   }
+
+  /// Refresh Pro status from Firestore
+  /// Call this after payment to check if server has updated the status
+  Future<bool> refreshProStatusFromFirestore() async {
+    if (_currentUser == null) return false;
+    
+    try {
+      final doc = await _firestore.getDocument('users', _currentUser!.uid);
+      if (doc != null) {
+        final rawIsPro = doc['isPro'] ?? doc['isPremium'] ?? false;
+        final isPro = rawIsPro == true;
+        
+        debugPrint('AuthService: Refreshed Pro status from Firestore: $isPro');
+        
+        if (isPro != _currentUser!.isPro) {
+          final updatedUser = User(
+            uid: _currentUser!.uid,
+            email: _currentUser!.email,
+            displayName: _currentUser!.displayName,
+            photoURL: _currentUser!.photoURL,
+            isPro: isPro,
+          );
+          _updateUser(updatedUser);
+        }
+        return isPro;
+      }
+    } catch (e) {
+      debugPrint('Error refreshing Pro status: $e');
+    }
+    return _currentUser?.isPro ?? false;
+  }
+
+  /// Start polling for Pro status changes
+  /// Used after payment to wait for webhook to update Firestore
+  /// Returns true when Pro status becomes true, or after timeout
+  Future<bool> waitForProActivation({
+    Duration timeout = const Duration(seconds: 30),
+    Duration pollInterval = const Duration(seconds: 2),
+  }) async {
+    if (_currentUser == null) return false;
+    
+    final startTime = DateTime.now();
+    
+    while (DateTime.now().difference(startTime) < timeout) {
+      final isPro = await refreshProStatusFromFirestore();
+      if (isPro) {
+        debugPrint('AuthService: Pro status activated via webhook!');
+        return true;
+      }
+      await Future.delayed(pollInterval);
+    }
+    
+    debugPrint('AuthService: Pro activation timeout');
+    return false;
+  }
 }
 
 final authServiceProvider = Provider<AuthService>((ref) {

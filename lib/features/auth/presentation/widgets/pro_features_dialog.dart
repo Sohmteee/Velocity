@@ -7,6 +7,7 @@ import 'package:velocity/core/providers/paystack_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
+import 'package:velocity/features/auth/data/services/auth_service.dart';
 import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
 import 'package:velocity/features/auth/presentation/screens/login_screen.dart';
 import 'package:velocity/features/auth/presentation/widgets/pro_success_dialog.dart';
@@ -164,22 +165,76 @@ class ProFeaturesDialog extends ConsumerWidget {
                                         debugPrint(
                                           'Pro: User clicked "I have paid"',
                                         );
-                                        // Show loading
+                                        // Show loading with server verification message
                                         showDialog(
                                           context: dialogContext,
                                           barrierDismissible: false,
-                                          builder: (_) => const Center(
-                                            child: CircularProgressIndicator(),
+                                          builder: (_) => AlertDialog(
+                                            content: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const CircularProgressIndicator(),
+                                                16.sH,
+                                                Text(
+                                                  'Verifying payment...',
+                                                  style: GoogleFonts.lexend(
+                                                    fontSize: 14.sp,
+                                                  ),
+                                                ),
+                                                8.sH,
+                                                Text(
+                                                  'This may take a few seconds',
+                                                  style: GoogleFonts.lexend(
+                                                    fontSize: 12.sp,
+                                                    color: Colors.grey,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         );
 
-                                        debugPrint(
-                                          'Pro: Calling verifyTransaction...',
+                                        // Get auth service for server-side verification
+                                        final authService = ref.read(
+                                          authServiceProvider,
                                         );
-                                        final verified = await paystackService
-                                            .verifyTransaction(reference);
+
                                         debugPrint(
-                                          'Pro: Verification result: $verified',
+                                          'Pro: Waiting for server-side Pro activation...',
+                                        );
+
+                                        // First try server-side verification (webhook updates Firestore)
+                                        final serverVerified = await authService
+                                            .waitForProActivation(
+                                              timeout: const Duration(
+                                                seconds: 15,
+                                              ),
+                                              pollInterval: const Duration(
+                                                seconds: 2,
+                                              ),
+                                            );
+
+                                        bool verified = serverVerified;
+
+                                        // If server-side didn't work, fallback to client-side verification
+                                        if (!verified) {
+                                          debugPrint(
+                                            'Pro: Server-side timeout, trying client-side verification...',
+                                          );
+                                          verified = await paystackService
+                                              .verifyTransaction(reference);
+
+                                          if (verified) {
+                                            // Client-side verified, but server didn't update yet
+                                            // Update locally and sync to Firestore
+                                            debugPrint(
+                                              'Pro: Client-side verified, syncing to Firestore...',
+                                            );
+                                          }
+                                        }
+
+                                        debugPrint(
+                                          'Pro: Final verification result: $verified (server: $serverVerified)',
                                         );
 
                                         // Close loading
@@ -192,8 +247,6 @@ class ProFeaturesDialog extends ConsumerWidget {
                                             'Pro: Payment verified! Upgrading user...',
                                           );
 
-                                          // settingsNotifier was captured before popping the pro dialog
-
                                           if (dialogContext.mounted) {
                                             // Get the root navigator context BEFORE popping
                                             final rootContext = Navigator.of(
@@ -205,14 +258,24 @@ class ProFeaturesDialog extends ConsumerWidget {
                                             Navigator.of(dialogContext).pop();
 
                                             // Upgrade user (using captured notifier)
+                                            // Only set locally if we did client-side verification
+                                            if (!serverVerified) {
+                                              debugPrint(
+                                                'Pro: Calling setIsPro(true) for client-side...',
+                                              );
+                                              await settingsNotifier.setIsPro(
+                                                true,
+                                              );
+                                            } else {
+                                              // Server already set isPro, just sync settings
+                                              debugPrint(
+                                                'Pro: Server verified, refreshing settings...',
+                                              );
+                                              await authService
+                                                  .refreshProStatusFromFirestore();
+                                            }
                                             debugPrint(
-                                              'Pro: Calling setIsPro(true)...',
-                                            );
-                                            await settingsNotifier.setIsPro(
-                                              true,
-                                            );
-                                            debugPrint(
-                                              'Pro: setIsPro completed!',
+                                              'Pro: Pro status updated!',
                                             );
 
                                             // Show Success Dialog using root context
@@ -234,7 +297,7 @@ class ProFeaturesDialog extends ConsumerWidget {
                                             SnackbarUtils.showError(
                                               dialogContext,
                                               message:
-                                                  'Payment verification failed. Please try again.',
+                                                  'Payment verification failed. Please try again or contact support.',
                                             );
                                           }
                                         }

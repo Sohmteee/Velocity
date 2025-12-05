@@ -7,6 +7,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/utils/number_formatter.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 
@@ -168,7 +169,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                   Expanded(
                                     child: _buildCard(
                                       title:
-                                          'Staged Changes (${staged.length})',
+                                          'Staged Changes (${staged.length.formatted})',
                                       child: _buildStatusList(
                                         staged,
                                         diffStatsAsync.value ?? {},
@@ -179,7 +180,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                 if (hasUnstaged || isClean)
                                   Expanded(
                                     child: _buildCard(
-                                      title: 'Changes (${unstaged.length})',
+                                      title: 'Changes (${unstaged.length.formatted})',
                                       headerAction: Row(
                                         children: [
                                           // Actions...
@@ -265,7 +266,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                     Text(
                                       status.isEmpty
                                           ? 'Up to date'
-                                          : '${status.length} uncommitted ${status.length == 1 ? 'change' : 'changes'}',
+                                          : '${status.length.formatted} uncommitted ${status.length == 1 ? 'change' : 'changes'}',
                                       style: TextStyle(
                                         color: status.isEmpty
                                             ? Colors.green
@@ -347,7 +348,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                 Text(
                                   totalCommitsAsync.isLoading
                                       ? '...'
-                                      : '${totalCommitsAsync.value ?? 0}',
+                                      : (totalCommitsAsync.value ?? 0).formatted,
                                   style: TextStyle(
                                     color: context.semanticColors.textPrimary,
                                     fontSize: 13.sp,
@@ -488,7 +489,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               16.sW,
             ],
             _buildHeaderAction(
-              'Push${aheadCount > 0 ? ' ($aheadCount)' : ''}',
+              'Push${aheadCount > 0 ? ' (${aheadCount.formatted})' : ''}',
               'assets/svg/upload.svg',
               isPrimary: true,
               isDisabled: isPushDisabled || widget.isAutoCommitting,
@@ -1034,7 +1035,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         children: [
                           Tooltip(
                             message:
-                                '$count commits on ${date.toString().split(' ')[0]}',
+                                '${count.formatted} commits on ${date.toString().split(' ')[0]}',
                             child: Container(
                               width:
                                   ((constraints.maxWidth - labelWidth - 16.w) /
@@ -1079,7 +1080,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       child: Transform.translate(
                         offset: const Offset(0, -6),
                         child: Text(
-                          value.toString(),
+                          value.formatted,
                           style: TextStyle(
                             color: context.semanticColors.textSecondary,
                             fontSize: 10.sp,
