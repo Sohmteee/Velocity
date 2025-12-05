@@ -1,9 +1,6 @@
-<<<<<<< HEAD
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-=======
->>>>>>> 601725719ba106d23e78113128766057bc0623cc
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/github_api_service.dart';
@@ -211,7 +208,6 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
         // debugPrint('LinkProject: Failed to commit local changes: $e');
       }
 
-<<<<<<< HEAD
       // 4. Configure git to handle large transfers better (helps with RPC errors)
       try {
         await gitService.runGitCommand([
@@ -248,45 +244,10 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
       // Ensure we're on the correct branch
       try {
         await gitService.runGitCommand([
-=======
-      // 4. Fetch from remote to check for existing commits
-      state = state.copyWith(loadingText: 'Fetching from remote...');
-      await gitService.runGitCommand(['fetch', 'origin'], projectPath);
-
-      final defaultBranch = selectedRepo.defaultBranch;
-
-      // Check if remote branch exists
-      bool remoteBranchExists = false;
-      try {
-        await gitService.runGitCommand([
-          'rev-parse',
-          '--verify',
-          'origin/$defaultBranch',
-        ], projectPath);
-        remoteBranchExists = true;
-      } catch (_) {
-        remoteBranchExists = false;
-      }
-
-      if (remoteBranchExists) {
-        // Remote is not empty, pull with unrelated histories
-        state = state.copyWith(loadingText: 'Pulling remote changes...');
-        await gitService.runGitCommand([
-          'pull',
-          'origin',
-          defaultBranch,
-          '--allow-unrelated-histories',
-        ], projectPath);
-      } else {
-        // Remote is empty, set branch name and push
-        state = state.copyWith(loadingText: 'Pushing to remote...');
-        await gitService.runGitCommand([
->>>>>>> 601725719ba106d23e78113128766057bc0623cc
           'branch',
           '-M',
           defaultBranch,
         ], projectPath);
-<<<<<<< HEAD
       } catch (_) {
         // Branch might already exist, ignore error
       }
@@ -372,14 +333,6 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
         debugPrint(
           'LinkProject: Remote configured but sync failed. User may need to sync manually.',
         );
-=======
-        await gitService.runGitCommand([
-          'push',
-          '-u',
-          'origin',
-          defaultBranch,
-        ], projectPath);
->>>>>>> 601725719ba106d23e78113128766057bc0623cc
       }
 
       state = state.copyWith(isLoading: false, loadingText: '');
