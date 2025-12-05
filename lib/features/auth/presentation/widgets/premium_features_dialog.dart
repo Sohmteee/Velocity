@@ -159,6 +159,9 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                     ),
                                     FilledButton(
                                       onPressed: () async {
+                                        debugPrint(
+                                          'Premium: User clicked "I have paid"',
+                                        );
                                         // Show loading
                                         showDialog(
                                           context: context,
@@ -168,8 +171,14 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                           ),
                                         );
 
+                                        debugPrint(
+                                          'Premium: Calling verifyTransaction...',
+                                        );
                                         final verified = await paystackService
                                             .verifyTransaction(reference);
+                                        debugPrint(
+                                          'Premium: Verification result: $verified',
+                                        );
 
                                         // Close loading
                                         if (context.mounted) {
@@ -177,15 +186,27 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                         }
 
                                         if (verified) {
+                                          debugPrint(
+                                            'Premium: Payment verified! Upgrading user...',
+                                          );
                                           if (context.mounted) {
                                             // Close verify dialog
                                             Navigator.of(context).pop();
                                             // Upgrade user
+                                            debugPrint(
+                                              'Premium: Calling setIsPremium(true)...',
+                                            );
                                             await ref
                                                 .read(settingsProvider.notifier)
                                                 .setIsPremium(true);
+                                            debugPrint(
+                                              'Premium: setIsPremium completed!',
+                                            );
 
                                             // Show Success Dialog
+                                            debugPrint(
+                                              'Premium: Showing success dialog...',
+                                            );
                                             showDialog(
                                               context: context,
                                               barrierDismissible: true,
@@ -194,6 +215,9 @@ class PremiumFeaturesDialog extends ConsumerWidget {
                                             );
                                           }
                                         } else {
+                                          debugPrint(
+                                            'Premium: Verification FAILED!',
+                                          );
                                           if (context.mounted) {
                                             ScaffoldMessenger.of(
                                               context,
