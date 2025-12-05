@@ -28,6 +28,11 @@ class AuthService {
     _authStateController.add(user);
   }
 
+  /// Dispose resources. Call this on app shutdown.
+  void dispose() {
+    _authStateController.close();
+  }
+
   Future<void> _checkAuthStatus() async {
     debugPrint('AuthService: Checking auth status...');
     final isAuthenticated = await _authService.isAuthenticated();

@@ -4,6 +4,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -92,11 +93,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               setState(() {
                                 _isLoading = false;
                               });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Failed to sign in: $e'),
-                                  backgroundColor: Colors.red,
-                                ),
+                              SnackbarUtils.showError(
+                                context,
+                                message: 'Failed to sign in: $e',
                               );
                             }
                           }

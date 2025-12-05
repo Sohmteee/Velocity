@@ -10,11 +10,10 @@ class PaystackService {
   /// Initialize a subscription transaction using the Paystack Plan
   Future<Map<String, dynamic>> initializeTransaction({
     required String email,
-    required double
-    amount, // kept for API compatibility, but plan defines amount
   }) async {
     final secretKey = dotenv.env['PAYSTACK_SECRET_KEY'];
     final planCode = dotenv.env['PAYSTACK_PLAN_CODE'];
+    final amountStr = dotenv.env['PAYSTACK_AMOUNT'];
 
     if (secretKey == null) {
       throw Exception('Paystack secret key not found in .env');
@@ -22,6 +21,11 @@ class PaystackService {
     if (planCode == null) {
       throw Exception('Paystack plan code not found in .env');
     }
+    if (amountStr == null) {
+      throw Exception('Paystack amount not found in .env');
+    }
+
+    final amount = int.tryParse(amountStr) ?? 1500000;
 
     try {
       debugPrint('Paystack: Initializing subscription with plan: $planCode');
@@ -34,6 +38,7 @@ class PaystackService {
         },
         body: jsonEncode({
           'email': email,
+          'amount': amount, // From .env (in kobo)
           'plan': planCode, // Use plan for recurring subscription
           'callback_url': 'https://google.com', // Success redirect
           'channels': ['card'], // Card only for subscriptions

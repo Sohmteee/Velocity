@@ -81,13 +81,13 @@ class UpdateService {
       context: context,
       type: ToastificationType.info,
       style: ToastificationStyle.flat,
-      title: Text(
-        'Update Available',
-        style: TextStyle(fontSize: 18.sp),
-      ),
+      title: Text('Update Available', style: TextStyle(fontSize: 18.sp)),
       description: Text(
         'A new version ($newVersion) of Velocity is available. Click to download',
-        style: TextStyle(fontSize: 16.sp, color: context.semanticColors.textPrimary.withOpacity(0.8)),
+        style: TextStyle(
+          fontSize: 16.sp,
+          color: context.semanticColors.textPrimary.withOpacity(0.8),
+        ),
       ),
       alignment: Alignment.bottomRight,
       autoCloseDuration: const Duration(seconds: 10),
@@ -112,8 +112,12 @@ class UpdateService {
   }
 
   Future<void> _launchUrl(String url) async {
-    if (!await launchUrl(Uri.parse(url))) {
-      throw Exception('Could not launch $url');
+    try {
+      if (!await launchUrl(Uri.parse(url))) {
+        debugPrint('UpdateService: Could not launch $url');
+      }
+    } catch (e) {
+      debugPrint('UpdateService: Error launching URL: $e');
     }
   }
 }

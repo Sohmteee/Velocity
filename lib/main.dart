@@ -11,6 +11,7 @@ import 'package:velocity/core/app_colors.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/app_theme.dart';
 import 'package:velocity/features/analytics/services/usage_tracker_service.dart';
+import 'package:velocity/features/auth/data/services/auth_service.dart';
 import 'package:velocity/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/window_title_bar.dart';
 import 'package:velocity/features/onboarding/presentation/screens/onboarding_screen.dart';
@@ -82,6 +83,9 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
 
   @override
   void dispose() {
+    // Dispose services to prevent memory leaks
+    ref.read(usageTrackerServiceProvider).dispose();
+    ref.read(authServiceProvider).dispose();
     windowManager.removeListener(this);
     super.dispose();
   }

@@ -70,6 +70,16 @@ class AutoCommitService {
 
   String? getStatus(String path) => _currentStatus[path];
 
+  /// Dispose resources. Call this on app shutdown.
+  void dispose() {
+    for (final timer in _activeTimers.values) {
+      timer.cancel();
+    }
+    _activeTimers.clear();
+    _commitRequestController.close();
+    _statusController.close();
+  }
+
   void onProjectChange(String path) {
     if (_isSnoozed[path] == true) {
       debugPrint(

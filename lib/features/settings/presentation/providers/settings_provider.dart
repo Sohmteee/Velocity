@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
+import 'package:velocity/features/auth/domain/models/user_model.dart';
 import 'package:velocity/features/settings/data/repositories/settings_repository.dart';
 import 'package:velocity/features/settings/domain/models/settings_model.dart';
 
@@ -31,6 +32,7 @@ final settingsScrollTriggerProvider =
 class SettingsNotifier extends Notifier<SettingsModel> {
   late SettingsRepository _repository;
   final Completer<void> _initCompleter = Completer<void>();
+  StreamSubscription<User?>? _authSubscription;
 
   Future<void> get ensureInitialized => _initCompleter.future;
 
@@ -42,7 +44,7 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     // Listen to Auth stream changes to sync Pro status from backend
     // We use the stream directly since the AuthService provider doesn't rebuild on user changes
     final authService = ref.read(authServiceProvider);
-    authService.authStateChanges.listen((user) {
+    _authSubscription = authService.authStateChanges.listen((user) {
       debugPrint(
         'Settings: Auth stream changed. user: ${user?.displayName}, isPro: ${user?.isPro}, state.isPro: ${state.isPro}',
       );
@@ -52,6 +54,11 @@ class SettingsNotifier extends Notifier<SettingsModel> {
         );
         setIsPro(user.isPro);
       }
+    });
+
+    // Cancel subscription when provider is disposed
+    ref.onDispose(() {
+      _authSubscription?.cancel();
     });
 
     return const SettingsModel();

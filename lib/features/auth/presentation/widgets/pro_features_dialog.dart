@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/paystack_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
 import 'package:velocity/features/auth/presentation/screens/login_screen.dart';
 import 'package:velocity/features/auth/presentation/widgets/pro_success_dialog.dart';
@@ -117,7 +118,6 @@ class ProFeaturesDialog extends ConsumerWidget {
                           final transactionData = await paystackService
                               .initializeTransaction(
                                 email: user.email ?? 'no-email@velocity.app',
-                                amount: 9.99,
                               );
 
                           // Close loading indicator
@@ -231,15 +231,10 @@ class ProFeaturesDialog extends ConsumerWidget {
                                             'Pro: Verification FAILED!',
                                           );
                                           if (dialogContext.mounted) {
-                                            ScaffoldMessenger.of(
+                                            SnackbarUtils.showError(
                                               dialogContext,
-                                            ).showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
+                                              message:
                                                   'Payment verification failed. Please try again.',
-                                                ),
-                                                backgroundColor: Colors.red,
-                                              ),
                                             );
                                           }
                                         }
@@ -258,13 +253,9 @@ class ProFeaturesDialog extends ConsumerWidget {
                           if (context.mounted) Navigator.of(context).pop();
                           debugPrint('Payment Error: $e');
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Payment Initialization Failed: $e',
-                                ),
-                                backgroundColor: Colors.red,
-                              ),
+                            SnackbarUtils.showError(
+                              context,
+                              message: 'Payment Initialization Failed: $e',
                             );
                           }
                         }

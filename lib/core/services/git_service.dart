@@ -15,6 +15,11 @@ class GitService {
 
   GitService();
 
+  /// Dispose resources. Call this on app shutdown.
+  void dispose() {
+    _commitController.close();
+  }
+
   Future<String> init(String path) async {
     return _lock.protect(() async {
       try {
