@@ -659,7 +659,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
 
   Widget _buildStatusList(
     List<String> statusList,
-    Map<String, String> diffStats,
+    Map<String, dynamic> diffStats,
   ) {
     return ListView.builder(
       shrinkWrap: true,
@@ -960,7 +960,16 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     );
   }
 
-  Widget _buildCommitActivityChart(Map<DateTime, int> activity) {
+  Widget _buildCommitActivityChart(Map<String, int> activityRaw) {
+    // Convert string dates to DateTime
+    final activity = <DateTime, int>{};
+    for (final entry in activityRaw.entries) {
+      final date = DateTime.tryParse(entry.key);
+      if (date != null) {
+        activity[date] = entry.value;
+      }
+    }
+
     if (activity.isEmpty) {
       return Center(
         child: Text(
