@@ -354,8 +354,12 @@ class ActiveTabPathNotifier extends Notifier<String?> {
       // Path no longer exists
       state = null;
       await prefs.remove(_activeTabKey);
-    } else {
+    } else if (path != null) {
       state = path;
+      // Also set the dashboard tab to project so Home isn't highlighted
+      ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
+    } else {
+      state = null;
     }
   }
 
