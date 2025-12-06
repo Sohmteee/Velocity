@@ -9,6 +9,7 @@ import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
 import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
+import 'package:velocity/features/auth/presentation/providers/location_provider.dart';
 import 'package:velocity/features/auth/presentation/screens/login_screen.dart';
 import 'package:velocity/features/auth/presentation/widgets/pro_success_dialog.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
@@ -18,6 +19,12 @@ class ProFeaturesDialog extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final userCountryAsync = ref.watch(userCountryProvider);
+    final isNigerian = userCountryAsync.value == 'NG';
+
+    // Default to International ($10) if loading or unknown, unless confirmed NG
+    final proPrice = isNigerian ? '₦5,000' : '\$10';
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
@@ -71,7 +78,7 @@ class ProFeaturesDialog extends ConsumerWidget {
                     child: _buildPlanColumn(
                       context,
                       title: 'Pro',
-                      price: '₦15,000',
+                      price: proPrice,
                       period: '/month',
                       features: [
                         _Feature('Advanced AI Models', true),
