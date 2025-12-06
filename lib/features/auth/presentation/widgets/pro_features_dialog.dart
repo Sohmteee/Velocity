@@ -410,45 +410,126 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(24.w),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: context.semanticColors.border),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 24.h),
+      child: Column(
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Unlock Full Potential',
-                style: GoogleFonts.lexend(
-                  fontSize: 24.sp,
-                  fontWeight: FontWeight.bold,
-                  color: context.semanticColors.textPrimary,
-                ),
-              ),
-              4.sH,
-              Text(
-                'Choose the plan that fits your workflow.',
-                style: GoogleFonts.lexend(
-                  fontSize: 14.sp,
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: Icon(
+                  Icons.close,
                   color: context.semanticColors.textSecondary,
                 ),
               ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: context.semanticColors.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20.r),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      IconlyBold.star,
+                      size: 14.sp,
+                      color: context.semanticColors.primary,
+                    ),
+                    6.sW,
+                    Text(
+                      'PRO',
+                      style: GoogleFonts.lexend(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.bold,
+                        color: context.semanticColors.primary,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 40.w), // Balance close button
             ],
           ),
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: Icon(
-              Icons.close,
+          16.sH,
+          Text(
+            'Unlock Your Full Potential',
+            style: GoogleFonts.lexend(
+              fontSize: 28.sp,
+              fontWeight: FontWeight.bold,
+              color: context.semanticColors.textPrimary,
+              height: 1.2,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          8.sH,
+          Text(
+            'Supercharge your workflow with advanced features designed for power users.',
+            style: GoogleFonts.lexend(
+              fontSize: 16.sp,
               color: context.semanticColors.textSecondary,
+              height: 1.5,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          24.sH,
+          // Billing Toggle
+          Container(
+            padding: EdgeInsets.all(4.w),
+            decoration: BoxDecoration(
+              color: context.semanticColors.cardBackground,
+              borderRadius: BorderRadius.circular(100.r),
+              border: Border.all(color: context.semanticColors.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildToggleOption(
+                  title: 'Monthly',
+                  isSelected: !_isYearly,
+                  onTap: () => setState(() => _isYearly = false),
+                ),
+                _buildToggleOption(
+                  title: 'Yearly (Save ~20%)',
+                  isSelected: _isYearly,
+                  onTap: () => setState(() => _isYearly = true),
+                ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildToggleOption({
+    required String title,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? context.semanticColors.primary
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(100.r),
+        ),
+        child: Text(
+          title,
+          style: GoogleFonts.lexend(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w600,
+            color: isSelected
+                ? Colors.white
+                : context.semanticColors.textSecondary,
+          ),
+        ),
       ),
     );
   }
