@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -26,7 +25,7 @@ class ProFeaturesDialog extends ConsumerStatefulWidget {
 }
 
 class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
-  final bool _isYearly = true; // Default to Yearly
+  bool _isYearly = true; // Default to Yearly
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +48,6 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
 
     // Calculate display values
     String proPriceDisplay;
-    // Helper logic for period and savings will be used in columns
     String proPeriodDisplay;
     String? savingsDisplay;
 
@@ -88,7 +86,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
         ),
         child: Column(
           children: [
-            // Header
+            // Header with Toggle
             _buildHeader(context),
 
             Expanded(
@@ -126,8 +124,9 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                     child: _buildPlanColumn(
                       context,
                       title: 'Pro',
-                      price: proPrice,
-                      period: '/month',
+                      price: proPriceDisplay,
+                      period: proPeriodDisplay,
+                      subtitle: savingsDisplay,
                       features: [
                         _Feature('10 Active Projects', true),
                         _Feature('Advanced AI Models', true),
@@ -162,6 +161,15 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                           return;
                         }
 
+                        if (pricingData == null) {
+                          SnackbarUtils.showError(
+                            context,
+                            message:
+                                'Unable to fetch pricing. Please check your internet connection.',
+                          );
+                          return;
+                        }
+
                         try {
                           // Show loading indicator
                           showDialog(
@@ -178,15 +186,11 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                           );
 
                           // Calculate amount in kobo (NGN * 100)
-                          // We use the NGN price for Paystack processing to ensure consistency with the plan
-                          final double ngnPrice =
-                              pricingData?.ngnPrice ??
-                              (double.tryParse(
-                                    dotenv.env['DEFAULT_NGN_PRICE'] ?? '',
-                                  ) ??
-                                  5000.0);
+                          final double priceToCharge = _isYearly
+                              ? yearlyNgn
+                              : monthlyNgn;
 
-                          final amountInKobo = (ngnPrice * 100)
+                          final amountInKobo = (priceToCharge * 100)
                               .toInt()
                               .toString();
 
@@ -542,6 +546,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
     required List<_Feature> features,
     required bool isPro,
     bool isLoading = false,
+    String? subtitle,
     VoidCallback? onUpgrade,
   }) {
     return Container(
@@ -592,28 +597,45 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
           ),
           16.sH,
           // Price
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Skeletonizer(
-                enabled: isLoading,
-                child: Text(
-                  price,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Skeletonizer(
+                    enabled: isLoading,
+                    child: Text(
+                      price,
+                      style: GoogleFonts.lexend(
+                        fontSize: 32.sp,
+                        fontWeight: FontWeight.bold,
+                        color: context.semanticColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  4.sW,
+                  Text(
+                    period,
+                    style: GoogleFonts.lexend(
+                      fontSize: 14.sp,
+                      color: context.semanticColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              if (subtitle != null) ...[
+                4.sH,
+                Text(
+                  subtitle,
                   style: GoogleFonts.lexend(
-                    fontSize: 32.sp,
-                    fontWeight: FontWeight.bold,
-                    color: context.semanticColors.textPrimary,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.green,
                   ),
                 ),
-              ),
-              Text(
-                period,
-                style: GoogleFonts.lexend(
-                  fontSize: 14.sp,
-                  color: context.semanticColors.textSecondary,
-                ),
-              ),
+              ],
             ],
           ),
           32.sH,
@@ -716,4 +738,32 @@ class _Feature {
   final bool included;
 
   _Feature(this.text, this.included);
+}
+
+Widget _buildFeatureItem(BuildContext context, _Feature feature) {
+  return Padding(
+    padding: EdgeInsets.only(bottom: 16.h),
+    child: Row(
+      children: [
+        Icon(
+          feature.included ? Icons.check_circle : Icons.cancel,
+          size: 20.sp,
+          color: feature.included
+              ? context.semanticColors.primary
+              : context.semanticColors.textSecondary.withOpacity(0.5),
+        ),
+        12.sW,
+        Text(
+          feature.text,
+          style: GoogleFonts.lexend(
+            fontSize: 14.sp,
+            color: feature.included
+                ? context.semanticColors.textPrimary
+                : context.semanticColors.textSecondary,
+            decoration: feature.included ? null : TextDecoration.lineThrough,
+          ),
+        ),
+      ],
+    ),
+  );
 }
