@@ -225,10 +225,13 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                             'Pro: Got auth URL and reference: $reference',
                           );
 
-                          // IMPORTANT: Capture the notifier BEFORE popping any dialogs
+                          // IMPORTANT: Capture providers BEFORE popping any dialogs
                           // Otherwise ref becomes invalid after widget unmounts
                           final settingsNotifier = ref.read(
                             settingsProvider.notifier,
+                          );
+                          final authService = ref.read(
+                            authServiceProvider,
                           );
 
                           if (await canLaunchUrl(Uri.parse(authUrl))) {
@@ -287,11 +290,6 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                                               ],
                                             ),
                                           ),
-                                        );
-
-                                        // Get auth service for server-side verification
-                                        final authService = ref.read(
-                                          authServiceProvider,
                                         );
 
                                         debugPrint(

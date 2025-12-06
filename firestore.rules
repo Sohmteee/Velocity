@@ -1,0 +1,79 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ============================================
+    // USERS COLLECTION
+    // ============================================
+    // Contains user profiles, Pro status, and usage data
+    // Users can only read/write their own documents
+    // Cloud Functions (admin SDK) can update isPro for payments
+    match /users/{userId} {
+      // Allow users to read their own document
+      allow read: if request.auth != null && request.auth.uid == userId;
+      
+      // Allow users to create their own document (on first login)
+      allow create: if request.auth != null && request.auth.uid == userId;
+      
+      // Allow users to update their own document
+      // BUT prevent users from modifying isPro, proExpiresAt, subscriptionId directly
+      // Those fields can only be modified by Cloud Functions (admin SDK)
+      allow update: if request.auth != null 
+                    && request.auth.uid == userId
+                    && (!request.resource.data.diff(resource.data).affectedKeys()
+                        .hasAny(['isPro', 'proExpiresAt', 'subscriptionId', 'subscriptionStatus']));
+      
+      // Disallow delete (users shouldn't delete their own accounts via client)
+      allow delete: if false;
+      
+      // ============================================
+      // SESSIONS SUBCOLLECTION
+      // ============================================
+      // Tracks user session data for analytics
+      match /sessions/{sessionId} {
+        // Users can read/write their own sessions
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    // ============================================
+    // SETTINGS COLLECTION
+    // ============================================
+    // Contains app-wide settings like pricing
+    // Pricing is publicly readable (needed before auth)
+    // Only admins (via Firebase Console or Cloud Functions) can write
+    match /settings/{document} {
+      // Allow public read for pricing (non-sensitive data)
+      // This is needed because users see pricing before logging in
+      allow read: if true;
+      
+      // No client-side writes allowed
+      // Settings are managed via Firebase Console or Cloud Functions
+      allow write: if false;
+    }
+    
+    // ============================================
+    // FEEDBACK COLLECTION
+    // ============================================
+    // Stores user feedback submissions
+    // Users can submit feedback but cannot read/modify existing feedback
+    match /feedback/{feedbackId} {
+      // No reading - feedback is admin-only to view
+      allow read: if false;
+      
+      // Authenticated users can create feedback
+      allow create: if request.auth != null;
+      
+      // No updates or deletes allowed
+      allow update, delete: if false;
+    }
+    
+    // ============================================
+    // DEFAULT: Deny all other access
+    // ============================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
