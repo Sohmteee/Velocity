@@ -196,7 +196,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         24.sH,
                         // Recent Commits - Fixed Height for ~3 items
                         SizedBox(
-                          height: 220.h,
+                          height: 205.h,
                           child: _buildCard(
                             title: 'Recent Commits',
                             child:
