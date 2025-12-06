@@ -490,7 +490,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
           ),
           24.sH,
           // Billing Toggle
-          Container(
+        Container(
             padding: EdgeInsets.all(4.w),
             decoration: BoxDecoration(
               color: context.semanticColors.cardBackground,
@@ -605,7 +605,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
               ],
             ],
           ),
-          if (isPro) ...[10.sH] else ...[10.sH],
+          10.sH,
           // Price
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -648,7 +648,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
               // ],
             ],
           ),
-          24.sH,
+          12.sH,
           // Features
           Expanded(
             child: ListView.separated(
