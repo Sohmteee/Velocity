@@ -425,49 +425,9 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
 
   Widget _buildHeader(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 24.h),
+      padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 12.h),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: Icon(
-                  Icons.close,
-                  color: context.semanticColors.textSecondary,
-                ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  color: context.semanticColors.primary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      IconlyBold.star,
-                      size: 14.sp,
-                      color: context.semanticColors.primary,
-                    ),
-                    6.sW,
-                    Text(
-                      'PRO',
-                      style: GoogleFonts.lexend(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.bold,
-                        color: context.semanticColors.primary,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: 40.w), // Balance close button
-            ],
-          ),
-          16.sH,
           Text(
             'Unlock Your Full Potential',
             style: GoogleFonts.lexend(
@@ -488,9 +448,9 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
             ),
             textAlign: TextAlign.center,
           ),
-          24.sH,
+          12.sH,
           // Billing Toggle
-        Container(
+          Container(
             padding: EdgeInsets.all(4.w),
             decoration: BoxDecoration(
               color: context.semanticColors.cardBackground,
