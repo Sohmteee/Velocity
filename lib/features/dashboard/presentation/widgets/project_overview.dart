@@ -41,17 +41,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.refreshTrigger != widget.refreshTrigger) {
       developer.log('Refreshing ProjectOverview for ${widget.project.path}');
-      // Invalidate providers to force refresh
-      ref.invalidate(recentCommitsProvider(widget.project.path));
+      // Only invalidate fast, file-system dependent providers
+      // Heavy providers (commits, sync status) should only refresh on explicit commit/push
       ref.invalidate(projectStatusProvider(widget.project.path));
-      ref.invalidate(syncStatusProvider(widget.project.path));
       ref.invalidate(diffStatsProvider(widget.project.path));
-
-      // Remote and Creation Date are less likely to change frequently, but can be invalidated if needed
-      ref.invalidate(remoteUrlProvider(widget.project.path));
-      ref.invalidate(commitActivityProvider(widget.project.path));
-      ref.invalidate(totalCommitCountProvider(widget.project.path));
-      ref.invalidate(repoCreationDateProvider(widget.project.path));
     }
   }
 

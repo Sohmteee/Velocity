@@ -57,10 +57,12 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
                 _loadingText = '';
               });
               // Refresh providers
+              // Refresh providers
               ref.invalidate(projectStatusProvider(widget.project.path));
               ref.invalidate(recentCommitsProvider(widget.project.path));
               ref.invalidate(syncStatusProvider(widget.project.path));
               ref.invalidate(commitActivityProvider(widget.project.path));
+              ref.invalidate(totalCommitCountProvider(widget.project.path));
               setState(() => _dashboardRefreshKey++);
             } else {
               // In progress
@@ -259,6 +261,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       // Refresh
       ref.invalidate(syncStatusProvider(widget.project.path));
       ref.invalidate(commitActivityProvider(widget.project.path));
+      ref.invalidate(totalCommitCountProvider(widget.project.path));
 
       if (mounted) {
         setState(() {
@@ -576,6 +579,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       ref.invalidate(recentCommitsProvider(widget.project.path));
       ref.invalidate(syncStatusProvider(widget.project.path));
       ref.invalidate(commitActivityProvider(widget.project.path));
+      ref.invalidate(totalCommitCountProvider(widget.project.path));
 
       setState(() {
         _dashboardRefreshKey++;
