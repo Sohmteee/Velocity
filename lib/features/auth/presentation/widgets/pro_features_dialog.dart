@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/paystack_providers.dart';
@@ -54,9 +55,18 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
     if (_isYearly) {
       final price = isNigerian ? yearlyNgn : yearlyUsd;
       final monthlyEq = price / 12;
-      proPriceDisplay = '$symbol${price.formatted}';
-      proPeriodDisplay = '/year';
-      savingsDisplay = 'Just $symbol${monthlyEq.formatted}/mo';
+
+      // Format monthly equivalent nicely
+      // precision: 0 for NGN (no kobo in display usually), 2 for USD
+      final monthlyEqStr = isNigerian
+          ? NumberFormat('#,###').format(monthlyEq)
+          : NumberFormat('#,##0.00').format(monthlyEq);
+
+      final yearlyPriceStr = NumberFormat('#,###').format(price);
+
+      proPriceDisplay = '$symbol$monthlyEqStr';
+      proPeriodDisplay = '/month';
+      savingsDisplay = 'Billed $symbol$yearlyPriceStr yearly';
     } else {
       final price = isNigerian ? monthlyNgn : monthlyUsd;
       proPriceDisplay = '$symbol${price.formatted}';
@@ -738,32 +748,4 @@ class _Feature {
   final bool included;
 
   _Feature(this.text, this.included);
-}
-
-Widget _buildFeatureItem(BuildContext context, _Feature feature) {
-  return Padding(
-    padding: EdgeInsets.only(bottom: 16.h),
-    child: Row(
-      children: [
-        Icon(
-          feature.included ? Icons.check_circle : Icons.cancel,
-          size: 20.sp,
-          color: feature.included
-              ? context.semanticColors.primary
-              : context.semanticColors.textSecondary.withOpacity(0.5),
-        ),
-        12.sW,
-        Text(
-          feature.text,
-          style: GoogleFonts.lexend(
-            fontSize: 14.sp,
-            color: feature.included
-                ? context.semanticColors.textPrimary
-                : context.semanticColors.textSecondary,
-            decoration: feature.included ? null : TextDecoration.lineThrough,
-          ),
-        ),
-      ],
-    ),
-  );
 }
