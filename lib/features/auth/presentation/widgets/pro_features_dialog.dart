@@ -457,26 +457,55 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
             textAlign: TextAlign.center,
           ),
           16.sH,
-          // Billing Toggle
+          // Sliding Billing Toggle
           Container(
+            width: 360.w,
+            height: 52.h,
             padding: EdgeInsets.all(4.w),
             decoration: BoxDecoration(
               color: context.semanticColors.cardBackground,
               borderRadius: BorderRadius.circular(100.r),
               border: Border.all(color: context.semanticColors.border),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Stack(
               children: [
-                _buildToggleOption(
-                  title: 'Monthly',
-                  isSelected: !_isYearly,
-                  onTap: () => setState(() => _isYearly = false),
+                // The Slider
+                AnimatedAlign(
+                  alignment: _isYearly
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeInOutCubic,
+                  child: Container(
+                    width: 176.w,
+                    height: double.infinity,
+                    decoration: BoxDecoration(
+                      color: context.semanticColors.primary,
+                      borderRadius: BorderRadius.circular(100.r),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                _buildToggleOption(
-                  title: 'Yearly (Save ~20%)',
-                  isSelected: _isYearly,
-                  onTap: () => setState(() => _isYearly = true),
+                // The Text Labels
+                Row(
+                  children: [
+                    _buildSlidingToggleOption(
+                      title: 'Monthly',
+                      isSelected: !_isYearly,
+                      onTap: () => setState(() => _isYearly = false),
+                    ),
+                    _buildSlidingToggleOption(
+                      title: 'Yearly (Save ~20%)',
+                      isSelected: _isYearly,
+                      onTap: () => setState(() => _isYearly = true),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -486,30 +515,26 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
     );
   }
 
-  Widget _buildToggleOption({
+  Widget _buildSlidingToggleOption({
     required String title,
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? context.semanticColors.primary
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(100.r),
-        ),
-        child: Text(
-          title,
-          style: GoogleFonts.lexend(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w600,
-            color: isSelected
-                ? Colors.white
-                : context.semanticColors.textSecondary,
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.translucent,
+        child: Center(
+          child: AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 200),
+            style: GoogleFonts.lexend(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w600,
+              color: isSelected
+                  ? Colors.white
+                  : context.semanticColors.textSecondary,
+            ),
+            child: Text(title),
           ),
         ),
       ),
