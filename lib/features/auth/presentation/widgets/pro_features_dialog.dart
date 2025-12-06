@@ -519,8 +519,8 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
   Widget _buildPlanColumn(
     BuildContext context, {
     required String title,
-    required String price,
-    required String period,
+    required String? price,
+    required String? period,
     required List<_Feature> features,
     required bool isPro,
     bool isLoading = false,
@@ -575,47 +575,54 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
           ),
           10.sH,
           // Price
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Skeletonizer(
-                    enabled: isLoading,
-                    child: Text(
-                      price,
-                      style: GoogleFonts.lexend(
-                        fontSize: 32.sp,
-                        fontWeight: FontWeight.bold,
-                        color: context.semanticColors.textPrimary,
+          if (price != null) ...[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Skeletonizer(
+                      enabled: isLoading,
+                      child: Text(
+                        price,
+                        style: GoogleFonts.lexend(
+                          fontSize: 32.sp,
+                          fontWeight: FontWeight.bold,
+                          color: context.semanticColors.textPrimary,
+                        ),
                       ),
                     ),
-                  ),
-                  4.sW,
-                  Text(
-                    period,
-                    style: GoogleFonts.lexend(
-                      fontSize: 14.sp,
-                      color: context.semanticColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              // if (subtitle != null) ...[
-              //   4.sH,
-              //   Text(
-              //     subtitle,
-              //     style: GoogleFonts.lexend(
-              //       fontSize: 12.sp,
-              //       fontWeight: FontWeight.w600,
-              //       color: Colors.green,
-              //     ),
-              //   ),
-              // ],
-            ],
-          ),
+                    if (period != null) ...[
+                      4.sW,
+                      Text(
+                        period,
+                        style: GoogleFonts.lexend(
+                          fontSize: 14.sp,
+                          color: context.semanticColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                // if (subtitle != null) ...[
+                //   4.sH,
+                //   Text(
+                //     subtitle,
+                //     style: GoogleFonts.lexend(
+                //       fontSize: 12.sp,
+                //       fontWeight: FontWeight.w600,
+                //       color: Colors.green,
+                //     ),
+                //   ),
+                // ],
+              ],
+            ),
+          ] else ...[
+            // If price is null, ensure we still take up some space or just show nothing?
+            // User said "dont display anything". So we skip the price block.
+          ],
           12.sH,
           // Features
           Expanded(
