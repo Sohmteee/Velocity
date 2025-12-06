@@ -1057,8 +1057,15 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           ),
                           8.sH,
                           Text(
-                            ['M', 'T', 'W', 'T', 'F', 'S', 'S'][date.weekday -
-                                1],
+                            [
+                              'Mon',
+                              'Tue',
+                              'Wed',
+                              'Thu',
+                              'Fri',
+                              'Sat',
+                              'Sun',
+                            ][date.weekday - 1],
                             style: TextStyle(
                               color: context.semanticColors.textSecondary,
                               fontSize: 10.sp,
