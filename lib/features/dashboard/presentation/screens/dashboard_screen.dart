@@ -14,6 +14,7 @@ import 'package:velocity/features/dashboard/presentation/screens/connect_to_gith
 import 'package:velocity/features/dashboard/presentation/screens/project_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/home_dashboard.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_sidebar.dart';
+import 'package:velocity/features/dashboard/presentation/widgets/tab_limit_warning_dialog.dart';
 import 'package:velocity/features/settings/presentation/screens/settings_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -198,19 +199,43 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   void _addProject(String path) {
-    final name = p.basename(path);
-    final newProject = Project(path: path, name: name, isActive: true);
-
-    // Add to tabs and set as active
-    ref.read(projectTabsProvider.notifier).addTab(newProject);
-    ref.read(activeTabPathProvider.notifier).set(path);
-    ref.read(recentProjectsProvider.notifier).add(newProject);
-    ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
+    _handleTabOpening(
+      Project(path: path, name: p.basename(path), isActive: true),
+    );
   }
 
   void _openProject(Project project) {
-    // Add to tabs if not exists (handled by notifier) and set as active
-    ref.read(projectTabsProvider.notifier).addTab(project);
+    _handleTabOpening(project);
+  }
+
+  Future<void> _handleTabOpening(Project project) async {
+    final notifier = ref.read(projectTabsProvider.notifier);
+
+    // First try to add ordinarily
+    final success = notifier.addTab(project);
+
+    if (success) {
+      _activateProject(project);
+    } else {
+      // Limit reached, show dialog
+      if (!mounted) return;
+      await showDialog(
+        context: context,
+        builder: (context) => TabLimitWarningDialog(
+          onCancel: () => Navigator.of(context).pop(),
+          onConfirm: () {
+            Navigator.of(context).pop();
+            // Remove oldest and try again
+            notifier.removeOldest();
+            notifier.addTab(project);
+            _activateProject(project);
+          },
+        ),
+      );
+    }
+  }
+
+  void _activateProject(Project project) {
     ref.read(activeTabPathProvider.notifier).set(project.path);
     ref.read(recentProjectsProvider.notifier).add(project);
     ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
