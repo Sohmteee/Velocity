@@ -648,7 +648,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
               // ],
             ],
           ),
-          32.sH,
+          24.sH,
           // Features
           Expanded(
             child: ListView.separated(
