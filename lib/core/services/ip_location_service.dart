@@ -8,8 +8,9 @@ final ipLocationServiceProvider = Provider((ref) => IpLocationService());
 class IpLocationService {
   static const String _countryCodeKey = 'user_country_code';
   // Using ipapi.co as it provides a simple text response for specific fields
-  // Alternative: https://api.country.is/ (returns JSON)
-  static const String _locationApiUrl = 'https://ipapi.co/country/';
+  static const String _primaryApiUrl = 'https://ipapi.co/country/';
+  // Fallback API: returns JSON {"ip": "...", "country": "NG"}
+  static const String _backupApiUrl = 'https://api.country.is/';
 
   Future<String?> getUserCountry() async {
     try {
@@ -19,30 +20,71 @@ class IpLocationService {
       if (prefs.containsKey(_countryCodeKey)) {
         final cached = prefs.getString(_countryCodeKey);
         if (cached != null && cached.isNotEmpty) {
+          debugPrint('IpLocationService: Using cached country: $cached');
           return cached;
         }
       }
 
       // Fetch from API
-      // Set a short timeout to not block UI updates for too long
-      final response = await http
-          .get(Uri.parse(_locationApiUrl))
-          .timeout(const Duration(seconds: 5));
+      debugPrint(
+        'IpLocationService: Fetching from primary API (api.country.is)...',
+      );
 
-      if (response.statusCode == 200) {
-        final countryCode = response.body.trim().toUpperCase();
+      try {
+        final response = await http
+            .get(Uri.parse(_backupApiUrl))
+            .timeout(const Duration(seconds: 5));
 
-        // Basic validation: 2 letter ISO code
-        if (countryCode.length == 2 &&
-            RegExp(r'^[A-Z]{2}$').hasMatch(countryCode)) {
-          await prefs.setString(_countryCodeKey, countryCode);
-          return countryCode;
+        if (response.statusCode == 200) {
+          final body = response.body;
+          // Simple regex for JSON {"ip":..., "country":"NG"}
+          final match = RegExp(
+            r'"country"\s*:\s*"([A-Z]{2})"',
+          ).firstMatch(body);
+          if (match != null) {
+            final countryCode = match.group(1)!;
+            debugPrint('IpLocationService: Primary API success: $countryCode');
+            if (_isValidCountryCode(countryCode)) {
+              await prefs.setString(_countryCodeKey, countryCode);
+              return countryCode;
+            }
+          }
         }
+      } catch (e) {
+        debugPrint('IpLocationService: Primary API error: $e');
+      }
+
+      debugPrint('IpLocationService: Fetching from fallback API (ipapi.co)...');
+      // Try Fallback API
+      try {
+        final response = await http
+            .get(Uri.parse(_primaryApiUrl))
+            .timeout(const Duration(seconds: 5));
+
+        if (response.statusCode == 200) {
+          final countryCode = response.body.trim().toUpperCase();
+          debugPrint('IpLocationService: Fallback API success: $countryCode');
+
+          if (_isValidCountryCode(countryCode)) {
+            await prefs.setString(_countryCodeKey, countryCode);
+            return countryCode;
+          }
+        } else {
+          debugPrint(
+            'IpLocationService: Fallback API failed with ${response.statusCode}',
+          );
+        }
+      } catch (e) {
+        debugPrint('IpLocationService: Fallback API error: $e');
       }
     } catch (e) {
       debugPrint('IpLocationService Error: $e');
     }
 
     return null; // Return null on failure, UI should default to International
+  }
+
+  bool _isValidCountryCode(String code) {
+    return code.length == 2 && RegExp(r'^[A-Z]{2}$').hasMatch(code);
   }
 }

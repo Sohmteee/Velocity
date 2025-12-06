@@ -10,6 +10,7 @@ import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
+import 'package:velocity/features/auth/presentation/widgets/pro_features_dialog.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
 import 'package:velocity/features/feedback/presentation/widgets/feedback_dialog.dart';
@@ -26,6 +27,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // State variables for toggles and inputs
   final TextEditingController _apiKeyController = TextEditingController();
+  final GlobalKey _apiKeyInputKey = GlobalKey(); // Key for targeted scrolling
   bool _isApiKeyVisible = false;
 
   final ScrollController _scrollController = ScrollController();
@@ -54,13 +56,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _handleScrollTrigger() {
     // Reset the trigger
     ref.read(settingsScrollTriggerProvider.notifier).set(false);
-    // Scroll to bottom after a slight delay to ensure UI is ready
+    // Scroll to the API key input specifically
     Future.delayed(const Duration(milliseconds: 300), () {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+      final context = _apiKeyInputKey.currentContext;
+      if (context != null) {
+        Scrollable.ensureVisible(
+          context,
           duration: const Duration(milliseconds: 500),
-          curve: Curves.easeOut,
+          curve: Curves.easeInOut,
+          alignment: 0.5, // Center it in the viewport
         );
       }
     });
@@ -101,6 +105,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _customPromptDebounceTimer = Timer(const Duration(milliseconds: 500), () {
       ref.read(settingsProvider.notifier).setCustomCommitPrompt(value);
     });
+  }
+
+  void _showProDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => const ProFeaturesDialog(),
+    );
   }
 
   @override
@@ -201,11 +212,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       items: ['Active Tab Only', 'All Open Tabs'],
                       onChanged: (val) {
                         if (!settings.isPro && val == 'All Open Tabs') {
-                          SnackbarUtils.showInfo(
-                            context,
-                            message:
-                                'Watching all open tabs is available in Pro.',
-                          );
+                          _showProDialog(context);
                           return;
                         }
                         settingsNotifier.setWatcherMode(val!);
@@ -229,15 +236,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                         : context.semanticColors.textPrimary,
                                   ),
                                 ),
-                                if (isLocked)
-                                  SvgPicture.asset(
-                                    "assets/svg/lock.svg",
-                                    height: 14.sp,
-                                    colorFilter: ColorFilter.mode(
-                                      context.semanticColors.textSecondary,
-                                      BlendMode.srcIn,
-                                    ),
-                                  ),
+                                if (isLocked) _buildProBadge(context),
                               ],
                             ),
                           ),
@@ -319,12 +318,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onChanged: (val) {
                         if (!settings.isPro &&
                             ['High', 'Very High', 'Max'].contains(val)) {
-                          // Show upgrade dialog or snackbar
-                          SnackbarUtils.showInfo(
-                            context,
-                            message:
-                                'High truncation levels are available in Pro.',
-                          );
+                          _showProDialog(context);
                           return;
                         }
                         settingsNotifier.setDiffTruncationLevel(val!);
@@ -349,15 +343,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                         : context.semanticColors.textPrimary,
                                   ),
                                 ),
-                                if (isLocked)
-                                  SvgPicture.asset(
-                                    "assets/svg/lock.svg",
-                                    height: 14.sp,
-                                    colorFilter: ColorFilter.mode(
-                                      context.semanticColors.textSecondary,
-                                      BlendMode.srcIn,
-                                    ),
-                                  ),
+                                if (isLocked) _buildProBadge(context),
                               ],
                             ),
                           ),
@@ -610,11 +596,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: InkWell(
                       onTap: () {
                         if (isLocked) {
-                          SnackbarUtils.showInfo(
-                            context,
-                            message:
-                                'Upgrade to Pro to unlock $title commit style.',
-                          );
+                          _showProDialog(context);
                           return;
                         }
                         notifier.setCommitStyle(style);
@@ -678,16 +660,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       ),
                                       if (isLocked) ...[
                                         8.sW,
-                                        SvgPicture.asset(
-                                          "assets/svg/lock.svg",
-                                          height: 12.sp,
-                                          colorFilter: ColorFilter.mode(
-                                            context
-                                                .semanticColors
-                                                .textSecondary,
-                                            BlendMode.srcIn,
-                                          ),
-                                        ),
+
+                                        _buildProBadge(context),
                                       ],
                                     ],
                                   ),
@@ -756,6 +730,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           );
         }),
       ],
+    );
+  }
+
+  Widget _buildProBadge(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+      decoration: BoxDecoration(
+        color: context.semanticColors.primary.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(4.r),
+        border: Border.all(
+          color: context.semanticColors.primary.withOpacity(0.3),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset(
+            "assets/svg/lock.svg",
+            height: 10.sp,
+            colorFilter: ColorFilter.mode(
+              context.semanticColors.primary,
+              BlendMode.srcIn,
+            ),
+          ),
+          4.sW,
+          Text(
+            'PRO',
+            style: TextStyle(
+              fontSize: 9.sp,
+              fontWeight: FontWeight.bold,
+              color: context.semanticColors.primary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -989,81 +998,86 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ValueChanged<String>? onChanged,
     String? errorText,
   }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
+    return Container(
+      key: title == 'Gemini API Key' ? _apiKeyInputKey : null,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: context.semanticColors.textPrimary,
+                  fontSize: 13.sp, // Reduced font size
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              4.sH,
+              Text(
+                subtitle,
+                style: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 11.sp, // Reduced font size
+                ),
+              ),
+            ],
+          ),
+          SizedBox(
+            width: 280.w, // Increased width
+            child: TextField(
+              controller: controller,
+              onChanged: onChanged,
+              obscureText: isPassword && !isPasswordVisible,
+              textAlignVertical: TextAlignVertical.center,
               style: TextStyle(
                 color: context.semanticColors.textPrimary,
-                fontSize: 13.sp, // Reduced font size
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            4.sH,
-            Text(
-              subtitle,
-              style: TextStyle(
-                color: context.semanticColors.textSecondary,
-                fontSize: 11.sp, // Reduced font size
-              ),
-            ),
-          ],
-        ),
-        SizedBox(
-          width: 280.w, // Increased width
-          child: TextField(
-            controller: controller,
-            onChanged: onChanged,
-            obscureText: isPassword && !isPasswordVisible,
-            textAlignVertical: TextAlignVertical.center,
-            style: TextStyle(
-              color: context.semanticColors.textPrimary,
-              fontSize: 13.sp,
-            ),
-            decoration: InputDecoration(
-              hintText: placeholder,
-              hintStyle: TextStyle(
-                color: context.semanticColors.textSecondary,
                 fontSize: 13.sp,
               ),
-              filled: true,
-              isDense: true,
-              fillColor: context.semanticColors.sidebarBackground,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 12.w,
-                vertical: 6.h,
+              decoration: InputDecoration(
+                hintText: placeholder,
+                hintStyle: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 13.sp,
+                ),
+                filled: true,
+                isDense: true,
+                fillColor: context.semanticColors.sidebarBackground,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12.w,
+                  vertical: 6.h,
+                ),
+                suffixIcon: isPassword
+                    ? IconButton(
+                        icon: Icon(
+                          isPasswordVisible
+                              ? IconlyLight.show
+                              : IconlyLight.hide,
+                          color: context.semanticColors.textSecondary,
+                          size: 20.sp,
+                        ),
+                        onPressed: onVisibilityToggle,
+                      )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6.r),
+                  borderSide: BorderSide(color: context.semanticColors.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6.r),
+                  borderSide: BorderSide(color: context.semanticColors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6.r),
+                  borderSide: BorderSide(color: context.semanticColors.primary),
+                ),
+                errorText: errorText,
               ),
-              suffixIcon: isPassword
-                  ? IconButton(
-                      icon: Icon(
-                        isPasswordVisible ? IconlyLight.show : IconlyLight.hide,
-                        color: context.semanticColors.textSecondary,
-                        size: 20.sp,
-                      ),
-                      onPressed: onVisibilityToggle,
-                    )
-                  : null,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6.r),
-                borderSide: BorderSide(color: context.semanticColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6.r),
-                borderSide: BorderSide(color: context.semanticColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6.r),
-                borderSide: BorderSide(color: context.semanticColors.primary),
-              ),
-              errorText: errorText,
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
