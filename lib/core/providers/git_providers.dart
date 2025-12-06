@@ -321,22 +321,39 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
     await prefs.setStringList(_tabsKey, tabsJson);
   }
 
-  void addTab(Project project) {
-    // Remove if exists to bump to end
-    state = state.where((p) => p.path != project.path).toList();
-    state = [...state, project];
+  bool addTab(Project project) {
+    // If already exists, just move to end (active) and return true
+    if (state.any((p) => p.path == project.path)) {
+      state = state.where((p) => p.path != project.path).toList();
+      state = [...state, project];
+      _saveTabs();
+      return true;
+    }
 
+    // Check limits for new tabs
     final settings = ref.read(settingsProvider);
     final maxTabs = settings.isPro ? 10 : 3;
 
-    // Limit to maxTabs active tabs
-    if (state.length > maxTabs) {
-      // Remove the oldest (first in list)
-      final removeCount = state.length - maxTabs;
-      state = state.sublist(removeCount);
+    if (state.length >= maxTabs) {
+      return false;
     }
 
+    state = [...state, project];
     _saveTabs();
+    return true;
+  }
+
+  bool isLimitReached() {
+    final settings = ref.read(settingsProvider);
+    final maxTabs = settings.isPro ? 10 : 3;
+    return state.length >= maxTabs;
+  }
+
+  void removeOldest() {
+    if (state.isNotEmpty) {
+      state = state.sublist(1);
+      _saveTabs();
+    }
   }
 
   void closeTab(String path) {

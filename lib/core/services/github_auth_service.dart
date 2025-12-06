@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/config/github_config.dart';
+import 'package:window_manager/window_manager.dart';
 
 final gitHubAuthServiceProvider = Provider<GitHubAuthService>((ref) {
   return GitHubAuthService();
@@ -120,11 +121,30 @@ class GitHubAuthService {
       font-weight: 600;
       display: inline-block;
       transition: background-color 0.2s;
+      cursor: pointer;
+      border: none;
+      font-size: 16px;
     }
     .button:hover {
       background-color: #2ea043;
     }
   </style>
+  <script>
+    function closeWindow() {
+      // Try multiple ways to close the window
+      window.open('','_self').close();
+      window.close();
+      // If closing fails (common in modern browsers if not opened by script),
+      // show a message
+      setTimeout(function() {
+        document.getElementById('instructions').innerText = "If the window didn't close, please close it manually to return to Velocity.";
+      }, 1000);
+    }
+    // Auto-close after 3 seconds as a convenience
+    window.onload = function() {
+        setTimeout(closeWindow, 3000);
+    };
+  </script>
 </head>
 <body>
   <div class="container">
@@ -132,8 +152,8 @@ class GitHubAuthService {
       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
     </svg>
     <h1>Authentication Successful!</h1>
-    <p>You have successfully signed in to Velocity. You can now close this window and return to the application.</p>
-    <a href="javascript:window.close()" class="button">Close Window</a>
+    <p id="instructions">You have successfully signed in. This window should close automatically.</p>
+    <button onclick="closeWindow()" class="button">Return to Velocity</button>
   </div>
 </body>
 </html>
@@ -141,6 +161,9 @@ class GitHubAuthService {
           await request.response.close();
 
           await server.close();
+          // Bring the app to the foreground
+          await windowManager.show();
+          await windowManager.focus();
           return token;
         } else {
           request.response

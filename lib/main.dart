@@ -9,6 +9,7 @@ import 'package:local_notifier/local_notifier.dart';
 import 'package:toastification/toastification.dart';
 import 'package:velocity/core/app_colors.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
+import 'package:velocity/core/services/pricing_service.dart';
 import 'package:velocity/core/theme/app_theme.dart';
 import 'package:velocity/features/analytics/services/usage_tracker_service.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
@@ -83,6 +84,8 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
       ref.read(usageTrackerServiceProvider).init();
       // Prefetch user country for pricing
       ref.read(userCountryProvider);
+      // Prefetch pricing data
+      ref.read(pricingProvider);
     });
   }
 

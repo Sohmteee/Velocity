@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/paystack_providers.dart';
+import 'package:velocity/core/services/pricing_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
+import 'package:velocity/core/utils/number_formatter.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
@@ -20,10 +24,19 @@ class ProFeaturesDialog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userCountryAsync = ref.watch(userCountryProvider);
+    final pricingAsync = ref.watch(pricingProvider);
     final isNigerian = userCountryAsync.value == 'NG';
 
-    // Default to International ($10) if loading or unknown, unless confirmed NG
-    final proPrice = isNigerian ? '₦5,000' : '\$10';
+    // Default to hardcoded values if loading or error, otherwise use Firestore data
+    final pricingData = pricingAsync.value;
+    final proPriceRaw = isNigerian
+        ? (pricingData?.ngnPrice ?? 5000)
+        : (pricingData?.usdPrice ?? 10);
+
+    final symbol = isNigerian ? '₦' : '\$';
+
+    final proPrice = '$symbol${proPriceRaw.formatted}';
+    final isLoading = pricingAsync.isLoading;
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -73,6 +86,7 @@ class ProFeaturesDialog extends ConsumerWidget {
                         _Feature('Smart Conflict Detection', false),
                       ],
                       isPro: false,
+                      isLoading: false,
                     ),
                   ),
                   // Divider
@@ -98,6 +112,7 @@ class ProFeaturesDialog extends ConsumerWidget {
                         _Feature('Smart Conflict Detection', true),
                       ],
                       isPro: true,
+                      isLoading: isLoading,
                       onUpgrade: () async {
                         final user = ref.read(currentUserProvider);
                         if (user == null) {
@@ -128,12 +143,19 @@ class ProFeaturesDialog extends ConsumerWidget {
                           );
 
                           // Initialize Paystack Transaction
-                          final paystackService = ref.read(
-                            paystackServiceProvider,
-                          );
+                          final paystackService = ref.read(paystackServiceProvider);
+
+                          // Calculate amount in kobo (NGN * 100)
+                          // We use the NGN price for Paystack processing to ensure consistency with the plan
+                          final double ngnPrice = pricingData?.ngnPrice ?? 
+                              (double.tryParse(dotenv.env['DEFAULT_NGN_PRICE'] ?? '') ?? 5000.0);
+                          
+                          final amountInKobo = (ngnPrice * 100).toInt().toString();
+
                           final transactionData = await paystackService
                               .initializeTransaction(
                                 email: user.email ?? 'no-email@velocity.app',
+                                amount: amountInKobo,
                               );
 
                           // Close loading indicator
@@ -400,6 +422,7 @@ class ProFeaturesDialog extends ConsumerWidget {
     required String period,
     required List<_Feature> features,
     required bool isPro,
+    bool isLoading = false,
     VoidCallback? onUpgrade,
   }) {
     return Container(
@@ -454,12 +477,15 @@ class ProFeaturesDialog extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                price,
-                style: GoogleFonts.lexend(
-                  fontSize: 32.sp,
-                  fontWeight: FontWeight.bold,
-                  color: context.semanticColors.textPrimary,
+              Skeletonizer(
+                enabled: isLoading,
+                child: Text(
+                  price,
+                  style: GoogleFonts.lexend(
+                    fontSize: 32.sp,
+                    fontWeight: FontWeight.bold,
+                    color: context.semanticColors.textPrimary,
+                  ),
                 ),
               ),
               Text(

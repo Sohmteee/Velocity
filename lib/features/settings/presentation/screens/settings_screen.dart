@@ -735,7 +735,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildProBadge(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 4.h),
       decoration: BoxDecoration(
         color: context.semanticColors.primary.withOpacity(0.1),
         borderRadius: BorderRadius.circular(4.r),

@@ -9,6 +9,7 @@ dependencies:
   bitsdojo_window: ^0.1.6
   cloud_firestore: ^6.1.0
   cupertino_icons: ^1.0.8
+  confetti: ^0.7.0
   desktop_drop: ^0.4.4
   file_picker: ^6.1.1
   firebase_core: ^4.2.1
@@ -30,6 +31,7 @@ dependencies:
   path: ^1.9.1
   process_run: ^0.13.0
   shared_preferences: ^2.2.2
+  skeletonizer: ^2.1.1
   timeago: ^3.7.1
   toastification: ^2.0.0
   url_launcher: ^6.3.2

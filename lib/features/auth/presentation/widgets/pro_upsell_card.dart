@@ -54,7 +54,7 @@ class ProUpsellCard extends ConsumerWidget {
           ),
           8.sH,
           Text(
-            'Unlock advanced AI models, cloud sync, and more.',
+            'Experience the full power of Velocity with advanced AI models, seamless cloud sync, and exclusive pro tools.',
             style: GoogleFonts.lexend(
               fontSize: 12.sp,
               color: context.semanticColors.textSecondary,
