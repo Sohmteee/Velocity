@@ -18,24 +18,54 @@ import 'package:velocity/features/auth/presentation/screens/login_screen.dart';
 import 'package:velocity/features/auth/presentation/widgets/pro_success_dialog.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
-class ProFeaturesDialog extends ConsumerWidget {
+class ProFeaturesDialog extends ConsumerStatefulWidget {
   const ProFeaturesDialog({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProFeaturesDialog> createState() => _ProFeaturesDialogState();
+}
+
+class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
+  final bool _isYearly = true; // Default to Yearly
+
+  @override
+  Widget build(BuildContext context) {
     final userCountryAsync = ref.watch(userCountryProvider);
     final pricingAsync = ref.watch(pricingProvider);
     final isNigerian = userCountryAsync.value == 'NG';
 
     // Default to hardcoded values if loading or error, otherwise use Firestore data
     final pricingData = pricingAsync.value;
-    final proPriceRaw = isNigerian
-        ? (pricingData?.ngnPrice ?? 5000)
-        : (pricingData?.usdPrice ?? 10);
+
+    // Monthly Prices
+    final monthlyNgn = pricingData?.ngnPrice ?? 5000;
+    final monthlyUsd = pricingData?.usdPrice ?? 10;
+
+    // Yearly Prices
+    final yearlyNgn = pricingData?.yearlyNgnPrice ?? (monthlyNgn * 10);
+    final yearlyUsd = pricingData?.yearlyUsdPrice ?? (monthlyUsd * 10);
 
     final symbol = isNigerian ? '₦' : '\$';
 
-    final proPrice = '$symbol${proPriceRaw.formatted}';
+    // Calculate display values
+    String proPriceDisplay;
+    // Helper logic for period and savings will be used in columns
+    String proPeriodDisplay;
+    String? savingsDisplay;
+
+    if (_isYearly) {
+      final price = isNigerian ? yearlyNgn : yearlyUsd;
+      final monthlyEq = price / 12;
+      proPriceDisplay = '$symbol${price.formatted}';
+      proPeriodDisplay = '/year';
+      savingsDisplay = 'Just $symbol${monthlyEq.formatted}/mo';
+    } else {
+      final price = isNigerian ? monthlyNgn : monthlyUsd;
+      proPriceDisplay = '$symbol${price.formatted}';
+      proPeriodDisplay = '/month';
+      savingsDisplay = null;
+    }
+
     final isLoading = pricingAsync.isLoading;
 
     return Dialog(
@@ -143,14 +173,22 @@ class ProFeaturesDialog extends ConsumerWidget {
                           );
 
                           // Initialize Paystack Transaction
-                          final paystackService = ref.read(paystackServiceProvider);
+                          final paystackService = ref.read(
+                            paystackServiceProvider,
+                          );
 
                           // Calculate amount in kobo (NGN * 100)
                           // We use the NGN price for Paystack processing to ensure consistency with the plan
-                          final double ngnPrice = pricingData?.ngnPrice ?? 
-                              (double.tryParse(dotenv.env['DEFAULT_NGN_PRICE'] ?? '') ?? 5000.0);
-                          
-                          final amountInKobo = (ngnPrice * 100).toInt().toString();
+                          final double ngnPrice =
+                              pricingData?.ngnPrice ??
+                              (double.tryParse(
+                                    dotenv.env['DEFAULT_NGN_PRICE'] ?? '',
+                                  ) ??
+                                  5000.0);
+
+                          final amountInKobo = (ngnPrice * 100)
+                              .toInt()
+                              .toString();
 
                           final transactionData = await paystackService
                               .initializeTransaction(
