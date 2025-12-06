@@ -51,6 +51,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       ref.invalidate(remoteUrlProvider(widget.project.path));
       ref.invalidate(commitActivityProvider(widget.project.path));
       ref.invalidate(totalCommitCountProvider(widget.project.path));
+      ref.invalidate(repoCreationDateProvider(widget.project.path));
     }
   }
 
