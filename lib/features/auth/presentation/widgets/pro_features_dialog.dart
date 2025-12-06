@@ -619,9 +619,6 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                 // ],
               ],
             ),
-          ] else ...[
-            // If price is null, ensure we still take up some space or just show nothing?
-            // User said "dont display anything". So we skip the price block.
           ],
           12.sH,
           // Features
