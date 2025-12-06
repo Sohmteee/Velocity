@@ -10,6 +10,7 @@ import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
+import 'package:velocity/features/dashboard/presentation/widgets/tab_limit_warning_dialog.dart';
 
 class CloneRepositoryScreen extends ConsumerStatefulWidget {
   final String? initialUrl;
