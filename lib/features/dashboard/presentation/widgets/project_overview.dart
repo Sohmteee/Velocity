@@ -956,24 +956,27 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
 
   Widget _buildCommitActivityChart(Map<String, int> activityRaw) {
     // Convert string dates to DateTime
-    final activity = <DateTime, int>{};
+    final activityMap = <DateTime, int>{};
     for (final entry in activityRaw.entries) {
       final date = DateTime.tryParse(entry.key);
       if (date != null) {
-        activity[date] = entry.value;
+        // Normalize to date only (no time)
+        final dateOnly = DateTime(date.year, date.month, date.day);
+        activityMap[dateOnly] = entry.value;
       }
     }
 
-    if (activity.isEmpty) {
-      return Center(
-        child: Text(
-          'No activity',
-          style: TextStyle(
-            color: context.semanticColors.textSecondary,
-            fontSize: 12.sp,
-          ),
-        ),
-      );
+    // Generate the last 7 days (always show full week)
+    final today = DateTime.now();
+    final todayOnly = DateTime(today.year, today.month, today.day);
+    final last7Days = List.generate(7, (i) {
+      return todayOnly.subtract(Duration(days: 6 - i));
+    });
+
+    // Build activity list with 0 for missing days
+    final activity = <DateTime, int>{};
+    for (final day in last7Days) {
+      activity[day] = activityMap[day] ?? 0;
     }
 
     final maxCommits = activity.values.fold(0, (a, b) => a > b ? a : b);
@@ -981,7 +984,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     final yMax = ((maxCommits / 4).ceil() * 4);
     final effectiveYMax = yMax == 0 ? 4 : yMax;
 
-    // Sort by date
+    // Sort by date (already sorted from generation, but just to be safe)
     final sortedKeys = activity.keys.toList()..sort();
 
     return LayoutBuilder(
