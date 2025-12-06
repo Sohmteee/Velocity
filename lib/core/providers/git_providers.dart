@@ -188,8 +188,6 @@ final totalCommitCountProvider = FutureProvider.family<int, String>((
   ref,
   path,
 ) async {
-  // Watch recentCommitsProvider to auto-refresh when commits change
-  ref.watch(recentCommitsProvider(path));
   final gitService = ref.watch(gitServiceProvider);
   return await gitService.getTotalCommitCount(path);
 });
