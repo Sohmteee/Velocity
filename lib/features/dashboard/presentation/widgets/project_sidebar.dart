@@ -304,7 +304,7 @@ class _ActiveProjectItemState extends ConsumerState<_ActiveProjectItem> {
           onTap: widget.onTap,
           child: Container(
             width: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 10.h),
+            padding: widget.isActive ? 22.padL :24+padL +24.padR +10.padV,
             decoration: widget.isActive
                 ? BoxDecoration(
                     border: Border(
