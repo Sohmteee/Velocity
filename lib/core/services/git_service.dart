@@ -421,27 +421,34 @@ class GitService {
         return null;
       }
 
-      // Get the root commit (first commit with no parents) using rev-list
-      // Then get its author date
+      // Get all root commits (commits with no parents) using rev-list
+      // Repositories with merged unrelated histories may have multiple root commits
       var result = await _shell
           .cd(path)
           .run('git rev-list --max-parents=0 HEAD --format="%aI"');
 
-      // Output format is:
+      // Output format is pairs of lines:
       // commit <hash>
       // <date>
-      // We need to extract the date line
+      // We need to find the OLDEST date among all root commits
       final lines = result.outText.trim().split('\n');
+      DateTime? oldestDate;
+
       for (final line in lines) {
         final trimmed = line.trim();
-        // Skip the "commit <hash>" line
+        // Skip the "commit <hash>" lines and empty lines
         if (trimmed.startsWith('commit ')) continue;
         if (trimmed.isEmpty) continue;
-        // This should be the date
+
+        // Try to parse as date
         final parsed = DateTime.tryParse(trimmed);
-        if (parsed != null) return parsed;
+        if (parsed != null) {
+          if (oldestDate == null || parsed.isBefore(oldestDate)) {
+            oldestDate = parsed;
+          }
+        }
       }
-      return null;
+      return oldestDate;
     } catch (e) {
       debugPrint('GitService: Error getting repo creation date: $e');
       return null;
