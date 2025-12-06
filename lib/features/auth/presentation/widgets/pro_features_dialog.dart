@@ -556,7 +556,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
     required List<_Feature> features,
     required bool isPro,
     bool isLoading = false,
-    String? subtitle,
+    // String? subtitle,
     VoidCallback? onUpgrade,
   }) {
     return Container(
@@ -635,17 +635,17 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                   ),
                 ],
               ),
-              if (subtitle != null) ...[
-                4.sH,
-                Text(
-                  subtitle,
-                  style: GoogleFonts.lexend(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.green,
-                  ),
-                ),
-              ],
+              // if (subtitle != null) ...[
+              //   4.sH,
+              //   Text(
+              //     subtitle,
+              //     style: GoogleFonts.lexend(
+              //       fontSize: 12.sp,
+              //       fontWeight: FontWeight.w600,
+              //       color: Colors.green,
+              //     ),
+              //   ),
+              // ],
             ],
           ),
           32.sH,
