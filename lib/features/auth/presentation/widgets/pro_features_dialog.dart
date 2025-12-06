@@ -8,7 +8,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/paystack_providers.dart';
 import 'package:velocity/core/services/pricing_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
-import 'package:velocity/core/utils/number_formatter.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
@@ -38,40 +37,41 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
     final pricingData = pricingAsync.value;
 
     // Monthly Prices
-    final monthlyNgn = pricingData?.ngnPrice ?? 5000;
-    final monthlyUsd = pricingData?.usdPrice ?? 10;
+    final monthlyNgn = pricingData?.ngnPrice;
+    final monthlyUsd = pricingData?.usdPrice;
 
     // Yearly Prices
-    final yearlyNgn = pricingData?.yearlyNgnPrice ?? (monthlyNgn * 10);
-    final yearlyUsd = pricingData?.yearlyUsdPrice ?? (monthlyUsd * 10);
+    final yearlyNgn = pricingData?.yearlyNgnPrice;
+    final yearlyUsd = pricingData?.yearlyUsdPrice;
 
     final symbol = isNigerian ? '₦' : '\$';
 
     // Calculate display values
-    String proPriceDisplay;
-    String proPeriodDisplay;
+    String? proPriceDisplay;
+    String? proPeriodDisplay;
     // String? savingsDisplay;
 
     if (_isYearly) {
       final price = isNigerian ? yearlyNgn : yearlyUsd;
-      final monthlyEq = price / 12;
 
-      // Format monthly equivalent nicely
-      // precision: 0 for NGN (no kobo in display usually), 2 for USD
-      final monthlyEqStr = isNigerian
-          ? NumberFormat('#,###').format(monthlyEq)
-          : NumberFormat('#,##0.00').format(monthlyEq);
+      if (price != null) {
+        final monthlyEq = price / 12;
 
-      // final yearlyPriceStr = NumberFormat('#,###').format(price);
+        // Format monthly equivalent nicely
+        // precision: 0 for NGN (no kobo in display usually), 2 for USD
+        final monthlyEqStr = isNigerian
+            ? NumberFormat('#,###').format(monthlyEq)
+            : NumberFormat('#,##0.00').format(monthlyEq);
 
-      proPriceDisplay = '$symbol$monthlyEqStr';
-      proPeriodDisplay = '/month';
-      // savingsDisplay = 'Billed $symbol$yearlyPriceStr yearly';
+        proPriceDisplay = '$symbol$monthlyEqStr';
+        proPeriodDisplay = '/month';
+      }
     } else {
       final price = isNigerian ? monthlyNgn : monthlyUsd;
-      proPriceDisplay = '$symbol${price.formatted}';
-      proPeriodDisplay = '/month';
-      // savingsDisplay = null;
+      if (price != null) {
+        proPriceDisplay = '$symbol${NumberFormat('#,###.##').format(price)}';
+        proPeriodDisplay = '/month';
+      }
     }
 
     final isLoading = pricingAsync.isLoading;
@@ -180,6 +180,19 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                           return;
                         }
 
+                        // Calculate amount in kobo (NGN * 100)
+                        final double? priceToCharge = _isYearly
+                            ? (isNigerian ? yearlyNgn : yearlyUsd)
+                            : (isNigerian ? monthlyNgn : monthlyUsd);
+
+                        if (priceToCharge == null) {
+                          SnackbarUtils.showError(
+                            context,
+                            message: 'Pricing information unavailable.',
+                          );
+                          return;
+                        }
+
                         try {
                           // Show loading indicator
                           showDialog(
@@ -194,11 +207,6 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                           final paystackService = ref.read(
                             paystackServiceProvider,
                           );
-
-                          // Calculate amount in kobo (NGN * 100)
-                          final double priceToCharge = _isYearly
-                              ? yearlyNgn
-                              : monthlyNgn;
 
                           final amountInKobo = (priceToCharge * 100)
                               .toInt()
