@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/settings/domain/models/pricing_data.dart';
@@ -28,16 +27,10 @@ class PricingService {
       if (data != null) {
         return PricingData.fromMap(data);
       }
+      throw Exception('Pricing data not found in Firestore');
     } catch (e) {
-      debugPrint('PricingService: Error fetching pricing, using fallback: $e');
+      debugPrint('PricingService: Error fetching pricing: $e');
+      rethrow;
     }
-
-    // Fallback to env or defaults
-    return PricingData(
-      ngnPrice: (int.tryParse(dotenv.env['DEFAULT_NGN_PRICE'] ?? '') ?? 5000)
-          .toDouble(),
-      usdPrice: (int.tryParse(dotenv.env['DEFAULT_USD_PRICE'] ?? '') ?? 10)
-          .toDouble(),
-    );
   }
 }
