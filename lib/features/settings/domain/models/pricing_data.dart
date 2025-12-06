@@ -21,9 +21,9 @@ class PricingData {
       ngnPrice: monthlyNgn,
       usdPrice: monthlyUsd,
       yearlyNgnPrice:
-          (map['yearly_ngn_price'] as num?)?.toDouble() ?? (monthlyNgn * 8),
+          (map['yearly_ngn_price'] as num?)?.toDouble() ?? (monthlyNgn * 10),
       yearlyUsdPrice:
-          (map['yearly_usd_price'] as num?)?.toDouble() ?? (monthlyUsd * 8),
+          (map['yearly_usd_price'] as num?)?.toDouble() ?? (monthlyUsd * 10),
     );
   }
 }
