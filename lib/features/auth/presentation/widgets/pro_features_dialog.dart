@@ -529,11 +529,6 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
   }) {
     return Container(
       padding: EdgeInsets.all(24.w),
-      decoration: isPro
-          ? BoxDecoration(
-              color: context.semanticColors.primary.withOpacity(0.03),
-            )
-          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
