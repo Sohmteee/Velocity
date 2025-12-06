@@ -68,6 +68,8 @@ class VelocityApp extends ConsumerStatefulWidget {
 }
 
 class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   void initState() {
     super.initState();
@@ -94,9 +96,11 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
   void onWindowClose() async {
     // Show a closing dialog to prevent user from thinking app is lagging
     if (mounted) {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
+      final context = _navigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        showDialog(
+          context: context,
+          barrierDismissible: false,
         builder: (context) => PopScope(
           canPop: false,
           child: AlertDialog(
@@ -171,6 +175,7 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
       splitScreenMode: false,
       builder: (context, child) {
         return MaterialApp(
+          navigatorKey: _navigatorKey,
           title: 'Velocity',
           debugShowCheckedModeBanner: false,
           themeMode: themeMode,
