@@ -605,7 +605,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
               ],
             ],
           ),
-          if (isPro) ...[10.sH] else ...[14.sH],
+          if (isPro) ...[10.sH] else ...[10.sH],
           // Price
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
