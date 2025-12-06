@@ -140,12 +140,9 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
         isActive: true,
       );
 
-      ref.read(projectTabsProvider.notifier).addTab(newProject);
-      ref.read(activeTabPathProvider.notifier).set(projectPath);
-      ref.read(recentProjectsProvider.notifier).add(newProject);
-      ref
-          .read(dashboardTabProvider.notifier)
-          .setTab(DashboardTab.project); // Clear sidebar selection
+      _handleTabOpening(newProject);
+
+      // Clear sidebar selection implicitly done by switching tab in helper
 
       // Navigate back or to the project
       widget.onBack();
@@ -163,6 +160,39 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
         });
       }
     }
+  }
+
+  Future<void> _handleTabOpening(Project project) async {
+    final notifier = ref.read(projectTabsProvider.notifier);
+
+    // First try to add ordinarily
+    final success = notifier.addTab(project);
+
+    if (success) {
+      _activateProject(project);
+    } else {
+      // Limit reached, show dialog
+      if (!mounted) return;
+      await showDialog(
+        context: context,
+        builder: (context) => TabLimitWarningDialog(
+          onCancel: () => Navigator.of(context).pop(),
+          onConfirm: () {
+            Navigator.of(context).pop();
+            // Remove oldest and try again
+            notifier.removeOldest();
+            notifier.addTab(project);
+            _activateProject(project);
+          },
+        ),
+      );
+    }
+  }
+
+  void _activateProject(Project project) {
+    ref.read(activeTabPathProvider.notifier).set(project.path);
+    ref.read(recentProjectsProvider.notifier).add(project);
+    ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
   }
 
   @override
