@@ -50,7 +50,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
     // Calculate display values
     String proPriceDisplay;
     String proPeriodDisplay;
-    String? savingsDisplay;
+    // String? savingsDisplay;
 
     if (_isYearly) {
       final price = isNigerian ? yearlyNgn : yearlyUsd;
@@ -62,16 +62,16 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
           ? NumberFormat('#,###').format(monthlyEq)
           : NumberFormat('#,##0.00').format(monthlyEq);
 
-      final yearlyPriceStr = NumberFormat('#,###').format(price);
+      // final yearlyPriceStr = NumberFormat('#,###').format(price);
 
       proPriceDisplay = '$symbol$monthlyEqStr';
       proPeriodDisplay = '/month';
-      savingsDisplay = 'Billed $symbol$yearlyPriceStr yearly';
+      // savingsDisplay = 'Billed $symbol$yearlyPriceStr yearly';
     } else {
       final price = isNigerian ? monthlyNgn : monthlyUsd;
       proPriceDisplay = '$symbol${price.formatted}';
       proPeriodDisplay = '/month';
-      savingsDisplay = null;
+      // savingsDisplay = null;
     }
 
     final isLoading = pricingAsync.isLoading;
@@ -136,7 +136,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                       title: 'Pro',
                       price: proPriceDisplay,
                       period: proPeriodDisplay,
-                      subtitle: savingsDisplay,
+                      // subtitle: savingsDisplay,
                       features: [
                         _Feature('10 Active Projects', true),
                         _Feature('Advanced AI Models', true),
