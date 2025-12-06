@@ -448,7 +448,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
             ),
             textAlign: TextAlign.center,
           ),
-          12.sH,
+          16.sH,
           // Billing Toggle
           Container(
             padding: EdgeInsets.all(4.w),
