@@ -425,7 +425,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
 
   Widget _buildHeader(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 12.h),
+      padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 0),
       child: Column(
         children: [
           Text(
