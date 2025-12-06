@@ -295,41 +295,58 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                                         );
 
                                         debugPrint(
-                                          'Pro: Waiting for server-side Pro activation...',
+                                          'Pro: Running parallel verification...',
                                         );
 
-                                        // First try server-side verification (webhook updates Firestore)
-                                        final serverVerified = await authService
+                                        // Run both verifications in parallel
+                                        final serverFuture = authService
                                             .waitForProActivation(
                                               timeout: const Duration(
-                                                seconds: 15,
+                                                seconds: 10,
                                               ),
                                               pollInterval: const Duration(
                                                 seconds: 2,
                                               ),
-                                            );
+                                            )
+                                            .then((result) => (
+                                                  'server',
+                                                  result,
+                                                ));
 
-                                        bool verified = serverVerified;
+                                        final clientFuture = paystackService
+                                            .verifyTransaction(reference)
+                                            .then((result) => (
+                                                  'client',
+                                                  result,
+                                                ));
 
-                                        // If server-side didn't work, fallback to client-side verification
-                                        if (!verified) {
-                                          debugPrint(
-                                            'Pro: Server-side timeout, trying client-side verification...',
-                                          );
-                                          verified = await paystackService
-                                              .verifyTransaction(reference);
+                                        // Use whichever succeeds first (returns true)
+                                        bool verified = false;
+                                        String verificationSource = 'none';
 
-                                          if (verified) {
-                                            // Client-side verified, but server didn't update yet
-                                            // Update locally and sync to Firestore
-                                            debugPrint(
-                                              'Pro: Client-side verified, syncing to Firestore...',
-                                            );
+                                        try {
+                                          // Wait for first successful verification
+                                          final results = await Future.wait([
+                                            serverFuture,
+                                            clientFuture,
+                                          ]);
+
+                                          // Check results - prefer server if both succeed
+                                          for (final result in results) {
+                                            if (result.$2) {
+                                              verified = true;
+                                              verificationSource = result.$1;
+                                              break;
+                                            }
                                           }
+                                        } catch (e) {
+                                          debugPrint(
+                                            'Pro: Verification error: $e',
+                                          );
                                         }
 
                                         debugPrint(
-                                          'Pro: Final verification result: $verified (server: $serverVerified)',
+                                          'Pro: Verification result: $verified (source: $verificationSource)',
                                         );
 
                                         // Close loading
@@ -354,7 +371,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
 
                                             // Upgrade user (using captured notifier)
                                             // Only set locally if we did client-side verification
-                                            if (!serverVerified) {
+                                            if (verificationSource == 'client') {
                                               debugPrint(
                                                 'Pro: Calling setIsPro(true) for client-side...',
                                               );
