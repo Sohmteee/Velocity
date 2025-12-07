@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
@@ -43,17 +44,14 @@ class ProfileScreen extends ConsumerWidget {
           // Header with back button
           _buildHeader(context, ref),
           32.sH,
-          // Profile Card
-          _buildProfileCard(context, user, isPro),
+          // Profile Card with logout button
+          _buildProfileCard(context, ref, user, isPro),
           24.sH,
           // Subscription Card
-          _buildSubscriptionCard(context, ref, isPro),
+          _buildSubscriptionCard(context, ref, user, isPro),
           24.sH,
           // GitHub Stats Card
           _buildGitHubStatsCard(context, user),
-          32.sH,
-          // Actions
-          _buildActions(context, ref),
         ],
       ),
     );
@@ -84,7 +82,7 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProfileCard(BuildContext context, User user, bool isPro) {
+  Widget _buildProfileCard(BuildContext context, WidgetRef ref, User user, bool isPro) {
     return Container(
       padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
@@ -149,11 +147,7 @@ class ProfileScreen extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.verified,
-                              size: 14.sp,
-                              color: Colors.amber,
-                            ),
+                            Icon(Icons.verified, size: 14.sp, color: Colors.amber),
                             4.sW,
                             Text(
                               'Pro',
@@ -180,6 +174,30 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
+          // Logout button
+          OutlinedButton.icon(
+            onPressed: () => _showLogoutConfirmation(context, ref),
+            icon: SvgPicture.asset(
+              'assets/svg/user-logout.svg',
+              height: 16.sp,
+              colorFilter: ColorFilter.mode(Colors.red, BlendMode.srcIn),
+            ),
+            label: Text(
+              'Log Out',
+              style: GoogleFonts.lexend(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w500,
+                color: Colors.red,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+              side: BorderSide(color: Colors.red.withOpacity(0.3)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -188,6 +206,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget _buildSubscriptionCard(
     BuildContext context,
     WidgetRef ref,
+    User user,
     bool isPro,
   ) {
     return Container(
@@ -211,9 +230,7 @@ class ProfileScreen extends ConsumerWidget {
               Icon(
                 isPro ? Icons.star : Icons.star_border,
                 size: 24.sp,
-                color: isPro
-                    ? Colors.amber
-                    : context.semanticColors.textSecondary,
+                color: isPro ? Colors.amber : context.semanticColors.textSecondary,
               ),
               12.sW,
               Text(
@@ -227,26 +244,77 @@ class ProfileScreen extends ConsumerWidget {
             ],
           ),
           16.sH,
-          Text(
-            isPro ? 'Velocity Pro Active' : 'Free Plan',
-            style: GoogleFonts.lexend(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w500,
-              color: isPro
-                  ? Colors.amber.shade700
-                  : context.semanticColors.textPrimary,
-            ),
-          ),
-          8.sH,
-          Text(
-            isPro
-                ? 'You have access to all Pro features including advanced AI models, multi-tab watching, and priority support.'
-                : 'Upgrade to Pro for advanced AI models, multi-tab watching, and more.',
-            style: GoogleFonts.lexend(
-              fontSize: 13.sp,
-              color: context.semanticColors.textSecondary,
-              height: 1.5,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isPro ? 'Velocity Pro Active' : 'Free Plan',
+                      style: GoogleFonts.lexend(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w500,
+                        color: isPro
+                            ? Colors.amber.shade700
+                            : context.semanticColors.textPrimary,
+                      ),
+                    ),
+                    if (isPro) ...[
+                      8.sH,
+                      // Plan type and expiry
+                      Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                            decoration: BoxDecoration(
+                              color: context.semanticColors.primary.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6.r),
+                            ),
+                            child: Text(
+                              user.planType,
+                              style: GoogleFonts.lexend(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w500,
+                                color: context.semanticColors.primary,
+                              ),
+                            ),
+                          ),
+                          16.sW,
+                          if (user.nextChargeDate != null) ...[
+                            Icon(
+                              Icons.calendar_today_outlined,
+                              size: 14.sp,
+                              color: context.semanticColors.textSecondary,
+                            ),
+                            6.sW,
+                            Text(
+                              'Next billing: ${DateFormat('MMM d, yyyy').format(user.nextChargeDate!)}',
+                              style: GoogleFonts.lexend(
+                                fontSize: 12.sp,
+                                color: context.semanticColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                    12.sH,
+                    Text(
+                      isPro
+                          ? 'You have access to all Pro features including advanced AI models, multi-tab watching, and priority support.'
+                          : 'Upgrade to Pro for advanced AI models, multi-tab watching, and more.',
+                      style: GoogleFonts.lexend(
+                        fontSize: 13.sp,
+                        color: context.semanticColors.textSecondary,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           20.sH,
           SizedBox(
@@ -411,35 +479,6 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildActions(BuildContext context, WidgetRef ref) {
-    return SizedBox(
-      width: 200.w,
-      child: OutlinedButton.icon(
-        onPressed: () => _showLogoutConfirmation(context, ref),
-        icon: SvgPicture.asset(
-          'assets/svg/user-logout.svg',
-          height: 18.sp,
-          colorFilter: ColorFilter.mode(Colors.red, BlendMode.srcIn),
-        ),
-        label: Text(
-          'Log Out',
-          style: GoogleFonts.lexend(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w500,
-            color: Colors.red,
-          ),
-        ),
-        style: OutlinedButton.styleFrom(
-          padding: EdgeInsets.symmetric(vertical: 14.h),
-          side: BorderSide(color: Colors.red.withOpacity(0.3)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8.r),
-          ),
-        ),
       ),
     );
   }
