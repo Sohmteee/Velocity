@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
 import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
 import 'package:velocity/features/auth/presentation/screens/login_screen.dart';
+import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class UserProfileWidget extends ConsumerWidget {
@@ -84,90 +86,99 @@ class UserProfileWidget extends ConsumerWidget {
       );
     }
 
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: context.semanticColors.sidebarBackground,
-        borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: context.semanticColors.border),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 14.r,
-            backgroundImage: userAvatarUrl.isNotEmpty
-                ? NetworkImage(userAvatarUrl)
-                : null,
-            backgroundColor: context.semanticColors.primary.withOpacity(0.1),
-            child: userAvatarUrl.isEmpty
-                ? Text(
-                    userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
-                    style: TextStyle(
-                      color: context.semanticColors.primary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12.sp,
-                    ),
-                  )
-                : null,
-          ),
-          8.sW,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        userName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.lexend(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w500,
-                          color: context.semanticColors.textPrimary,
+    return InkWell(
+      onTap: () {
+        // Navigate to profile screen
+        ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.profile);
+        ref.read(activeTabPathProvider.notifier).set(null);
+      },
+      borderRadius: BorderRadius.circular(8.r),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: context.semanticColors.sidebarBackground,
+          borderRadius: BorderRadius.circular(8.r),
+          border: Border.all(color: context.semanticColors.border),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 14.r,
+              backgroundImage: userAvatarUrl.isNotEmpty
+                  ? NetworkImage(userAvatarUrl)
+                  : null,
+              backgroundColor: context.semanticColors.primary.withOpacity(0.1),
+              child: userAvatarUrl.isEmpty
+                  ? Text(
+                      userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
+                      style: TextStyle(
+                        color: context.semanticColors.primary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.sp,
+                      ),
+                    )
+                  : null,
+            ),
+            8.sW,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          userName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.lexend(
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w500,
+                            color: context.semanticColors.textPrimary,
+                          ),
                         ),
                       ),
-                    ),
-                    if (isPro) ...[
-                      4.sW,
-                      Icon(Icons.verified, size: 12.sp, color: Colors.amber),
+                      if (isPro) ...[
+                        4.sW,
+                        Icon(Icons.verified, size: 12.sp, color: Colors.amber),
+                      ],
                     ],
-                  ],
-                ),
-                Text(
-                  '${isPro ? 'Pro' : 'Free'} User',
-                  style: GoogleFonts.lexend(
-                    fontSize: 11.sp,
-                    color: context.semanticColors.textSecondary,
+                  ),
+                  Text(
+                    '${isPro ? 'Pro' : 'Free'} User',
+                    style: GoogleFonts.lexend(
+                      fontSize: 11.sp,
+                      color: context.semanticColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: 24.w,
+              height: 24.w,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                icon: SvgPicture.asset(
+                  'assets/svg/user-logout.svg',
+                  height: 14.sp,
+                  colorFilter: ColorFilter.mode(
+                    context.semanticColors.textSecondary,
+                    BlendMode.srcIn,
                   ),
                 ),
-              ],
-            ),
-          ),
-          SizedBox(
-            width: 24.w,
-            height: 24.w,
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              icon: SvgPicture.asset(
-                'assets/svg/user-logout.svg',
-                height: 14.sp,
-                colorFilter: ColorFilter.mode(
-                  context.semanticColors.textSecondary,
-                  BlendMode.srcIn,
-                ),
+                onPressed: () => _showLogoutConfirmation(context, ref),
               ),
-              onPressed: () => _showLogoutConfirmation(context, ref),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Future<void> _showLogoutConfirmation(
+  
+   Future<void> _showLogoutConfirmation(
     BuildContext context,
     WidgetRef ref,
   ) async {

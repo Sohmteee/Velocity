@@ -5,4 +5,6 @@ enum DashboardTab {
   githubRepos,
   cloneRepo,
   project,
+  notifications,
+  profile,
 }

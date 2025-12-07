@@ -15,6 +15,8 @@ import 'package:velocity/features/dashboard/presentation/screens/project_screen.
 import 'package:velocity/features/dashboard/presentation/widgets/home_dashboard.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_sidebar.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/tab_limit_warning_dialog.dart';
+import 'package:velocity/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:velocity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:velocity/features/settings/presentation/screens/settings_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -84,8 +86,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ref.read(dashboardTabProvider.notifier).setTab(tab);
                   if (tab == DashboardTab.home ||
                       tab == DashboardTab.allProjects ||
-                      tab == DashboardTab.settings) {
-                    // Clear active tab when going to Home/All Projects/Settings
+                      tab == DashboardTab.settings ||
+                      tab == DashboardTab.notifications ||
+                      tab == DashboardTab.profile) {
+                    // Clear active tab when going to Home/All Projects/Settings/Notifications/Profile
                     ref.read(activeTabPathProvider.notifier).set(null);
                   }
                 },
@@ -185,6 +189,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 .setTab(DashboardTab.githubRepos);
           },
         );
+      case DashboardTab.notifications:
+        return const NotificationsScreen();
+      case DashboardTab.profile:
+        return const ProfileScreen();
       default:
         return const SizedBox.shrink();
     }

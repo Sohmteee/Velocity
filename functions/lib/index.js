@@ -49,7 +49,9 @@ const crypto = __importStar(require("crypto"));
 admin.initializeApp();
 const db = admin.firestore();
 // Get Paystack secret key from environment config
-const PAYSTACK_SECRET_KEY = ((_a = functions.config().paystack) === null || _a === void 0 ? void 0 : _a.secret_key) || process.env.PAYSTACK_SECRET_KEY || "";
+const PAYSTACK_SECRET_KEY = ((_a = functions.config().paystack) === null || _a === void 0 ? void 0 : _a.secret_key) ||
+    process.env.PAYSTACK_SECRET_KEY ||
+    "";
 /**
  * Verifies the Paystack webhook signature
  */
@@ -68,7 +70,8 @@ function verifyPaystackSignature(payload, signature) {
  * Find user by email in Firestore
  */
 async function findUserByEmail(email) {
-    const usersSnapshot = await db.collection("users")
+    const usersSnapshot = await db
+        .collection("users")
         .where("email", "==", email.toLowerCase())
         .limit(1)
         .get();
@@ -82,7 +85,10 @@ async function findUserByEmail(email) {
  * Activate Pro subscription for a user
  */
 async function activateProSubscription(userId, customerCode, subscriptionCode, planCode, nextChargeDate) {
-    await db.collection("users").doc(userId).set({
+    await db
+        .collection("users")
+        .doc(userId)
+        .set({
         isPro: true,
         subscription: {
             status: "active",
@@ -100,7 +106,10 @@ async function activateProSubscription(userId, customerCode, subscriptionCode, p
  * Revoke Pro subscription for a user
  */
 async function revokeProSubscription(userId, reason) {
-    await db.collection("users").doc(userId).set({
+    await db
+        .collection("users")
+        .doc(userId)
+        .set({
         isPro: false,
         subscription: {
             status: "expired",
@@ -109,6 +118,40 @@ async function revokeProSubscription(userId, reason) {
         },
     }, { merge: true });
     functions.logger.info(`Revoked Pro subscription for user: ${userId}, reason: ${reason}`);
+}
+/**
+ * Add an in-app notification for a user
+ */
+async function addNotification(userId, type, title, message) {
+    await db.collection("notifications").doc(userId).collection("items").add({
+        type,
+        title,
+        message,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        read: false,
+    });
+    functions.logger.info(`Added notification for user ${userId}: ${type}`);
+}
+/**
+ * Add a subscription history entry for a user
+ */
+async function addSubscriptionEntry(userId, type, amount, currency, details, planCode) {
+    const entry = {
+        id: `entry_${Date.now()}`,
+        type,
+        amount,
+        currency,
+        planCode: planCode || null,
+        date: new Date().toISOString(),
+        details,
+    };
+    await db
+        .collection("subscriptions")
+        .doc(userId)
+        .set({
+        entries: admin.firestore.FieldValue.arrayUnion(entry),
+    }, { merge: true });
+    functions.logger.info(`Added subscription entry for user ${userId}: ${type}`);
 }
 /**
  * HTTP Cloud Function: Paystack Webhook Handler
@@ -156,7 +199,14 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                 }
                 const userId = await findUserByEmail(email);
                 if (userId) {
+                    const amount = data.amount || 0;
+                    const currency = data.currency || "NGN";
                     await activateProSubscription(userId, customerCode || "", subscriptionCode || "", planCode || "", (_e = data.subscription) === null || _e === void 0 ? void 0 : _e.next_payment_date);
+                    // Add notification
+                    await addNotification(userId, "subscription_activated", "Pro Activated! 🎉", "Welcome to Velocity Pro! Enjoy all premium features.");
+                    // Add subscription history entry
+                    await addSubscriptionEntry(userId, "activated", amount / 100, // Paystack amounts are in kobo/cents
+                    currency, "Subscription activated", planCode);
                 }
                 break;
             }
@@ -173,7 +223,13 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                 }
                 const userId = await findUserByEmail(email);
                 if (userId) {
+                    const amount = data.amount || 0;
+                    const currency = data.currency || "NGN";
                     await activateProSubscription(userId, customerCode || "", subscriptionCode || "", planCode || "", nextPaymentDate);
+                    // Add notification
+                    await addNotification(userId, "subscription_created", "Subscription Started 🚀", `Your subscription is now active. Next billing: ${nextPaymentDate || "N/A"}`);
+                    // Add subscription history entry
+                    await addSubscriptionEntry(userId, "created", amount / 100, currency, "New subscription created", planCode);
                 }
                 break;
             }
@@ -185,15 +241,23 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                     break;
                 }
                 const userId = await findUserByEmail(email);
+                const nextChargeDate = data.next_payment_date;
                 if (userId) {
                     // Mark as cancelled but don't revoke Pro yet (they paid until period end)
-                    await db.collection("users").doc(userId).set({
+                    await db
+                        .collection("users")
+                        .doc(userId)
+                        .set({
                         subscription: {
                             status: "cancelled",
                             cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
                         },
                     }, { merge: true });
-                    functions.logger.info(`Subscription cancelled for user: ${userId}, will expire at period end`);
+                    // Add notification
+                    await addNotification(userId, "subscription_cancelled", "Subscription Cancelled", `Your Pro access will end on ${nextChargeDate || "the billing period end"}.`);
+                    // Add subscription history entry
+                    await addSubscriptionEntry(userId, "cancelled", 0, "NGN", "Subscription cancelled by user");
+                    functions.logger.info(`Subscription cancelled for user: ${userId}`);
                 }
                 break;
             }
@@ -207,14 +271,26 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                 const userId = await findUserByEmail(email);
                 if (userId) {
                     await revokeProSubscription(userId, "subscription_disabled");
+                    // Add notification
+                    await addNotification(userId, "subscription_expired", "Pro Access Ended", "Your subscription has expired. Upgrade again to continue using Pro features.");
+                    // Add subscription history entry
+                    await addSubscriptionEntry(userId, "expired", 0, "NGN", "Subscription expired");
                 }
                 break;
             }
             case "invoice.payment_failed": {
-                // Payment failed - log for monitoring
+                // Payment failed - notify user
                 const email = (_l = data.customer) === null || _l === void 0 ? void 0 : _l.email;
                 functions.logger.warn(`Payment failed for customer: ${email}`);
-                // Could send notification to user here
+                if (email) {
+                    const userId = await findUserByEmail(email);
+                    if (userId) {
+                        // Add notification
+                        await addNotification(userId, "payment_failed", "Payment Failed ⚠️", "We couldn't charge your card. Please update your payment method to keep Pro access.");
+                        // Add subscription history entry
+                        await addSubscriptionEntry(userId, "payment_failed", 0, "NGN", "Payment attempt failed");
+                    }
+                }
                 break;
             }
             default:
@@ -241,7 +317,8 @@ exports.checkSubscriptionExpiry = functions.pubsub
     functions.logger.info("Running subscription expiry check...");
     try {
         // Get all Pro users with cancelled status
-        const cancelledUsersSnapshot = await db.collection("users")
+        const cancelledUsersSnapshot = await db
+            .collection("users")
             .where("isPro", "==", true)
             .where("subscription.status", "==", "cancelled")
             .get();

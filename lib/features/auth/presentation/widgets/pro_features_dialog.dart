@@ -230,192 +230,26 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                           final settingsNotifier = ref.read(
                             settingsProvider.notifier,
                           );
-                          final authService = ref.read(
-                            authServiceProvider,
-                          );
+                          final authService = ref.read(authServiceProvider);
 
                           if (await canLaunchUrl(Uri.parse(authUrl))) {
                             debugPrint('Pro: Launching browser for payment...');
                             await launchUrl(Uri.parse(authUrl));
 
-                            // Show Verification Dialog (replaces the current dialog)
+                            // Show Verification Dialog that auto-polls
                             if (context.mounted) {
                               // First close the Pro dialog
                               Navigator.of(context).pop();
 
-                              // Then show verification dialog
+                              // Show auto-verifying dialog
                               showDialog(
                                 context: context,
                                 barrierDismissible: false,
-                                builder: (dialogContext) => AlertDialog(
-                                  title: const Text('Complete Payment'),
-                                  content: const Text(
-                                    'Please complete the payment in your browser. Once done, click the button below.',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.of(dialogContext).pop(),
-                                      child: const Text('Cancel'),
+                                builder: (dialogContext) =>
+                                    _PaymentVerificationDialog(
+                                      authService: authService,
+                                      settingsNotifier: settingsNotifier,
                                     ),
-                                    FilledButton(
-                                      onPressed: () async {
-                                        debugPrint(
-                                          'Pro: User clicked "I have paid"',
-                                        );
-                                        // Show loading with server verification message
-                                        showDialog(
-                                          context: dialogContext,
-                                          barrierDismissible: false,
-                                          builder: (_) => AlertDialog(
-                                            content: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                const CircularProgressIndicator(),
-                                                16.sH,
-                                                Text(
-                                                  'Verifying payment...',
-                                                  style: GoogleFonts.lexend(
-                                                    fontSize: 14.sp,
-                                                  ),
-                                                ),
-                                                8.sH,
-                                                Text(
-                                                  'This may take a few seconds',
-                                                  style: GoogleFonts.lexend(
-                                                    fontSize: 12.sp,
-                                                    color: Colors.grey,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        );
-
-                                        debugPrint(
-                                          'Pro: Running parallel verification...',
-                                        );
-
-                                        // Run both verifications in parallel
-                                        final serverFuture = authService
-                                            .waitForProActivation(
-                                              timeout: const Duration(
-                                                seconds: 10,
-                                              ),
-                                              pollInterval: const Duration(
-                                                seconds: 2,
-                                              ),
-                                            )
-                                            .then((result) => (
-                                                  'server',
-                                                  result,
-                                                ));
-
-                                        final clientFuture = paystackService
-                                            .verifyTransaction(reference)
-                                            .then((result) => (
-                                                  'client',
-                                                  result,
-                                                ));
-
-                                        // Use whichever succeeds first (returns true)
-                                        bool verified = false;
-                                        String verificationSource = 'none';
-
-                                        try {
-                                          // Wait for first successful verification
-                                          final results = await Future.wait([
-                                            serverFuture,
-                                            clientFuture,
-                                          ]);
-
-                                          // Check results - prefer server if both succeed
-                                          for (final result in results) {
-                                            if (result.$2) {
-                                              verified = true;
-                                              verificationSource = result.$1;
-                                              break;
-                                            }
-                                          }
-                                        } catch (e) {
-                                          debugPrint(
-                                            'Pro: Verification error: $e',
-                                          );
-                                        }
-
-                                        debugPrint(
-                                          'Pro: Verification result: $verified (source: $verificationSource)',
-                                        );
-
-                                        // Close loading
-                                        if (dialogContext.mounted) {
-                                          Navigator.of(dialogContext).pop();
-                                        }
-
-                                        if (verified) {
-                                          debugPrint(
-                                            'Pro: Payment verified! Upgrading user...',
-                                          );
-
-                                          if (dialogContext.mounted) {
-                                            // Get the root navigator context BEFORE popping
-                                            final rootContext = Navigator.of(
-                                              dialogContext,
-                                              rootNavigator: true,
-                                            ).context;
-
-                                            // Close verify dialog
-                                            Navigator.of(dialogContext).pop();
-
-                                            // Upgrade user (using captured notifier)
-                                            // Only set locally if we did client-side verification
-                                            if (verificationSource == 'client') {
-                                              debugPrint(
-                                                'Pro: Calling setIsPro(true) for client-side...',
-                                              );
-                                              await settingsNotifier.setIsPro(
-                                                true,
-                                              );
-                                            } else {
-                                              // Server already set isPro, just sync settings
-                                              debugPrint(
-                                                'Pro: Server verified, refreshing settings...',
-                                              );
-                                              await authService
-                                                  .refreshProStatusFromFirestore();
-                                            }
-                                            debugPrint(
-                                              'Pro: Pro status updated!',
-                                            );
-
-                                            // Show Success Dialog using root context
-                                            debugPrint(
-                                              'Pro: Showing success dialog...',
-                                            );
-                                            showDialog(
-                                              context: rootContext,
-                                              barrierDismissible: true,
-                                              builder: (_) =>
-                                                  const ProSuccessDialog(),
-                                            );
-                                          }
-                                        } else {
-                                          debugPrint(
-                                            'Pro: Verification FAILED!',
-                                          );
-                                          if (dialogContext.mounted) {
-                                            SnackbarUtils.showError(
-                                              dialogContext,
-                                              message:
-                                                  'Payment verification failed. Please try again or contact support.',
-                                            );
-                                          }
-                                        }
-                                      },
-                                      child: const Text('I have paid'),
-                                    ),
-                                  ],
-                                ),
                               );
                             }
                           } else {
@@ -753,4 +587,128 @@ class _Feature {
   final bool included;
 
   _Feature(this.text, this.included);
+}
+
+/// Dialog that auto-polls for payment verification
+class _PaymentVerificationDialog extends StatefulWidget {
+  final AuthService authService;
+  final SettingsNotifier settingsNotifier;
+
+  const _PaymentVerificationDialog({
+    required this.authService,
+    required this.settingsNotifier,
+  });
+
+  @override
+  State<_PaymentVerificationDialog> createState() =>
+      _PaymentVerificationDialogState();
+}
+
+class _PaymentVerificationDialogState extends State<_PaymentVerificationDialog> {
+  bool _isVerifying = true;
+  bool _isCancelled = false;
+  String _statusText = 'Waiting for payment completion...';
+
+  @override
+  void initState() {
+    super.initState();
+    _startVerification();
+  }
+
+  Future<void> _startVerification() async {
+    debugPrint('Pro: Starting auto-verification polling...');
+
+    // Poll for server-side verification (30 second timeout, 3 second intervals)
+    for (int i = 0; i < 10 && !_isCancelled; i++) {
+      if (!mounted) return;
+
+      setState(() {
+        _statusText = 'Verifying payment... (${i + 1}/10)';
+      });
+
+      await Future.delayed(const Duration(seconds: 3));
+
+      if (_isCancelled || !mounted) return;
+
+      // Check if server has updated isPro
+      final isPro = await widget.authService.refreshProStatusFromFirestore();
+      debugPrint('Pro: Poll ${i + 1} - isPro: $isPro');
+
+      if (isPro) {
+        debugPrint('Pro: Payment verified by server!');
+        if (!mounted) return;
+
+        setState(() {
+          _isVerifying = false;
+          _statusText = 'Payment verified!';
+        });
+
+        // Close this dialog and show success
+        await Future.delayed(const Duration(milliseconds: 500));
+        if (!mounted) return;
+
+        Navigator.of(context).pop();
+        showDialog(
+          context: context,
+          barrierDismissible: true,
+          builder: (_) => const ProSuccessDialog(),
+        );
+        return;
+      }
+    }
+
+    // Timeout without verification
+    if (!_isCancelled && mounted) {
+      debugPrint('Pro: Verification timeout');
+      setState(() {
+        _isVerifying = false;
+        _statusText = 'Verification timed out. Please check your account.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        'Complete Payment',
+        style: GoogleFonts.lexend(
+          fontSize: 18.sp,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_isVerifying) ...[
+            const CircularProgressIndicator(),
+            16.sH,
+          ],
+          Text(
+            _statusText,
+            style: GoogleFonts.lexend(fontSize: 14.sp),
+            textAlign: TextAlign.center,
+          ),
+          12.sH,
+          Text(
+            'Please complete the payment in your browser.',
+            style: GoogleFonts.lexend(
+              fontSize: 12.sp,
+              color: Colors.grey,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            _isCancelled = true;
+            Navigator.of(context).pop();
+          },
+          child: const Text('Cancel'),
+        ),
+      ],
+    );
+  }
 }

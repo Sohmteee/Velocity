@@ -63,12 +63,34 @@ class AuthService {
           );
           debugPrint('AuthService: Final isPro: $isPro');
 
+          // Get subscription info from Firestore doc
+          final subscription =
+              existingDoc?['subscription'] as Map<String, dynamic>?;
+          String? planCode;
+          DateTime? nextChargeDate;
+          String? subscriptionStatus;
+          if (subscription != null) {
+            planCode = subscription['planCode'] as String?;
+            subscriptionStatus = subscription['status'] as String?;
+            final nextDateStr = subscription['nextChargeDate'] as String?;
+            if (nextDateStr != null) {
+              nextChargeDate = DateTime.tryParse(nextDateStr);
+            }
+          }
+
           final user = User(
             uid: uid,
             email: profile['email'] ?? '',
             displayName: profile['name'] ?? profile['login'] ?? 'User',
             photoURL: profile['avatar_url'] ?? '',
             isPro: isPro,
+            publicRepos: profile['public_repos'] as int?,
+            followers: profile['followers'] as int?,
+            following: profile['following'] as int?,
+            githubProfileUrl: profile['html_url'] as String?,
+            planCode: planCode,
+            nextChargeDate: nextChargeDate,
+            subscriptionStatus: subscriptionStatus,
           );
 
           _updateUser(user);
@@ -177,15 +199,15 @@ class AuthService {
   /// Call this after payment to check if server has updated the status
   Future<bool> refreshProStatusFromFirestore() async {
     if (_currentUser == null) return false;
-    
+
     try {
       final doc = await _firestore.getDocument('users', _currentUser!.uid);
       if (doc != null) {
         final rawIsPro = doc['isPro'] ?? doc['isPremium'] ?? false;
         final isPro = rawIsPro == true;
-        
+
         debugPrint('AuthService: Refreshed Pro status from Firestore: $isPro');
-        
+
         if (isPro != _currentUser!.isPro) {
           final updatedUser = User(
             uid: _currentUser!.uid,
@@ -193,6 +215,13 @@ class AuthService {
             displayName: _currentUser!.displayName,
             photoURL: _currentUser!.photoURL,
             isPro: isPro,
+            publicRepos:
+                doc['publicRepos'] as int? ?? _currentUser!.publicRepos,
+            followers: doc['followers'] as int? ?? _currentUser!.followers,
+            following: doc['following'] as int? ?? _currentUser!.following,
+            githubProfileUrl:
+                doc['githubProfileUrl'] as String? ??
+                _currentUser!.githubProfileUrl,
           );
           _updateUser(updatedUser);
         }
@@ -212,9 +241,9 @@ class AuthService {
     Duration pollInterval = const Duration(seconds: 2),
   }) async {
     if (_currentUser == null) return false;
-    
+
     final startTime = DateTime.now();
-    
+
     while (DateTime.now().difference(startTime) < timeout) {
       final isPro = await refreshProStatusFromFirestore();
       if (isPro) {
@@ -223,7 +252,7 @@ class AuthService {
       }
       await Future.delayed(pollInterval);
     }
-    
+
     debugPrint('AuthService: Pro activation timeout');
     return false;
   }

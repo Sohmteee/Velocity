@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:velocity/core/providers/git_providers.dart';
+import 'package:velocity/core/providers/notification_provider.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
@@ -49,8 +50,16 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Header with notification icon
         Padding(
-          padding: 40.padH + 20.padT + 20.padB,
+          padding: 40.padH + 16.padT,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [_buildNotificationButton()],
+          ),
+        ),
+        Padding(
+          padding: 40.padH + 8.padT + 20.padB,
           child: _buildWelcomeSection(),
         ),
         Expanded(
@@ -110,6 +119,58 @@ class _HomeDashboardState extends ConsumerState<HomeDashboard> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildNotificationButton() {
+    final unreadCount = ref.watch(unreadNotificationCountProvider);
+    final hasUnread = unreadCount > 0;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          ref
+              .read(dashboardTabProvider.notifier)
+              .setTab(DashboardTab.notifications);
+        },
+        borderRadius: BorderRadius.circular(8.r),
+        child: Container(
+          padding: EdgeInsets.all(10.w),
+          decoration: BoxDecoration(
+            color: context.semanticColors.cardBackground,
+            borderRadius: BorderRadius.circular(8.r),
+            border: Border.all(color: context.semanticColors.border),
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              SvgPicture.asset(
+                'assets/svg/bell.svg',
+                width: 20.sp,
+                height: 20.sp,
+                colorFilter: ColorFilter.mode(
+                  context.semanticColors.textSecondary,
+                  BlendMode.srcIn,
+                ),
+              ),
+              if (hasUnread)
+                Positioned(
+                  top: -2,
+                  right: -2,
+                  child: Container(
+                    width: 8.w,
+                    height: 8.w,
+                    decoration: BoxDecoration(
+                      color: context.semanticColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

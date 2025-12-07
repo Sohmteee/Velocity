@@ -72,6 +72,35 @@ service cloud.firestore {
     }
     
     // ============================================
+    // NOTIFICATIONS COLLECTION
+    // ============================================
+    // In-app notifications for users (payment events, etc.)
+    // Created by Cloud Functions, read/marked as read by client
+    match /notifications/{userId}/items/{notifId} {
+      // Allow read (HTTP client needs access)
+      allow read: if true;
+      
+      // Allow marking as read (only the 'read' field)
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      
+      // Only Cloud Functions can create/delete
+      allow create, delete: if false;
+    }
+    
+    // ============================================
+    // SUBSCRIPTIONS COLLECTION (History)
+    // ============================================
+    // Subscription history entries for users
+    // Created by Cloud Functions, read-only by client
+    match /subscriptions/{userId} {
+      // Allow read (HTTP client needs access)
+      allow read: if true;
+      
+      // Only Cloud Functions can write
+      allow write: if false;
+    }
+    
+    // ============================================
     // DEFAULT: Deny all other access
     // ============================================
     match /{document=**} {
