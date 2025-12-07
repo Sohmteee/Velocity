@@ -11,6 +11,8 @@ import 'package:velocity/core/utils/number_formatter.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 
+enum ActivityMode { weekly, monthly, yearly }
+
 class ProjectOverview extends ConsumerStatefulWidget {
   final Project project;
   final int? refreshTrigger;
@@ -36,6 +38,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
 }
 
 class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
+  ActivityMode _activityMode = ActivityMode.weekly;
   @override
   void didUpdateWidget(covariant ProjectOverview oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -359,6 +362,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         Expanded(
                           child: _buildCard(
                             title: 'Commit Activity',
+                            headerAction: _buildActivityModeToggle(),
                             child: _buildCommitActivityChart(commitActivity),
                           ),
                         ),
@@ -954,29 +958,150 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     );
   }
 
+  Widget _buildActivityModeToggle() {
+    return Container(
+      padding: EdgeInsets.all(2.w),
+      decoration: BoxDecoration(
+        color: context.semanticColors.hoverBackground,
+        borderRadius: BorderRadius.circular(6.r),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: ActivityMode.values.map((mode) {
+          final isSelected = _activityMode == mode;
+          final label = switch (mode) {
+            ActivityMode.weekly => 'W',
+            ActivityMode.monthly => 'M',
+            ActivityMode.yearly => 'Y',
+          };
+          return GestureDetector(
+            onTap: () => setState(() => _activityMode = mode),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? context.semanticColors.primary
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(4.r),
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: isSelected
+                      ? Colors.white
+                      : context.semanticColors.textSecondary,
+                  fontSize: 10.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
   Widget _buildCommitActivityChart(Map<String, int> activityRaw) {
-    // Convert string dates to DateTime
+    // Convert string dates to DateTime and aggregate by period
     final activityMap = <DateTime, int>{};
     for (final entry in activityRaw.entries) {
       final date = DateTime.tryParse(entry.key);
       if (date != null) {
         // Normalize to date only (no time)
         final dateOnly = DateTime(date.year, date.month, date.day);
-        activityMap[dateOnly] = entry.value;
+        activityMap[dateOnly] = (activityMap[dateOnly] ?? 0) + entry.value;
       }
     }
 
-    // Generate the last 7 days (always show full week)
+    // Generate time periods based on mode
     final today = DateTime.now();
     final todayOnly = DateTime(today.year, today.month, today.day);
-    final last7Days = List.generate(7, (i) {
-      return todayOnly.subtract(Duration(days: 6 - i));
-    });
 
-    // Build activity list with 0 for missing days
+    List<DateTime> periods;
+    String Function(DateTime) labelFormatter;
+    int barCount;
+
+    switch (_activityMode) {
+      case ActivityMode.weekly:
+        barCount = 7;
+        periods = List.generate(7, (i) {
+          return todayOnly.subtract(Duration(days: 6 - i));
+        });
+        labelFormatter = (date) =>
+            ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][date.weekday - 1];
+        break;
+
+      case ActivityMode.monthly:
+        // Last 4 weeks
+        barCount = 4;
+        periods = List.generate(4, (i) {
+          return todayOnly.subtract(Duration(days: (3 - i) * 7));
+        });
+        labelFormatter = (date) =>
+            'W${((todayOnly.difference(date).inDays ~/ 7) + 1).toString()}';
+        break;
+
+      case ActivityMode.yearly:
+        // Last 12 months
+        barCount = 12;
+        periods = List.generate(12, (i) {
+          final month = DateTime(today.year, today.month - (11 - i), 1);
+          return month;
+        });
+        labelFormatter = (date) => [
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec',
+        ][date.month - 1];
+        break;
+    }
+
+    // Build activity map for periods
     final activity = <DateTime, int>{};
-    for (final day in last7Days) {
-      activity[day] = activityMap[day] ?? 0;
+
+    switch (_activityMode) {
+      case ActivityMode.weekly:
+        for (final day in periods) {
+          activity[day] = activityMap[day] ?? 0;
+        }
+        break;
+
+      case ActivityMode.monthly:
+        // Aggregate by week
+        for (int i = 0; i < periods.length; i++) {
+          final weekStart = periods[i];
+          int sum = 0;
+          for (int d = 0; d < 7; d++) {
+            final day = weekStart.add(Duration(days: d));
+            sum += activityMap[day] ?? 0;
+          }
+          activity[weekStart] = sum;
+        }
+        break;
+
+      case ActivityMode.yearly:
+        // Aggregate by month
+        for (final monthStart in periods) {
+          int sum = 0;
+          final nextMonth = DateTime(monthStart.year, monthStart.month + 1, 1);
+          activityMap.forEach((date, count) {
+            if (date.year == monthStart.year &&
+                date.month == monthStart.month) {
+              sum += count;
+            }
+          });
+          activity[monthStart] = sum;
+        }
+        break;
     }
 
     final maxCommits = activity.values.fold(0, (a, b) => a > b ? a : b);
@@ -984,14 +1109,15 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     final yMax = ((maxCommits / 4).ceil() * 4);
     final effectiveYMax = yMax == 0 ? 4 : yMax;
 
-    // Sort by date (already sorted from generation, but just to be safe)
     final sortedKeys = activity.keys.toList()..sort();
 
     return LayoutBuilder(
       builder: (context, constraints) {
         // Reserve space for Y-axis labels on the right
-        final labelWidth = 20.w;
+        final labelWidth = 24.w;
         final chartAreaHeight = constraints.maxHeight - 26.h;
+        final barWidth =
+            (constraints.maxWidth - labelWidth - 16.w) / (barCount + 2);
 
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1033,7 +1159,6 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       final heightFactor = effectiveYMax > 0
                           ? count / effectiveYMax
                           : 0.0;
-                      // Ensure a minimum height for visibility if count > 0, else 0
                       final barHeight = count > 0
                           ? chartAreaHeight * heightFactor
                           : 4.h;
@@ -1042,13 +1167,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           Tooltip(
-                            message:
-                                '${count.formatted} commits on ${date.toString().split(' ')[0]}',
+                            message: '${count.formatted} commits',
                             child: Container(
-                              width:
-                                  ((constraints.maxWidth - labelWidth - 16.w) /
-                                          9)
-                                      .w,
+                              width: barWidth.w,
                               height: barHeight < 4.h ? 4.h : barHeight,
                               decoration: BoxDecoration(
                                 color: count > 0
@@ -1060,15 +1181,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           ),
                           8.sH,
                           Text(
-                            [
-                              'Mon',
-                              'Tue',
-                              'Wed',
-                              'Thu',
-                              'Fri',
-                              'Sat',
-                              'Sun',
-                            ][date.weekday - 1],
+                            labelFormatter(date),
                             style: TextStyle(
                               color: context.semanticColors.textSecondary,
                               fontSize: 10.sp,
