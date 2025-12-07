@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/providers/git_providers.dart';
@@ -67,10 +68,14 @@ class TabLimitWarningDialog extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.folder_open,
-                    size: 16.sp,
-                    color: context.semanticColors.textSecondary,
+                  SvgPicture.asset(
+                    'assets/svg/folder-open.svg',
+                    width: 16.w,
+                    height: 16.w,
+                    colorFilter: ColorFilter.mode(
+                      context.semanticColors.textSecondary,
+                      BlendMode.srcIn,
+                    ),
                   ),
                   8.sW,
                   Expanded(
