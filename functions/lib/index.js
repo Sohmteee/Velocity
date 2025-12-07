@@ -41,7 +41,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 var _a;
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.verifySubscription = exports.checkSubscriptionExpiry = exports.onPaystackWebhook = void 0;
+exports.cancelSubscription = exports.verifySubscription = exports.checkSubscriptionExpiry = exports.onPaystackWebhook = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
 const crypto = __importStar(require("crypto"));
@@ -388,6 +388,88 @@ exports.verifySubscription = functions.https.onCall(async (data, context) => {
     catch (error) {
         functions.logger.error("Error verifying subscription:", error);
         throw new functions.https.HttpsError("internal", "Error verifying subscription");
+    }
+});
+/**
+ * Callable function to cancel a user's subscription
+ * Calls Paystack API to disable the subscription
+ */
+exports.cancelSubscription = functions.https.onCall(async (data, context) => {
+    // Require authentication
+    if (!context.auth) {
+        throw new functions.https.HttpsError("unauthenticated", "Must be logged in");
+    }
+    const userId = data.userId || context.auth.uid;
+    try {
+        // Get subscription from subscriptions collection
+        const subscriptionDoc = await db
+            .collection("subscriptions")
+            .doc(userId)
+            .get();
+        const subscriptionData = subscriptionDoc.data();
+        if (!subscriptionData) {
+            throw new functions.https.HttpsError("not-found", "No subscription found");
+        }
+        const subscriptionCode = subscriptionData.paystackSubscriptionCode;
+        if (!subscriptionCode) {
+            throw new functions.https.HttpsError("failed-precondition", "No Paystack subscription code found");
+        }
+        // Call Paystack API to disable subscription
+        const response = await fetch(`https://api.paystack.co/subscription/disable`, {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                code: subscriptionCode,
+                token: subscriptionData.emailToken || subscriptionCode, // Use subscription code as fallback
+            }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            functions.logger.error("Paystack cancel error:", result);
+            throw new functions.https.HttpsError("internal", result.message || "Failed to cancel subscription with Paystack");
+        }
+        // Update subscription status in Firestore
+        await db.collection("subscriptions").doc(userId).set({
+            status: "cancelled",
+            cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+            cancellationReason: "user_requested",
+        }, { merge: true });
+        // Update user's isPro status
+        await db.collection("users").doc(userId).set({
+            isPro: false,
+        }, { merge: true });
+        // Add notification
+        await db.collection("notifications").doc(userId).collection("items").add({
+            type: "subscription_cancelled",
+            title: "Subscription Cancelled",
+            message: "Your Pro subscription has been cancelled. You can resubscribe anytime.",
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            read: false,
+        });
+        // Add subscription history entry
+        await db
+            .collection("subscriptions")
+            .doc(userId)
+            .set({
+            entries: admin.firestore.FieldValue.arrayUnion({
+                id: `entry_${Date.now()}`,
+                type: "cancelled",
+                date: new Date().toISOString(),
+                details: "Subscription cancelled by user",
+            }),
+        }, { merge: true });
+        functions.logger.info(`Subscription cancelled for user: ${userId}`);
+        return { success: true, message: "Subscription cancelled successfully" };
+    }
+    catch (error) {
+        functions.logger.error("Error cancelling subscription:", error);
+        if (error instanceof functions.https.HttpsError) {
+            throw error;
+        }
+        throw new functions.https.HttpsError("internal", "Error cancelling subscription");
     }
 });
 //# sourceMappingURL=index.js.map

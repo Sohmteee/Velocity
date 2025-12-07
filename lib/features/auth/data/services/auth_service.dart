@@ -65,6 +65,7 @@ class AuthService {
 
           // Get subscription info from subscriptions collection (not from user doc)
           String? planCode;
+          String? paystackSubscriptionCode;
           String? storedPlanType;
           DateTime? nextChargeDate;
           String? subscriptionStatus;
@@ -78,6 +79,8 @@ class AuthService {
               // Safely convert map
               final subData = Map<String, dynamic>.from(subscriptionDoc as Map);
               planCode = subData['planCode'] as String?;
+              paystackSubscriptionCode =
+                  subData['paystackSubscriptionCode'] as String?;
               storedPlanType = subData['planType'] as String?;
               subscriptionStatus = subData['status'] as String?;
               final nextDateStr = subData['nextChargeDate'] as String?;
@@ -101,6 +104,7 @@ class AuthService {
             following: profile['following'] as int?,
             githubProfileUrl: profile['html_url'] as String?,
             planCode: planCode,
+            paystackSubscriptionCode: paystackSubscriptionCode,
             storedPlanType: storedPlanType,
             nextChargeDate: nextChargeDate,
             subscriptionStatus: subscriptionStatus,

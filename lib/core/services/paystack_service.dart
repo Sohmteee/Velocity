@@ -101,4 +101,58 @@ class PaystackService {
       return false;
     }
   }
+
+  /// Cancel/disable a subscription using Paystack API
+  /// Requires subscription code and email token
+  Future<Map<String, dynamic>> cancelSubscription({
+    required String subscriptionCode,
+    required String emailToken,
+  }) async {
+    final secretKey = dotenv.env['PAYSTACK_SECRET_KEY'];
+
+    if (secretKey == null) {
+      throw Exception('Paystack secret key not found in .env');
+    }
+
+    if (subscriptionCode.isEmpty) {
+      throw Exception('Subscription code is required');
+    }
+
+    try {
+      debugPrint('Paystack: Cancelling subscription: $subscriptionCode');
+
+      final response = await http.post(
+        Uri.parse('$_baseUrl/subscription/disable'),
+        headers: {
+          'Authorization': 'Bearer $secretKey',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'code': subscriptionCode,
+          'token': emailToken.isNotEmpty ? emailToken : subscriptionCode,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+      debugPrint('Paystack: Cancel response: ${response.body}');
+
+      if (response.statusCode == 200 && data['status'] == true) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Subscription cancelled successfully',
+        };
+      } else {
+        return {
+          'success': false,
+          'message': data['message'] ?? 'Failed to cancel subscription',
+        };
+      }
+    } catch (e) {
+      debugPrint('Paystack Cancel Error: $e');
+      return {
+        'success': false,
+        'message': e.toString(),
+      };
+    }
+  }
 }

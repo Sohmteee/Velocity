@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
+import 'package:velocity/core/services/firestore_service.dart';
+import 'package:velocity/core/services/paystack_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
@@ -338,7 +341,7 @@ class ProfileScreen extends ConsumerWidget {
             child: ElevatedButton(
               onPressed: () {
                 if (isPro) {
-                  _showManageSubscriptionDialog(context, user);
+                  _showManageSubscriptionDialog(context, ref, user);
                 } else {
                   showDialog(
                     context: context,
@@ -557,10 +560,10 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
-  void _showManageSubscriptionDialog(BuildContext context, User user) {
+  void _showManageSubscriptionDialog(BuildContext context, WidgetRef ref, User user) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: context.semanticColors.background,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16.r),
@@ -587,7 +590,7 @@ class ProfileScreen extends ConsumerWidget {
             _buildSubscriptionInfoRow(
               context,
               'Status',
-              user.subscriptionStatus?.toUpperCase() ?? 'Active',
+              user.subscriptionStatus?.toUpperCase() ?? 'ACTIVE',
             ),
             if (user.nextChargeDate != null) ...[
               12.sH,
@@ -598,18 +601,34 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ],
             24.sH,
-            Text(
-              'To cancel or modify your subscription, please contact support.',
-              style: GoogleFonts.lexend(
-                fontSize: 13.sp,
-                color: context.semanticColors.textSecondary,
+            Container(
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(8.r),
+                border: Border.all(color: Colors.red.withOpacity(0.2)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: Colors.red, size: 20.sp),
+                  12.sW,
+                  Expanded(
+                    child: Text(
+                      'Cancelling will revoke Pro features immediately.',
+                      style: GoogleFonts.lexend(
+                        fontSize: 12.sp,
+                        color: Colors.red.shade700,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(
               'Close',
               style: GoogleFonts.lexend(
@@ -619,22 +638,185 @@ class ProfileScreen extends ConsumerWidget {
           ),
           ElevatedButton(
             onPressed: () {
-              Navigator.pop(context);
-              launchUrl(Uri.parse('mailto:support@velocity.dev?subject=Subscription%20Management'));
+              Navigator.pop(dialogContext);
+              _showCancelConfirmation(context, ref, user);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: context.semanticColors.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: Colors.red.withOpacity(0.1),
+              foregroundColor: Colors.red,
               elevation: 0,
             ),
             child: Text(
-              'Contact Support',
+              'Cancel Subscription',
               style: GoogleFonts.lexend(fontWeight: FontWeight.bold),
             ),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _showCancelConfirmation(BuildContext context, WidgetRef ref, User user) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: context.semanticColors.background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        title: Text(
+          'Cancel Subscription?',
+          style: GoogleFonts.lexend(
+            fontSize: 20.sp,
+            fontWeight: FontWeight.bold,
+            color: Colors.red,
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to cancel your Pro subscription? You will lose access to all Pro features immediately.',
+          style: GoogleFonts.lexend(
+            fontSize: 14.sp,
+            color: context.semanticColors.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              'Keep Subscription',
+              style: GoogleFonts.lexend(
+                color: context.semanticColors.textSecondary,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
+            child: Text(
+              'Yes, Cancel',
+              style: GoogleFonts.lexend(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await _cancelSubscription(context, ref, user);
+    }
+  }
+
+  Future<void> _cancelSubscription(BuildContext context, WidgetRef ref, User user) async {
+    // Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: context.semanticColors.background,
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            16.sW,
+            Text(
+              'Cancelling subscription...',
+              style: GoogleFonts.lexend(
+                color: context.semanticColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    try {
+      // Fetch subscription code from Firestore subscriptions collection
+      final firestore = ref.read(firestoreServiceProvider);
+      final subscriptionDoc = await firestore.getDocument('subscriptions', user.uid);
+      
+      String? subscriptionCode;
+      if (subscriptionDoc != null) {
+        final subData = Map<String, dynamic>.from(subscriptionDoc as Map);
+        subscriptionCode = subData['paystackSubscriptionCode'] as String?;
+        debugPrint('Cancel: Found subscription code: $subscriptionCode');
+      }
+      
+      if (subscriptionCode == null || subscriptionCode.isEmpty) {
+        if (context.mounted) Navigator.pop(context);
+        if (context.mounted) {
+          toastification.show(
+            context: context,
+            type: ToastificationType.error,
+            style: ToastificationStyle.flat,
+            title: const Text('Cannot Cancel'),
+            description: const Text('Subscription code not found. Please contact support.'),
+            autoCloseDuration: const Duration(seconds: 5),
+          );
+        }
+        return;
+      }
+      
+      final paystackService = PaystackService();
+      final result = await paystackService.cancelSubscription(
+        subscriptionCode: subscriptionCode,
+        emailToken: '', // Let the API use the subscription code
+      );
+
+      // Close loading dialog
+      if (context.mounted) Navigator.pop(context);
+
+      if (result['success'] == true) {
+        // Update local settings
+        final settingsNotifier = ref.read(settingsProvider.notifier);
+        settingsNotifier.setIsPro(false);
+
+        // Refresh auth state to get updated subscription info
+        await ref.read(authServiceProvider).refreshProStatusFromFirestore();
+
+        if (context.mounted) {
+          toastification.show(
+            context: context,
+            type: ToastificationType.success,
+            style: ToastificationStyle.flat,
+            title: const Text('Subscription Cancelled'),
+            description: const Text('Your Pro subscription has been cancelled.'),
+            autoCloseDuration: const Duration(seconds: 4),
+          );
+
+          // Navigate back to home
+          ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
+        }
+      } else {
+        if (context.mounted) {
+          toastification.show(
+            context: context,
+            type: ToastificationType.error,
+            style: ToastificationStyle.flat,
+            title: const Text('Cancellation Failed'),
+            description: Text(result['message'] ?? 'Please try again later.'),
+            autoCloseDuration: const Duration(seconds: 5),
+          );
+        }
+      }
+    } catch (e) {
+      // Close loading dialog
+      if (context.mounted) Navigator.pop(context);
+
+      if (context.mounted) {
+        toastification.show(
+          context: context,
+          type: ToastificationType.error,
+          style: ToastificationStyle.flat,
+          title: const Text('Error'),
+          description: Text('Failed to cancel subscription: $e'),
+          autoCloseDuration: const Duration(seconds: 5),
+        );
+      }
+    }
   }
 
   Widget _buildSubscriptionInfoRow(

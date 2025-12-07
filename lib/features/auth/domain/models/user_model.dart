@@ -10,6 +10,8 @@ class User {
   final String? githubProfileUrl;
   // Subscription info
   final String? planCode;
+  final String?
+  paystackSubscriptionCode; // The actual subscription code for Paystack API
   final String? storedPlanType; // "Monthly" or "Yearly" from Firestore
   final DateTime? nextChargeDate;
   final String? subscriptionStatus;
@@ -25,6 +27,7 @@ class User {
     this.following,
     this.githubProfileUrl,
     this.planCode,
+    this.paystackSubscriptionCode,
     this.storedPlanType,
     this.nextChargeDate,
     this.subscriptionStatus,

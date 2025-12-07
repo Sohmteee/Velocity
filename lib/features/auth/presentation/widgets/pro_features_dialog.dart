@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -604,29 +606,65 @@ class _PaymentVerificationDialog extends StatefulWidget {
       _PaymentVerificationDialogState();
 }
 
-class _PaymentVerificationDialogState extends State<_PaymentVerificationDialog> {
+class _PaymentVerificationDialogState
+    extends State<_PaymentVerificationDialog> {
   bool _isVerifying = true;
   bool _isCancelled = false;
   String _statusText = 'Waiting for payment completion...';
 
+  // 5 minute countdown
+  static const int _totalSeconds = 5 * 60; // 5 minutes
+  int _remainingSeconds = _totalSeconds;
+  Timer? _countdownTimer;
+
   @override
   void initState() {
     super.initState();
+    _startCountdown();
     _startVerification();
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startCountdown() {
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || _isCancelled) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        if (_remainingSeconds > 0) {
+          _remainingSeconds--;
+        } else {
+          timer.cancel();
+        }
+      });
+    });
+  }
+
+  String get _formattedTime {
+    final minutes = _remainingSeconds ~/ 60;
+    final seconds = _remainingSeconds % 60;
+    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
   Future<void> _startVerification() async {
     debugPrint('Pro: Starting auto-verification polling...');
 
-    // Poll for server-side verification (30 second timeout, 3 second intervals)
-    for (int i = 0; i < 10 && !_isCancelled; i++) {
+    // Poll for server-side verification (5 minutes timeout, 5 second intervals)
+    // Total: 60 polls over 5 minutes
+    for (int i = 0; i < 60 && !_isCancelled; i++) {
       if (!mounted) return;
 
       setState(() {
-        _statusText = 'Verifying payment... (${i + 1}/10)';
+        _statusText = 'Verifying payment...';
       });
 
-      await Future.delayed(const Duration(seconds: 3));
+      await Future.delayed(const Duration(seconds: 5));
 
       if (_isCancelled || !mounted) return;
 
@@ -638,6 +676,7 @@ class _PaymentVerificationDialogState extends State<_PaymentVerificationDialog> 
         debugPrint('Pro: Payment verified by server!');
         if (!mounted) return;
 
+        _countdownTimer?.cancel();
         setState(() {
           _isVerifying = false;
           _statusText = 'Payment verified!';
@@ -662,7 +701,8 @@ class _PaymentVerificationDialogState extends State<_PaymentVerificationDialog> 
       debugPrint('Pro: Verification timeout');
       setState(() {
         _isVerifying = false;
-        _statusText = 'Verification timed out. Please check your account.';
+        _statusText =
+            'Verification timed out. If you completed payment, please restart the app to sync your status.';
       });
     }
   }
@@ -672,30 +712,53 @@ class _PaymentVerificationDialogState extends State<_PaymentVerificationDialog> 
     return AlertDialog(
       title: Text(
         'Complete Payment',
-        style: GoogleFonts.lexend(
-          fontSize: 18.sp,
-          fontWeight: FontWeight.bold,
-        ),
+        style: GoogleFonts.lexend(fontSize: 18.sp, fontWeight: FontWeight.bold),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (_isVerifying) ...[
-            const CircularProgressIndicator(),
-            16.sH,
-          ],
+          if (_isVerifying) ...[const CircularProgressIndicator(), 16.sH],
           Text(
             _statusText,
             style: GoogleFonts.lexend(fontSize: 14.sp),
             textAlign: TextAlign.center,
           ),
           12.sH,
-          Text(
-            'Please complete the payment in your browser.',
-            style: GoogleFonts.lexend(
-              fontSize: 12.sp,
-              color: Colors.grey,
+          // Show countdown timer
+          if (_isVerifying && _remainingSeconds > 0) ...[
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: context.semanticColors.primary.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.timer_outlined,
+                    size: 20.sp,
+                    color: context.semanticColors.primary,
+                  ),
+                  8.sW,
+                  Text(
+                    _formattedTime,
+                    style: GoogleFonts.lexend(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: context.semanticColors.primary,
+                    ),
+                  ),
+                ],
+              ),
             ),
+            12.sH,
+          ],
+          Text(
+            _isVerifying
+                ? 'Complete your payment in the browser.\nYou have 5 minutes before this session expires.'
+                : 'Please complete the payment in your browser.',
+            style: GoogleFonts.lexend(fontSize: 12.sp, color: Colors.grey),
             textAlign: TextAlign.center,
           ),
         ],
@@ -704,6 +767,7 @@ class _PaymentVerificationDialogState extends State<_PaymentVerificationDialog> 
         TextButton(
           onPressed: () {
             _isCancelled = true;
+            _countdownTimer?.cancel();
             Navigator.of(context).pop();
           },
           child: const Text('Cancel'),
