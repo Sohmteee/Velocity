@@ -10,6 +10,7 @@ class User {
   final String? githubProfileUrl;
   // Subscription info
   final String? planCode;
+  final String? storedPlanType; // "Monthly" or "Yearly" from Firestore
   final DateTime? nextChargeDate;
   final String? subscriptionStatus;
 
@@ -24,14 +25,16 @@ class User {
     this.following,
     this.githubProfileUrl,
     this.planCode,
+    this.storedPlanType,
     this.nextChargeDate,
     this.subscriptionStatus,
   });
 
-  /// Determine billing period from plan code
+  /// Get billing period - uses stored value if available, otherwise derives from planCode
   String get planType {
+    if (storedPlanType != null) return storedPlanType!;
     if (planCode == null) return 'Monthly';
-    // Assuming yearly plans have 'yearly' or 'annual' in their code
+    // Fallback: derive from plan code if storedPlanType not available
     final code = planCode!.toLowerCase();
     if (code.contains('year') || code.contains('annual')) {
       return 'Yearly';

@@ -29,8 +29,6 @@ class NotificationsScreen extends ConsumerWidget {
           // Header
           _buildHeader(context, ref, notifications, service),
           24.sH,
-          Divider(color: context.semanticColors.border),
-          24.sH,
 
           // Notifications list
           Expanded(
@@ -83,16 +81,6 @@ class NotificationsScreen extends ConsumerWidget {
           onPressed: () {
             ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
           },
-        ),
-        12.sW,
-        SvgPicture.asset(
-          'assets/svg/bell.svg',
-          width: 28.w,
-          height: 28.w,
-          colorFilter: ColorFilter.mode(
-            context.semanticColors.textPrimary,
-            BlendMode.srcIn,
-          ),
         ),
         16.sW,
         Expanded(

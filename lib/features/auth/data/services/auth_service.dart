@@ -67,10 +67,12 @@ class AuthService {
           final subscription =
               existingDoc?['subscription'] as Map<String, dynamic>?;
           String? planCode;
+          String? storedPlanType;
           DateTime? nextChargeDate;
           String? subscriptionStatus;
           if (subscription != null) {
             planCode = subscription['planCode'] as String?;
+            storedPlanType = subscription['planType'] as String?;
             subscriptionStatus = subscription['status'] as String?;
             final nextDateStr = subscription['nextChargeDate'] as String?;
             if (nextDateStr != null) {
@@ -89,6 +91,7 @@ class AuthService {
             following: profile['following'] as int?,
             githubProfileUrl: profile['html_url'] as String?,
             planCode: planCode,
+            storedPlanType: storedPlanType,
             nextChargeDate: nextChargeDate,
             subscriptionStatus: subscriptionStatus,
           );

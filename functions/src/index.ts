@@ -63,6 +63,7 @@ async function activateProSubscription(
   customerCode: string,
   subscriptionCode: string,
   planCode: string,
+  planType: string,
   nextChargeDate?: string
 ): Promise<void> {
   await db
@@ -76,6 +77,7 @@ async function activateProSubscription(
           paystackCustomerCode: customerCode,
           paystackSubscriptionCode: subscriptionCode,
           planCode: planCode,
+          planType: planType, // "Monthly" or "Yearly"
           startDate: admin.firestore.FieldValue.serverTimestamp(),
           nextChargeDate: nextChargeDate || null,
           cancelledAt: null,
@@ -211,6 +213,7 @@ export const onPaystackWebhook = functions.https.onRequest(async (req, res) => {
         const customerCode = data.customer?.customer_code;
         const subscriptionCode = data.subscription?.subscription_code;
         const planCode = data.plan?.plan_code;
+        const planInterval = data.plan?.interval; // "monthly", "annually", etc.
 
         if (!email) {
           functions.logger.error("No email in charge.success event");
@@ -222,11 +225,18 @@ export const onPaystackWebhook = functions.https.onRequest(async (req, res) => {
           const amount = data.amount || 0;
           const currency = data.currency || "NGN";
 
+          // Determine plan type from interval
+          const planType =
+            planInterval === "annually" || planInterval === "yearly"
+              ? "Yearly"
+              : "Monthly";
+
           await activateProSubscription(
             userId,
             customerCode || "",
             subscriptionCode || "",
             planCode || "",
+            planType,
             data.subscription?.next_payment_date
           );
 
@@ -257,6 +267,7 @@ export const onPaystackWebhook = functions.https.onRequest(async (req, res) => {
         const customerCode = data.customer?.customer_code;
         const subscriptionCode = data.subscription_code;
         const planCode = data.plan?.plan_code;
+        const planInterval = data.plan?.interval; // "monthly", "annually", etc.
         const nextPaymentDate = data.next_payment_date;
 
         if (!email) {
@@ -269,11 +280,18 @@ export const onPaystackWebhook = functions.https.onRequest(async (req, res) => {
           const amount = data.amount || 0;
           const currency = data.currency || "NGN";
 
+          // Determine plan type from interval
+          const planType =
+            planInterval === "annually" || planInterval === "yearly"
+              ? "Yearly"
+              : "Monthly";
+
           await activateProSubscription(
             userId,
             customerCode || "",
             subscriptionCode || "",
             planCode || "",
+            planType,
             nextPaymentDate
           );
 

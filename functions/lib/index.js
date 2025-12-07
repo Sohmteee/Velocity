@@ -84,7 +84,7 @@ async function findUserByEmail(email) {
 /**
  * Activate Pro subscription for a user
  */
-async function activateProSubscription(userId, customerCode, subscriptionCode, planCode, nextChargeDate) {
+async function activateProSubscription(userId, customerCode, subscriptionCode, planCode, planType, nextChargeDate) {
     await db
         .collection("users")
         .doc(userId)
@@ -95,6 +95,7 @@ async function activateProSubscription(userId, customerCode, subscriptionCode, p
             paystackCustomerCode: customerCode,
             paystackSubscriptionCode: subscriptionCode,
             planCode: planCode,
+            planType: planType, // "Monthly" or "Yearly"
             startDate: admin.firestore.FieldValue.serverTimestamp(),
             nextChargeDate: nextChargeDate || null,
             cancelledAt: null,
@@ -166,7 +167,7 @@ async function addSubscriptionEntry(userId, type, amount, currency, details, pla
  * - invoice.payment_failed: Payment failed (notification only)
  */
 exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     // Only accept POST requests
     if (req.method !== "POST") {
         res.status(405).send("Method Not Allowed");
@@ -193,6 +194,7 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                 const customerCode = (_b = data.customer) === null || _b === void 0 ? void 0 : _b.customer_code;
                 const subscriptionCode = (_c = data.subscription) === null || _c === void 0 ? void 0 : _c.subscription_code;
                 const planCode = (_d = data.plan) === null || _d === void 0 ? void 0 : _d.plan_code;
+                const planInterval = (_e = data.plan) === null || _e === void 0 ? void 0 : _e.interval; // "monthly", "annually", etc.
                 if (!email) {
                     functions.logger.error("No email in charge.success event");
                     break;
@@ -201,7 +203,11 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                 if (userId) {
                     const amount = data.amount || 0;
                     const currency = data.currency || "NGN";
-                    await activateProSubscription(userId, customerCode || "", subscriptionCode || "", planCode || "", (_e = data.subscription) === null || _e === void 0 ? void 0 : _e.next_payment_date);
+                    // Determine plan type from interval
+                    const planType = planInterval === "annually" || planInterval === "yearly"
+                        ? "Yearly"
+                        : "Monthly";
+                    await activateProSubscription(userId, customerCode || "", subscriptionCode || "", planCode || "", planType, (_f = data.subscription) === null || _f === void 0 ? void 0 : _f.next_payment_date);
                     // Add notification
                     await addNotification(userId, "subscription_activated", "Pro Activated! 🎉", "Welcome to Velocity Pro! Enjoy all premium features.");
                     // Add subscription history entry
@@ -212,10 +218,11 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
             }
             case "subscription.create": {
                 // New subscription created
-                const email = (_f = data.customer) === null || _f === void 0 ? void 0 : _f.email;
-                const customerCode = (_g = data.customer) === null || _g === void 0 ? void 0 : _g.customer_code;
+                const email = (_g = data.customer) === null || _g === void 0 ? void 0 : _g.email;
+                const customerCode = (_h = data.customer) === null || _h === void 0 ? void 0 : _h.customer_code;
                 const subscriptionCode = data.subscription_code;
-                const planCode = (_h = data.plan) === null || _h === void 0 ? void 0 : _h.plan_code;
+                const planCode = (_j = data.plan) === null || _j === void 0 ? void 0 : _j.plan_code;
+                const planInterval = (_k = data.plan) === null || _k === void 0 ? void 0 : _k.interval; // "monthly", "annually", etc.
                 const nextPaymentDate = data.next_payment_date;
                 if (!email) {
                     functions.logger.error("No email in subscription.create event");
@@ -225,7 +232,11 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                 if (userId) {
                     const amount = data.amount || 0;
                     const currency = data.currency || "NGN";
-                    await activateProSubscription(userId, customerCode || "", subscriptionCode || "", planCode || "", nextPaymentDate);
+                    // Determine plan type from interval
+                    const planType = planInterval === "annually" || planInterval === "yearly"
+                        ? "Yearly"
+                        : "Monthly";
+                    await activateProSubscription(userId, customerCode || "", subscriptionCode || "", planCode || "", planType, nextPaymentDate);
                     // Add notification
                     await addNotification(userId, "subscription_created", "Subscription Started 🚀", `Your subscription is now active. Next billing: ${nextPaymentDate || "N/A"}`);
                     // Add subscription history entry
@@ -235,7 +246,7 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
             }
             case "subscription.not_renew": {
                 // User cancelled - will expire at period end
-                const email = (_j = data.customer) === null || _j === void 0 ? void 0 : _j.email;
+                const email = (_l = data.customer) === null || _l === void 0 ? void 0 : _l.email;
                 if (!email) {
                     functions.logger.error("No email in subscription.not_renew event");
                     break;
@@ -263,7 +274,7 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
             }
             case "subscription.disable": {
                 // Subscription terminated - revoke Pro immediately
-                const email = (_k = data.customer) === null || _k === void 0 ? void 0 : _k.email;
+                const email = (_m = data.customer) === null || _m === void 0 ? void 0 : _m.email;
                 if (!email) {
                     functions.logger.error("No email in subscription.disable event");
                     break;
@@ -280,7 +291,7 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
             }
             case "invoice.payment_failed": {
                 // Payment failed - notify user
-                const email = (_l = data.customer) === null || _l === void 0 ? void 0 : _l.email;
+                const email = (_o = data.customer) === null || _o === void 0 ? void 0 : _o.email;
                 functions.logger.warn(`Payment failed for customer: ${email}`);
                 if (email) {
                     const userId = await findUserByEmail(email);
