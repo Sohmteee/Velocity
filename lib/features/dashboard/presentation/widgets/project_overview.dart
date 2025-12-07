@@ -1131,6 +1131,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
 
       case ActivityMode.yearly:
         final year = today.year;
+        developer.log('Yearly view: year=$year');
+        developer.log('ActivityMap dates: ${activityMap.keys.toList()}');
+        
         for (int m = 1; m <= 12; m++) {
           int sum = 0;
           activityMap.forEach((date, count) {
@@ -1139,6 +1142,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             }
           });
           activity[DateTime(year, m, 1)] = sum;
+          if (sum > 0) {
+            developer.log('Month $m: $sum commits');
+          }
         }
         break;
     }
