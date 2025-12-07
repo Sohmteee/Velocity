@@ -64,8 +64,11 @@ class AuthService {
           debugPrint('AuthService: Final isPro: $isPro');
 
           // Get subscription info from Firestore doc
-          final subscription =
-              existingDoc?['subscription'] as Map<String, dynamic>?;
+          // Use Map.from() to safely convert _Map<dynamic, dynamic> to Map<String, dynamic>
+          final rawSubscription = existingDoc?['subscription'];
+          final subscription = rawSubscription != null
+              ? Map<String, dynamic>.from(rawSubscription as Map)
+              : null;
           String? planCode;
           String? storedPlanType;
           DateTime? nextChargeDate;
