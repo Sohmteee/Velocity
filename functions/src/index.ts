@@ -227,14 +227,14 @@ export const onPaystackWebhook = functions.https.onRequest(async (req, res) => {
         const email = data.customer?.email;
         const customerCode = data.customer?.customer_code;
         // Try multiple paths for subscription code
-        const subscriptionCode = 
-          data.subscription?.subscription_code || 
-          data.subscription_code || 
-          "";
+        const subscriptionCode =
+          data.subscription?.subscription_code || data.subscription_code || "";
         const planCode = data.plan?.plan_code;
         const planInterval = data.plan?.interval; // "monthly", "annually", etc.
 
-        functions.logger.info(`charge.success - email: ${email}, subscriptionCode: ${subscriptionCode}, planCode: ${planCode}`);
+        functions.logger.info(
+          `charge.success - email: ${email}, subscriptionCode: ${subscriptionCode}, planCode: ${planCode}`
+        );
 
         if (!email) {
           functions.logger.error("No email in charge.success event");
@@ -252,7 +252,9 @@ export const onPaystackWebhook = functions.https.onRequest(async (req, res) => {
               ? "Yearly"
               : "Monthly";
 
-          functions.logger.info(`Activating Pro for user ${userId} with subscriptionCode: ${subscriptionCode}`);
+          functions.logger.info(
+            `Activating Pro for user ${userId} with subscriptionCode: ${subscriptionCode}`
+          );
 
           await activateProSubscription(
             userId,
@@ -290,10 +292,14 @@ export const onPaystackWebhook = functions.https.onRequest(async (req, res) => {
         // New subscription created
         const email = data.customer?.email;
         const customerCode = data.customer?.customer_code;
-        const subscriptionCode = data.subscription_code;
+        const subscriptionCode = data.subscription_code || "";
         const planCode = data.plan?.plan_code;
         const planInterval = data.plan?.interval; // "monthly", "annually", etc.
         const nextPaymentDate = data.next_payment_date;
+
+        functions.logger.info(
+          `subscription.create - email: ${email}, subscriptionCode: ${subscriptionCode}, planCode: ${planCode}`
+        );
 
         if (!email) {
           functions.logger.error("No email in subscription.create event");

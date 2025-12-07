@@ -197,9 +197,11 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                 // Payment successful - this comes from subscription payments too
                 const email = (_a = data.customer) === null || _a === void 0 ? void 0 : _a.email;
                 const customerCode = (_b = data.customer) === null || _b === void 0 ? void 0 : _b.customer_code;
-                const subscriptionCode = (_c = data.subscription) === null || _c === void 0 ? void 0 : _c.subscription_code;
+                // Try multiple paths for subscription code
+                const subscriptionCode = ((_c = data.subscription) === null || _c === void 0 ? void 0 : _c.subscription_code) || data.subscription_code || "";
                 const planCode = (_d = data.plan) === null || _d === void 0 ? void 0 : _d.plan_code;
                 const planInterval = (_e = data.plan) === null || _e === void 0 ? void 0 : _e.interval; // "monthly", "annually", etc.
+                functions.logger.info(`charge.success - email: ${email}, subscriptionCode: ${subscriptionCode}, planCode: ${planCode}`);
                 if (!email) {
                     functions.logger.error("No email in charge.success event");
                     break;
@@ -212,7 +214,8 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                     const planType = planInterval === "annually" || planInterval === "yearly"
                         ? "Yearly"
                         : "Monthly";
-                    await activateProSubscription(userId, customerCode || "", subscriptionCode || "", planCode || "", planType, amount / 100, // Convert from kobo/cents
+                    functions.logger.info(`Activating Pro for user ${userId} with subscriptionCode: ${subscriptionCode}`);
+                    await activateProSubscription(userId, customerCode || "", subscriptionCode, planCode || "", planType, amount / 100, // Convert from kobo/cents
                     currency, (_f = data.subscription) === null || _f === void 0 ? void 0 : _f.next_payment_date);
                     // Add notification
                     await addNotification(userId, "subscription_activated", "Pro Activated! 🎉", "Welcome to Velocity Pro! Enjoy all premium features.");
@@ -226,10 +229,11 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                 // New subscription created
                 const email = (_g = data.customer) === null || _g === void 0 ? void 0 : _g.email;
                 const customerCode = (_h = data.customer) === null || _h === void 0 ? void 0 : _h.customer_code;
-                const subscriptionCode = data.subscription_code;
+                const subscriptionCode = data.subscription_code || "";
                 const planCode = (_j = data.plan) === null || _j === void 0 ? void 0 : _j.plan_code;
                 const planInterval = (_k = data.plan) === null || _k === void 0 ? void 0 : _k.interval; // "monthly", "annually", etc.
                 const nextPaymentDate = data.next_payment_date;
+                functions.logger.info(`subscription.create - email: ${email}, subscriptionCode: ${subscriptionCode}, planCode: ${planCode}`);
                 if (!email) {
                     functions.logger.error("No email in subscription.create event");
                     break;
