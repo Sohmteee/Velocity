@@ -1023,47 +1023,42 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
 
     switch (_activityMode) {
       case ActivityMode.weekly:
+        // Current week: Monday to Sunday
         barCount = 7;
-        periods = List.generate(7, (i) {
-          return todayOnly.subtract(Duration(days: 6 - i));
-        });
+        final daysFromMonday = todayOnly.weekday - 1;
+        final monday = todayOnly.subtract(Duration(days: daysFromMonday));
+        periods = List.generate(7, (i) => monday.add(Duration(days: i)));
         labelFormatter = (date) =>
             ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][date.weekday - 1];
         break;
 
       case ActivityMode.monthly:
-        // Last 4 weeks
+        // Current month: 1-7, 8-14, 15-21, 22-end
         barCount = 4;
-        periods = List.generate(4, (i) {
-          return todayOnly.subtract(Duration(days: (3 - i) * 7));
-        });
-        // Wk1 = oldest (3 weeks ago), Wk4 = most recent (this week)
+        final year = today.year;
+        final month = today.month;
+        periods = [
+          DateTime(year, month, 1),
+          DateTime(year, month, 8),
+          DateTime(year, month, 15),
+          DateTime(year, month, 22),
+        ];
         labelFormatter = (date) {
-          final weeksAgo = (todayOnly.difference(date).inDays ~/ 7);
-          return 'Wk${4 - weeksAgo}';
+          if (date.day == 1) return 'Wk1';
+          if (date.day == 8) return 'Wk2';
+          if (date.day == 15) return 'Wk3';
+          return 'Wk4';
         };
         break;
 
       case ActivityMode.yearly:
-        // Last 12 months
+        // Current year: January to December
         barCount = 12;
-        periods = List.generate(12, (i) {
-          final month = DateTime(today.year, today.month - (11 - i), 1);
-          return month;
-        });
+        final year = today.year;
+        periods = List.generate(12, (i) => DateTime(year, i + 1, 1));
         labelFormatter = (date) => [
-          'Jan',
-          'Feb',
-          'Mar',
-          'Apr',
-          'May',
-          'Jun',
-          'Jul',
-          'Aug',
-          'Sep',
-          'Oct',
-          'Nov',
-          'Dec',
+          'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
         ][date.month - 1];
         break;
     }
@@ -1079,36 +1074,54 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         break;
 
       case ActivityMode.monthly:
-        // Aggregate by week
-        for (int i = 0; i < periods.length; i++) {
-          final weekStart = periods[i];
-          int sum = 0;
-          for (int d = 0; d < 7; d++) {
-            final day = weekStart.add(Duration(days: d));
-            sum += activityMap[day] ?? 0;
-          }
-          activity[weekStart] = sum;
+        final year = today.year;
+        final month = today.month;
+        final lastDayOfMonth = DateTime(year, month + 1, 0).day;
+
+        // Week 1: 1-7
+        int sum1 = 0;
+        for (int d = 1; d <= 7; d++) {
+          sum1 += activityMap[DateTime(year, month, d)] ?? 0;
         }
+        activity[periods[0]] = sum1;
+
+        // Week 2: 8-14
+        int sum2 = 0;
+        for (int d = 8; d <= 14; d++) {
+          sum2 += activityMap[DateTime(year, month, d)] ?? 0;
+        }
+        activity[periods[1]] = sum2;
+
+        // Week 3: 15-21
+        int sum3 = 0;
+        for (int d = 15; d <= 21; d++) {
+          sum3 += activityMap[DateTime(year, month, d)] ?? 0;
+        }
+        activity[periods[2]] = sum3;
+
+        // Week 4: 22-end of month
+        int sum4 = 0;
+        for (int d = 22; d <= lastDayOfMonth; d++) {
+          sum4 += activityMap[DateTime(year, month, d)] ?? 0;
+        }
+        activity[periods[3]] = sum4;
         break;
 
       case ActivityMode.yearly:
-        // Aggregate by month
-        for (final monthStart in periods) {
+        final year = today.year;
+        for (int m = 1; m <= 12; m++) {
           int sum = 0;
-          final nextMonth = DateTime(monthStart.year, monthStart.month + 1, 1);
           activityMap.forEach((date, count) {
-            if (date.year == monthStart.year &&
-                date.month == monthStart.month) {
+            if (date.year == year && date.month == m) {
               sum += count;
             }
           });
-          activity[monthStart] = sum;
+          activity[DateTime(year, m, 1)] = sum;
         }
         break;
     }
 
     final maxCommits = activity.values.fold(0, (a, b) => a > b ? a : b);
-    // Calculate yMax as the next multiple of 4
     final yMax = ((maxCommits / 4).ceil() * 4);
     final effectiveYMax = yMax == 0 ? 4 : yMax;
 
@@ -1116,16 +1129,13 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Reserve space for Y-axis labels on the right
         final labelWidth = 24.w;
         final chartAreaHeight = constraints.maxHeight - 26.h;
-        final barWidth =
-            (constraints.maxWidth - labelWidth - 16.w) / (barCount + 2);
+        final barWidth = (constraints.maxWidth - labelWidth - 16.w) / (barCount + 2);
 
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Chart + Grid
             Expanded(
               child: Stack(
                 children: [
@@ -1230,3 +1240,4 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     );
   }
 }
+
