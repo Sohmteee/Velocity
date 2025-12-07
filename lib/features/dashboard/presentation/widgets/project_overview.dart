@@ -831,7 +831,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       richMessage: TextSpan(
         children: [
           TextSpan(
-            text: '${message.replaceAll('-', '•')}\n',
+            text: '${message.replaceAll('- ', '• ')}\n',
             style: TextStyle(
               fontSize: 12.sp,
               color: context.semanticColors.textPrimary,
@@ -1133,7 +1133,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         final year = today.year;
         developer.log('Yearly view: year=$year');
         developer.log('ActivityMap dates: ${activityMap.keys.toList()}');
-        
+
         for (int m = 1; m <= 12; m++) {
           int sum = 0;
           activityMap.forEach((date, count) {
