@@ -1037,8 +1037,11 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         periods = List.generate(4, (i) {
           return todayOnly.subtract(Duration(days: (3 - i) * 7));
         });
-        labelFormatter = (date) =>
-            'W${((todayOnly.difference(date).inDays ~/ 7) + 1).toString()}';
+        // Wk1 = oldest (3 weeks ago), Wk4 = most recent (this week)
+        labelFormatter = (date) {
+          final weeksAgo = (todayOnly.difference(date).inDays ~/ 7);
+          return 'Wk${4 - weeksAgo}';
+        };
         break;
 
       case ActivityMode.yearly:
