@@ -57,6 +57,7 @@ async function findUserByEmail(email: string): Promise<string | null> {
 
 /**
  * Activate Pro subscription for a user
+ * Stores subscription data in subscriptions/{userId}, only sets isPro on user doc
  */
 async function activateProSubscription(
   userId: string,
@@ -64,24 +65,35 @@ async function activateProSubscription(
   subscriptionCode: string,
   planCode: string,
   planType: string,
+  amount: number,
+  currency: string,
   nextChargeDate?: string
 ): Promise<void> {
+  // Update user doc - ONLY isPro flag
+  await db.collection("users").doc(userId).set(
+    {
+      isPro: true,
+    },
+    { merge: true }
+  );
+
+  // Store full subscription data in subscriptions collection
   await db
-    .collection("users")
+    .collection("subscriptions")
     .doc(userId)
     .set(
       {
-        isPro: true,
-        subscription: {
-          status: "active",
-          paystackCustomerCode: customerCode,
-          paystackSubscriptionCode: subscriptionCode,
-          planCode: planCode,
-          planType: planType, // "Monthly" or "Yearly"
-          startDate: admin.firestore.FieldValue.serverTimestamp(),
-          nextChargeDate: nextChargeDate || null,
-          cancelledAt: null,
-        },
+        status: "active",
+        paystackCustomerCode: customerCode,
+        paystackSubscriptionCode: subscriptionCode,
+        planCode: planCode,
+        planType: planType,
+        amount: amount,
+        currency: currency,
+        startDate: admin.firestore.FieldValue.serverTimestamp(),
+        nextChargeDate: nextChargeDate || null,
+        cancelledAt: null,
+        cancellationReason: null,
       },
       { merge: true }
     );
@@ -96,20 +108,23 @@ async function revokeProSubscription(
   userId: string,
   reason: string
 ): Promise<void> {
-  await db
-    .collection("users")
-    .doc(userId)
-    .set(
-      {
-        isPro: false,
-        subscription: {
-          status: "expired",
-          cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
-          cancellationReason: reason,
-        },
-      },
-      { merge: true }
-    );
+  // Update user doc - ONLY isPro flag
+  await db.collection("users").doc(userId).set(
+    {
+      isPro: false,
+    },
+    { merge: true }
+  );
+
+  // Update subscription status in subscriptions collection
+  await db.collection("subscriptions").doc(userId).set(
+    {
+      status: "expired",
+      cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+      cancellationReason: reason,
+    },
+    { merge: true }
+  );
 
   functions.logger.info(
     `Revoked Pro subscription for user: ${userId}, reason: ${reason}`
@@ -237,6 +252,8 @@ export const onPaystackWebhook = functions.https.onRequest(async (req, res) => {
             subscriptionCode || "",
             planCode || "",
             planType,
+            amount / 100, // Convert from kobo/cents
+            currency,
             data.subscription?.next_payment_date
           );
 
@@ -292,6 +309,8 @@ export const onPaystackWebhook = functions.https.onRequest(async (req, res) => {
             subscriptionCode || "",
             planCode || "",
             planType,
+            amount / 100, // Convert from kobo/cents
+            currency,
             nextPaymentDate
           );
 

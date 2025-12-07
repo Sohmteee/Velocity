@@ -63,24 +63,31 @@ class AuthService {
           );
           debugPrint('AuthService: Final isPro: $isPro');
 
-          // Get subscription info from Firestore doc
-          // Use Map.from() to safely convert _Map<dynamic, dynamic> to Map<String, dynamic>
-          final rawSubscription = existingDoc?['subscription'];
-          final subscription = rawSubscription != null
-              ? Map<String, dynamic>.from(rawSubscription as Map)
-              : null;
+          // Get subscription info from subscriptions collection (not from user doc)
           String? planCode;
           String? storedPlanType;
           DateTime? nextChargeDate;
           String? subscriptionStatus;
-          if (subscription != null) {
-            planCode = subscription['planCode'] as String?;
-            storedPlanType = subscription['planType'] as String?;
-            subscriptionStatus = subscription['status'] as String?;
-            final nextDateStr = subscription['nextChargeDate'] as String?;
-            if (nextDateStr != null) {
-              nextChargeDate = DateTime.tryParse(nextDateStr);
+
+          try {
+            final subscriptionDoc = await _firestore.getDocument(
+              'subscriptions',
+              uid,
+            );
+            if (subscriptionDoc != null) {
+              // Safely convert map
+              final subData = Map<String, dynamic>.from(subscriptionDoc as Map);
+              planCode = subData['planCode'] as String?;
+              storedPlanType = subData['planType'] as String?;
+              subscriptionStatus = subData['status'] as String?;
+              final nextDateStr = subData['nextChargeDate'] as String?;
+              if (nextDateStr != null) {
+                nextChargeDate = DateTime.tryParse(nextDateStr);
+              }
+              debugPrint('AuthService: Subscription data: $subData');
             }
+          } catch (e) {
+            debugPrint('AuthService: Error fetching subscription: $e');
           }
 
           final user = User(
@@ -152,16 +159,14 @@ class AuthService {
         now.day,
       ).toIso8601String().split('T')[0];
 
+      // Only store essential user data (no GitHub stats like followers/following/publicRepos)
       final Map<String, dynamic> userData = {
         'uid': user.uid,
         'email': user.email,
         'displayName': user.displayName,
         'photoURL': user.photoURL,
-        'lastSeen': _firestore.serverTimestamp,
         'githubProfileUrl': profile['html_url'],
-        'publicRepos': profile['public_repos'],
-        'followers': profile['followers'],
-        'following': profile['following'],
+        'lastActive': _firestore.serverTimestamp,
       };
 
       if (existingDoc == null) {

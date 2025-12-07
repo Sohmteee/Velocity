@@ -82,7 +82,12 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProfileCard(BuildContext context, WidgetRef ref, User user, bool isPro) {
+  Widget _buildProfileCard(
+    BuildContext context,
+    WidgetRef ref,
+    User user,
+    bool isPro,
+  ) {
     return Container(
       padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
@@ -147,7 +152,11 @@ class ProfileScreen extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.verified, size: 14.sp, color: Colors.amber),
+                            Icon(
+                              Icons.verified,
+                              size: 14.sp,
+                              color: Colors.amber,
+                            ),
                             4.sW,
                             Text(
                               'Pro',
@@ -230,7 +239,9 @@ class ProfileScreen extends ConsumerWidget {
               Icon(
                 isPro ? Icons.star : Icons.star_border,
                 size: 24.sp,
-                color: isPro ? Colors.amber : context.semanticColors.textSecondary,
+                color: isPro
+                    ? Colors.amber
+                    : context.semanticColors.textSecondary,
               ),
               12.sW,
               Text(
@@ -267,9 +278,14 @@ class ProfileScreen extends ConsumerWidget {
                       Row(
                         children: [
                           Container(
-                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 8.w,
+                              vertical: 4.h,
+                            ),
                             decoration: BoxDecoration(
-                              color: context.semanticColors.primary.withOpacity(0.1),
+                              color: context.semanticColors.primary.withOpacity(
+                                0.1,
+                              ),
                               borderRadius: BorderRadius.circular(6.r),
                             ),
                             child: Text(
@@ -322,7 +338,7 @@ class ProfileScreen extends ConsumerWidget {
             child: ElevatedButton(
               onPressed: () {
                 if (isPro) {
-                  // TODO: Open manage subscription
+                  _showManageSubscriptionDialog(context, user);
                 } else {
                   showDialog(
                     context: context,
@@ -539,5 +555,112 @@ class ProfileScreen extends ConsumerWidget {
       await ref.read(authServiceProvider).signOut();
       ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
     }
+  }
+
+  void _showManageSubscriptionDialog(BuildContext context, User user) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: context.semanticColors.background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        title: Text(
+          'Manage Subscription',
+          style: GoogleFonts.lexend(
+            fontSize: 20.sp,
+            fontWeight: FontWeight.bold,
+            color: context.semanticColors.textPrimary,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Plan Info
+            _buildSubscriptionInfoRow(
+              context,
+              'Plan',
+              'Velocity Pro (${user.planType})',
+            ),
+            12.sH,
+            _buildSubscriptionInfoRow(
+              context,
+              'Status',
+              user.subscriptionStatus?.toUpperCase() ?? 'Active',
+            ),
+            if (user.nextChargeDate != null) ...[
+              12.sH,
+              _buildSubscriptionInfoRow(
+                context,
+                'Next Billing',
+                DateFormat('MMM d, yyyy').format(user.nextChargeDate!),
+              ),
+            ],
+            24.sH,
+            Text(
+              'To cancel or modify your subscription, please contact support.',
+              style: GoogleFonts.lexend(
+                fontSize: 13.sp,
+                color: context.semanticColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'Close',
+              style: GoogleFonts.lexend(
+                color: context.semanticColors.textSecondary,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              launchUrl(Uri.parse('mailto:support@velocity.dev?subject=Subscription%20Management'));
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.semanticColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
+            child: Text(
+              'Contact Support',
+              style: GoogleFonts.lexend(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubscriptionInfoRow(
+    BuildContext context,
+    String label,
+    String value,
+  ) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.lexend(
+            fontSize: 14.sp,
+            color: context.semanticColors.textSecondary,
+          ),
+        ),
+        Text(
+          value,
+          style: GoogleFonts.lexend(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w600,
+            color: context.semanticColors.textPrimary,
+          ),
+        ),
+      ],
+    );
   }
 }

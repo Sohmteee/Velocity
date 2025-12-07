@@ -83,23 +83,29 @@ async function findUserByEmail(email) {
 }
 /**
  * Activate Pro subscription for a user
+ * Stores subscription data in subscriptions/{userId}, only sets isPro on user doc
  */
-async function activateProSubscription(userId, customerCode, subscriptionCode, planCode, planType, nextChargeDate) {
+async function activateProSubscription(userId, customerCode, subscriptionCode, planCode, planType, amount, currency, nextChargeDate) {
+    // Update user doc - ONLY isPro flag
+    await db.collection("users").doc(userId).set({
+        isPro: true,
+    }, { merge: true });
+    // Store full subscription data in subscriptions collection
     await db
-        .collection("users")
+        .collection("subscriptions")
         .doc(userId)
         .set({
-        isPro: true,
-        subscription: {
-            status: "active",
-            paystackCustomerCode: customerCode,
-            paystackSubscriptionCode: subscriptionCode,
-            planCode: planCode,
-            planType: planType, // "Monthly" or "Yearly"
-            startDate: admin.firestore.FieldValue.serverTimestamp(),
-            nextChargeDate: nextChargeDate || null,
-            cancelledAt: null,
-        },
+        status: "active",
+        paystackCustomerCode: customerCode,
+        paystackSubscriptionCode: subscriptionCode,
+        planCode: planCode,
+        planType: planType,
+        amount: amount,
+        currency: currency,
+        startDate: admin.firestore.FieldValue.serverTimestamp(),
+        nextChargeDate: nextChargeDate || null,
+        cancelledAt: null,
+        cancellationReason: null,
     }, { merge: true });
     functions.logger.info(`Activated Pro subscription for user: ${userId}`);
 }
@@ -107,16 +113,15 @@ async function activateProSubscription(userId, customerCode, subscriptionCode, p
  * Revoke Pro subscription for a user
  */
 async function revokeProSubscription(userId, reason) {
-    await db
-        .collection("users")
-        .doc(userId)
-        .set({
+    // Update user doc - ONLY isPro flag
+    await db.collection("users").doc(userId).set({
         isPro: false,
-        subscription: {
-            status: "expired",
-            cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
-            cancellationReason: reason,
-        },
+    }, { merge: true });
+    // Update subscription status in subscriptions collection
+    await db.collection("subscriptions").doc(userId).set({
+        status: "expired",
+        cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+        cancellationReason: reason,
     }, { merge: true });
     functions.logger.info(`Revoked Pro subscription for user: ${userId}, reason: ${reason}`);
 }
@@ -207,7 +212,8 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                     const planType = planInterval === "annually" || planInterval === "yearly"
                         ? "Yearly"
                         : "Monthly";
-                    await activateProSubscription(userId, customerCode || "", subscriptionCode || "", planCode || "", planType, (_f = data.subscription) === null || _f === void 0 ? void 0 : _f.next_payment_date);
+                    await activateProSubscription(userId, customerCode || "", subscriptionCode || "", planCode || "", planType, amount / 100, // Convert from kobo/cents
+                    currency, (_f = data.subscription) === null || _f === void 0 ? void 0 : _f.next_payment_date);
                     // Add notification
                     await addNotification(userId, "subscription_activated", "Pro Activated! 🎉", "Welcome to Velocity Pro! Enjoy all premium features.");
                     // Add subscription history entry
@@ -236,7 +242,8 @@ exports.onPaystackWebhook = functions.https.onRequest(async (req, res) => {
                     const planType = planInterval === "annually" || planInterval === "yearly"
                         ? "Yearly"
                         : "Monthly";
-                    await activateProSubscription(userId, customerCode || "", subscriptionCode || "", planCode || "", planType, nextPaymentDate);
+                    await activateProSubscription(userId, customerCode || "", subscriptionCode || "", planCode || "", planType, amount / 100, // Convert from kobo/cents
+                    currency, nextPaymentDate);
                     // Add notification
                     await addNotification(userId, "subscription_created", "Subscription Started 🚀", `Your subscription is now active. Next billing: ${nextPaymentDate || "N/A"}`);
                     // Add subscription history entry
