@@ -1057,8 +1057,18 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         final year = today.year;
         periods = List.generate(12, (i) => DateTime(year, i + 1, 1));
         labelFormatter = (date) => [
-          'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec',
         ][date.month - 1];
         break;
     }
@@ -1078,12 +1088,21 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         final month = today.month;
         final lastDayOfMonth = DateTime(year, month + 1, 0).day;
 
+        developer.log(
+          'Monthly view: year=$year, month=$month, lastDay=$lastDayOfMonth',
+        );
+        developer.log('ActivityMap dates: ${activityMap.keys.toList()}');
+
         // Week 1: 1-7
         int sum1 = 0;
         for (int d = 1; d <= 7; d++) {
-          sum1 += activityMap[DateTime(year, month, d)] ?? 0;
+          final key = DateTime(year, month, d);
+          final value = activityMap[key] ?? 0;
+          if (value > 0) developer.log('Wk1 day $d: $value commits');
+          sum1 += value;
         }
         activity[periods[0]] = sum1;
+        developer.log('Wk1 total: $sum1');
 
         // Week 2: 8-14
         int sum2 = 0;
@@ -1091,6 +1110,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           sum2 += activityMap[DateTime(year, month, d)] ?? 0;
         }
         activity[periods[1]] = sum2;
+        developer.log('Wk2 total: $sum2');
 
         // Week 3: 15-21
         int sum3 = 0;
@@ -1098,6 +1118,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           sum3 += activityMap[DateTime(year, month, d)] ?? 0;
         }
         activity[periods[2]] = sum3;
+        developer.log('Wk3 total: $sum3');
 
         // Week 4: 22-end of month
         int sum4 = 0;
@@ -1105,6 +1126,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           sum4 += activityMap[DateTime(year, month, d)] ?? 0;
         }
         activity[periods[3]] = sum4;
+        developer.log('Wk4 total: $sum4');
         break;
 
       case ActivityMode.yearly:
@@ -1131,7 +1153,8 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       builder: (context, constraints) {
         final labelWidth = 24.w;
         final chartAreaHeight = constraints.maxHeight - 26.h;
-        final barWidth = (constraints.maxWidth - labelWidth - 16.w) / (barCount + 2);
+        final barWidth =
+            (constraints.maxWidth - labelWidth - 16.w) / (barCount + 2);
 
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1240,4 +1263,3 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     );
   }
 }
-
