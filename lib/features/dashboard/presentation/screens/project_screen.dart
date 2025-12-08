@@ -481,18 +481,23 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
 
     String initialMessage = '';
     try {
-      developer.log('Manual Commit: Staging files...');
-      await ref.read(gitServiceProvider).add(widget.project.path);
-
-      developer.log('Manual Commit: Getting git diff...');
-      // We use --cached because we just staged the files
+      developer.log('Manual Commit: Getting git diff of worktree...');
+      // Get diff of worktree (unstaged changes) - DON'T stage yet to avoid leaving files staged on failure
       final diff = await ref.read(gitServiceProvider).runGitCommand([
         'diff',
-        '--cached',
       ], widget.project.path);
-      developer.log('Manual Commit: Git diff length: ${diff.length}');
 
-      if (diff.trim().isEmpty) {
+      // Also check for untracked files
+      final status = await ref
+          .read(gitServiceProvider)
+          .getStatus(widget.project.path);
+      final hasUntracked = status.any((s) => s.startsWith('??'));
+
+      developer.log(
+        'Manual Commit: Git diff length: ${diff.length}, hasUntracked: $hasUntracked',
+      );
+
+      if (diff.trim().isEmpty && !hasUntracked) {
         developer.log('Manual Commit: Diff is empty');
         if (mounted) Navigator.pop(context); // Close loading
         if (mounted) {
@@ -504,7 +509,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       developer.log('Manual Commit: Generating commit message with Gemini...');
       initialMessage = await geminiService.generateCommitMessage(
         settings.apiKey,
-        diff,
+        diff.isEmpty ? 'Added new untracked files' : diff,
         truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
         style: settings.commitStyle,
         customPrompt: settings.customCommitPrompt,
