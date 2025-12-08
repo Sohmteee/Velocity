@@ -201,6 +201,11 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     await _repository.saveSettings(state);
   }
 
+  Future<void> setKeyboardShortcuts(Map<String, String> shortcuts) async {
+    state = state.copyWith(keyboardShortcuts: shortcuts);
+    await _repository.saveSettings(state);
+  }
+
   Future<void> clearAllData() async {
     await _repository.clearAllData();
     state = const SettingsModel();

@@ -389,6 +389,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 16.sH,
                 _buildSection(
+                  title: 'Keyboard Shortcuts',
+                  children: [
+                    ..._buildShortcutRows(context, settings, settingsNotifier),
+                    12.sH,
+                    TextButton.icon(
+                      onPressed: () {
+                        settingsNotifier.setKeyboardShortcuts(
+                          SettingsModel.defaultShortcuts,
+                        );
+                        SnackbarUtils.showSuccess(
+                          context,
+                          message: 'Shortcuts reset to defaults',
+                        );
+                      },
+                      icon: Icon(Icons.restore, size: 14.sp),
+                      label: Text(
+                        'Reset to Defaults',
+                        style: TextStyle(fontSize: 12.sp),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: context.semanticColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                _buildSection(
                   title: 'Danger Zone',
                   children: [
                     Container(
@@ -1079,6 +1105,63 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  /// Helper to build the list of keyboard shortcut rows
+  List<Widget> _buildShortcutRows(
+    BuildContext context,
+    SettingsModel settings,
+    SettingsNotifier notifier,
+  ) {
+    final shortcutLabels = {
+      'stageAll': 'Stage All Changes',
+      'commit': 'Open Commit Dialog',
+      'push': 'Push to Remote',
+      'undoCommit': 'Undo Last Commit',
+      'stash': 'Stash Changes',
+      'unstash': 'Pop Stash',
+    };
+
+    return shortcutLabels.entries.map((entry) {
+      final shortcutKey = entry.key;
+      final label = entry.value;
+      final shortcutValue =
+          settings.keyboardShortcuts[shortcutKey] ?? 'Not Set';
+
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: 8.h),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: context.semanticColors.textPrimary,
+                  fontSize: 13.sp,
+                ),
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                color: context.semanticColors.sidebarBackground,
+                borderRadius: BorderRadius.circular(6.r),
+                border: Border.all(color: context.semanticColors.border),
+              ),
+              child: Text(
+                shortcutValue,
+                style: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 12.sp,
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }).toList();
   }
 }
 

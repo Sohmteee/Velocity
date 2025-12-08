@@ -535,8 +535,8 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     final validParts = parts.where((p) => p.isNotEmpty).toList();
 
     if (validParts.length > 5) {
-      final firstThree = validParts.take(3).join(separator);
-      final lastTwo = validParts.skip(validParts.length - 2).join(separator);
+      final firstThree = validParts.take(2).join(separator);
+      final lastTwo = validParts.skip(validParts.length - 1).join(separator);
 
       // Re-add leading separator if it was absolute path on unix
       final prefix = (!isWindows && path.startsWith('/')) ? '/' : '';

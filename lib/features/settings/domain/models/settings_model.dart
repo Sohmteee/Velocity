@@ -14,6 +14,17 @@ class SettingsModel {
   final bool isPro;
   final CommitStyle commitStyle;
   final String customCommitPrompt;
+  final Map<String, String> keyboardShortcuts;
+
+  /// Default keyboard shortcuts
+  static const Map<String, String> defaultShortcuts = {
+    'stageAll': 'Ctrl+S',
+    'commit': 'Ctrl+Shift+C',
+    'push': 'Ctrl+Shift+P',
+    'undoCommit': 'Ctrl+Z',
+    'stash': 'Ctrl+Shift+S',
+    'unstash': 'Ctrl+Shift+U',
+  };
 
   const SettingsModel({
     this.themeMode = 'System',
@@ -29,6 +40,7 @@ class SettingsModel {
     this.isPro = false,
     this.commitStyle = CommitStyle.standard,
     this.customCommitPrompt = '',
+    this.keyboardShortcuts = defaultShortcuts,
   });
 
   SettingsModel copyWith({
@@ -45,6 +57,7 @@ class SettingsModel {
     bool? isPro,
     CommitStyle? commitStyle,
     String? customCommitPrompt,
+    Map<String, String>? keyboardShortcuts,
   }) {
     return SettingsModel(
       themeMode: themeMode ?? this.themeMode,
@@ -61,6 +74,7 @@ class SettingsModel {
       isPro: isPro ?? this.isPro,
       commitStyle: commitStyle ?? this.commitStyle,
       customCommitPrompt: customCommitPrompt ?? this.customCommitPrompt,
+      keyboardShortcuts: keyboardShortcuts ?? this.keyboardShortcuts,
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
+import 'package:velocity/core/services/keyboard_shortcuts_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
@@ -299,6 +300,68 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       _isAutoCommitting = false;
     });
     SnackbarUtils.showInfo(context, message: 'Process cancelled');
+  }
+
+  // Keyboard shortcut handlers
+  Future<void> _handleStageAll() async {
+    if (_isAutoCommitting) return;
+    try {
+      await ref.read(gitServiceProvider).add(widget.project.path);
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      if (mounted) {
+        SnackbarUtils.showSuccess(context, message: 'All changes staged');
+      }
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(context, message: 'Failed to stage: $e');
+      }
+    }
+  }
+
+  Future<void> _handleUndoCommit() async {
+    if (_isAutoCommitting) return;
+    try {
+      await ref.read(gitServiceProvider).undoLastCommit(widget.project.path);
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(recentCommitsProvider(widget.project.path));
+      if (mounted) {
+        SnackbarUtils.showSuccess(context, message: 'Last commit undone');
+      }
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(context, message: 'Failed to undo: $e');
+      }
+    }
+  }
+
+  Future<void> _handleStash() async {
+    if (_isAutoCommitting) return;
+    try {
+      await ref.read(gitServiceProvider).stash(widget.project.path);
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(stashListProvider(widget.project.path));
+      if (mounted) {
+        SnackbarUtils.showSuccess(context, message: 'Changes stashed');
+      }
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(context, message: 'Failed to stash: $e');
+      }
+    }
+  }
+
+  Future<void> _handleUnstash() async {
+    if (_isAutoCommitting) return;
+    try {
+      await ref.read(gitServiceProvider).stashPop(widget.project.path);
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(stashListProvider(widget.project.path));
+      if (mounted) SnackbarUtils.showSuccess(context, message: 'Stash applied');
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(context, message: 'Failed to unstash: $e');
+      }
+    }
   }
 
   Future<void> _showMissingApiKeyDialog() async {
@@ -656,6 +719,41 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     }
   }
 
+  /// Build keyboard shortcuts map from settings
+  Map<ShortcutActivator, VoidCallback> _buildKeyboardShortcuts() {
+    final settings = ref.read(settingsProvider);
+    final shortcuts = settings.keyboardShortcuts;
+    final result = <ShortcutActivator, VoidCallback>{};
+
+    for (final entry in shortcuts.entries) {
+      final keySet = KeyboardShortcutsService.parseShortcut(entry.value);
+      if (keySet == null) continue;
+
+      switch (entry.key) {
+        case 'stageAll':
+          result[keySet] = _handleStageAll;
+          break;
+        case 'commit':
+          result[keySet] = _showManualCommitDialog;
+          break;
+        case 'push':
+          result[keySet] = _handlePush;
+          break;
+        case 'undoCommit':
+          result[keySet] = _handleUndoCommit;
+          break;
+        case 'stash':
+          result[keySet] = _handleStash;
+          break;
+        case 'unstash':
+          result[keySet] = _handleUnstash;
+          break;
+      }
+    }
+
+    return result;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -757,15 +855,20 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       );
     }
 
-    // Always show ProjectOverview if it's a git repo (with or without commits)
-    // This replaces both the FirstCommitView and the ActiveView
-    return ProjectOverview(
-      project: widget.project,
-      refreshTrigger: _dashboardRefreshKey,
-      onPush: _handlePush,
-      isAutoCommitting: _isAutoCommitting,
-      loadingText: _loadingText,
-      onCancelAutoCommit: _cancelAutoCommit,
+    // Wrap with CallbackShortcuts for keyboard shortcuts
+    return CallbackShortcuts(
+      bindings: _buildKeyboardShortcuts(),
+      child: Focus(
+        autofocus: true,
+        child: ProjectOverview(
+          project: widget.project,
+          refreshTrigger: _dashboardRefreshKey,
+          onPush: _handlePush,
+          isAutoCommitting: _isAutoCommitting,
+          loadingText: _loadingText,
+          onCancelAutoCommit: _cancelAutoCommit,
+        ),
+      ),
     );
   }
 }
