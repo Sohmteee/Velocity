@@ -414,6 +414,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ],
                 ),
+                16.sH,
                 _buildSection(
                   title: 'Danger Zone',
                   children: [
