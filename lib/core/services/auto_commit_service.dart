@@ -254,22 +254,22 @@ class AutoCommitService {
     _hasNotifiedMissingKey[path] = false;
 
     try {
-      // 1. Stage
-      _currentStatus[path] = 'Staging changes...';
-      _statusController.add((path: path, status: 'Staging changes...'));
-      await _gitService.add(path);
-
-      // 2. Diff
+      // 1. Get diff of worktree (unstaged changes) BEFORE staging
       _currentStatus[path] = 'Calculating diff...';
       _statusController.add((path: path, status: 'Calculating diff...'));
-      final diff = await _gitService.runGitCommand(['diff', '--cached'], path);
+      // Use regular diff (not --cached) to see unstaged changes
+      final diff = await _gitService.runGitCommand(['diff'], path);
 
-      if (diff.trim().isEmpty) {
+      // Also check for untracked files
+      final status = await _gitService.getStatus(path);
+      final hasUntracked = status.any((s) => s.startsWith('??'));
+
+      if (diff.trim().isEmpty && !hasUntracked) {
         debugPrint('AutoCommitService: No changes to commit.');
         return;
       }
 
-      // 3. Generate Message
+      // 2. Generate Message BEFORE staging (so files don't get stuck as staged if this fails)
       _currentStatus[path] = 'Generating commit message...';
       _statusController.add((
         path: path,
@@ -277,22 +277,30 @@ class AutoCommitService {
       ));
       final message = await _geminiService.generateCommitMessage(
         settings.apiKey,
-        diff,
+        diff.isEmpty ? 'Added new untracked files' : diff,
         truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
         style: settings.commitStyle,
         customPrompt: settings.customCommitPrompt,
       );
 
-      // 4. Atomicity Check: Verify diff hasn't changed
-      final currentDiff = await _gitService.runGitCommand([
+      // 3. Stage all changes NOW (after message generation succeeded)
+      _currentStatus[path] = 'Staging changes...';
+      _statusController.add((path: path, status: 'Staging changes...'));
+      await _gitService.add(path);
+
+      // 4. Atomicity Check: Verify staged diff matches what we generated message for
+      final stagedDiff = await _gitService.runGitCommand([
         'diff',
         '--cached',
       ], path);
 
-      if (diff != currentDiff) {
+      // If new changes were added between diff and staging, abort
+      if (diff.isNotEmpty && stagedDiff != diff && !hasUntracked) {
         debugPrint(
           'AutoCommitService: Diff changed during message generation. Aborting.',
         );
+        // Unstage to avoid leaving files staged
+        await _gitService.runGitCommand(['reset', 'HEAD'], path);
         return;
       }
 
