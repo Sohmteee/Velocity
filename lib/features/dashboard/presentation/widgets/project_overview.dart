@@ -449,6 +449,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           ],
         ),
         Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             if (widget.isAutoCommitting) ...[
               Container(
