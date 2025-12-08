@@ -1502,8 +1502,8 @@ class _StatusListItemState extends ConsumerState<_StatusListItem> {
                         padding: EdgeInsets.all(4.w),
                         child: SvgPicture.asset(
                           'assets/svg/rotate-left.svg',
-                          width: 18.sp,
-                          height: 18.sp,
+                          width: 12.sp,
+                          height: 12.sp,
                           colorFilter: const ColorFilter.mode(
                             Colors.red,
                             BlendMode.srcIn,
