@@ -1458,10 +1458,14 @@ class _StatusListItemState extends ConsumerState<_StatusListItem> {
                         borderRadius: BorderRadius.circular(4.r),
                         child: Padding(
                           padding: EdgeInsets.all(4.w),
-                          child: Icon(
-                            Icons.add,
-                            size: 18.sp,
-                            color: Colors.green,
+                          child: SvgPicture.asset(
+                            'assets/svg/plus-small.svg',
+                            width: 18.sp,
+                            height: 18.sp,
+                            colorFilter: const ColorFilter.mode(
+                              Colors.green,
+                              BlendMode.srcIn,
+                            ),
                           ),
                         ),
                       ),
@@ -1474,10 +1478,14 @@ class _StatusListItemState extends ConsumerState<_StatusListItem> {
                         borderRadius: BorderRadius.circular(4.r),
                         child: Padding(
                           padding: EdgeInsets.all(4.w),
-                          child: Icon(
-                            Icons.remove,
-                            size: 18.sp,
-                            color: Colors.orange,
+                          child: SvgPicture.asset(
+                            'assets/svg/minus-small.svg',
+                            width: 18.sp,
+                            height: 18.sp,
+                            colorFilter: const ColorFilter.mode(
+                              Colors.orange,
+                              BlendMode.srcIn,
+                            ),
                           ),
                         ),
                       ),
@@ -1492,7 +1500,15 @@ class _StatusListItemState extends ConsumerState<_StatusListItem> {
                       borderRadius: BorderRadius.circular(4.r),
                       child: Padding(
                         padding: EdgeInsets.all(4.w),
-                        child: Icon(Icons.undo, size: 18.sp, color: Colors.red),
+                        child: SvgPicture.asset(
+                          'assets/svg/rotate-left.svg',
+                          width: 18.sp,
+                          height: 18.sp,
+                          colorFilter: const ColorFilter.mode(
+                            Colors.red,
+                            BlendMode.srcIn,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -2062,10 +2078,14 @@ class _UndoCommitButtonState extends ConsumerState<_UndoCommitButton> {
                     ),
                   )
                 else
-                  Icon(
-                    Icons.undo,
-                    size: 14.sp,
-                    color: context.semanticColors.textSecondary,
+                  SvgPicture.asset(
+                    'assets/svg/rotate-left.svg',
+                    width: 14.sp,
+                    height: 14.sp,
+                    colorFilter: ColorFilter.mode(
+                      context.semanticColors.textSecondary,
+                      BlendMode.srcIn,
+                    ),
                   ),
                 6.sW,
                 Text(
