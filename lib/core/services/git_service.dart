@@ -53,6 +53,7 @@ class GitService {
   /// Initialize a new git repository
   Future<String> init(String path) async {
     return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
       try {
         // Close any existing cached repo for this path
         closeRepo(path);
@@ -61,102 +62,116 @@ class GitService {
         final repo = Repository.init(path: path, initialHead: 'main');
         _repoCache[path] = repo;
 
-        debugPrint('GitService: Initialized repository at $path');
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Initialized repository at $path (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return 'Initialized empty Git repository in $path';
       } catch (e) {
-        debugPrint('GitService: Init error: $e');
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Init error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return 'Error: $e';
       }
     });
   }
 
   /// Stage all changes (git add .)
+  /// Uses git CLI because git2dart's status doesn't include untracked files
   Future<String> add(String path) async {
     return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
       try {
         debugPrint('GitService: Running git add . in $path');
-        final repo = _getRepo(path);
-        final index = repo.index;
 
-        // Get status to find all changed/new files
-        final status = repo.status;
-        final filesToAdd = <String>[];
+        final result = await Process.run(
+          'git',
+          ['add', '.'],
+          workingDirectory: path,
+          runInShell: false,
+        );
 
-        for (final entry in status.entries) {
-          final flags = entry.value;
-          // Add new and modified files
-          if (flags.contains(GitStatus.wtNew) ||
-              flags.contains(GitStatus.wtModified) ||
-              flags.contains(GitStatus.wtDeleted) ||
-              flags.contains(GitStatus.wtRenamed) ||
-              flags.contains(GitStatus.wtTypeChange)) {
-            filesToAdd.add(entry.key);
-          }
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
         }
 
-        if (filesToAdd.isNotEmpty) {
-          // Add all files to the index
-          for (final file in filesToAdd) {
-            try {
-              if (status[file]?.contains(GitStatus.wtDeleted) == true) {
-                index.remove(file);
-              } else {
-                index.add(file);
-              }
-            } catch (e) {
-              debugPrint('GitService: Could not add $file: $e');
-            }
-          }
-          index.write();
-        }
+        // Get the count of staged files for the return message
+        final statusResult = await Process.run(
+          'git',
+          ['diff', '--cached', '--name-only'],
+          workingDirectory: path,
+          runInShell: false,
+        );
 
-        debugPrint('GitService: Staged ${filesToAdd.length} files');
-        return 'Staged ${filesToAdd.length} files';
+        final stagedFiles = statusResult.stdout
+            .toString()
+            .trim()
+            .split('\n')
+            .where((line) => line.isNotEmpty)
+            .length;
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Staged $stagedFiles files (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return 'Staged $stagedFiles files';
       } catch (e) {
-        debugPrint('GitService: Add error: $e');
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Add error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
         throw Exception('Failed to add files: $e');
       }
     });
   }
 
   /// Commit staged changes
+  /// Uses git CLI for consistency with add() which also uses CLI
   Future<String> commit(String path, String message) async {
     return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
       try {
-        final repo = _getRepo(path);
-        final signature = repo.defaultSignature;
-
-        final index = repo.index;
-        index.write();
-        final treeOid = index.writeTree();
-
-        // Get parent commits (empty for first commit)
-        final List<Commit> parents = [];
-        if (!repo.isEmpty) {
-          try {
-            parents.add(Commit.lookup(repo: repo, oid: repo.head.target));
-          } catch (_) {
-            // No HEAD yet, first commit
-          }
-        }
-
-        final oid = Commit.create(
-          repo: repo,
-          updateRef: 'HEAD',
-          author: signature,
-          committer: signature,
-          message: message,
-          tree: Tree.lookup(repo: repo, oid: treeOid),
-          parents: parents,
+        final result = await Process.run(
+          'git',
+          ['commit', '-m', message],
+          workingDirectory: path,
+          runInShell: false,
         );
+
+        if (result.exitCode != 0) {
+          final errorText = result.stderr.toString();
+          // Check if it's just "nothing to commit"
+          if (errorText.contains('nothing to commit') ||
+              result.stdout.toString().contains('nothing to commit')) {
+            stopwatch.stop();
+            debugPrint(
+              'GitService: Nothing to commit (${stopwatch.elapsedMilliseconds}ms)',
+            );
+            return 'Nothing to commit';
+          }
+          throw Exception(errorText);
+        }
 
         _commitController.add(path);
 
-        final shortHash = oid.sha.substring(0, 7);
-        debugPrint('GitService: Committed $shortHash');
-        return '[${_getCurrentBranchInternal(path)} $shortHash] ${message.split('\n').first}';
+        // Extract the short hash from the output
+        final output = result.stdout.toString();
+        final hashMatch = RegExp(
+          r'\[[\w\-/]+ ([a-f0-9]{7,})\]',
+        ).firstMatch(output);
+        final shortHash = hashMatch?.group(1) ?? 'unknown';
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Committed $shortHash (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return output.trim();
       } catch (e) {
-        debugPrint('GitService: Commit error: $e');
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Commit error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
         throw Exception('Commit failed: $e');
       }
     });
@@ -167,6 +182,7 @@ class GitService {
   /// as libgit2 push with credential callbacks requires more setup.
   Future<String> push(String path) async {
     return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
       try {
         // For now, use Process.run for push as it handles credentials via git credential manager
         // libgit2 push requires explicit credential callbacks which need GitHubAuthService integration
@@ -224,16 +240,26 @@ class GitService {
               throw Exception('Push retry failed: ${retryResult.stderr}');
             }
 
-            debugPrint('GitService: Push retry succeeded after pull');
+            stopwatch.stop();
+            debugPrint(
+              'GitService: Push retry succeeded after pull (${stopwatch.elapsedMilliseconds}ms)',
+            );
             return retryResult.stdout.toString();
           }
 
           throw Exception('Push failed: $errorText');
         }
 
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Push completed (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return result.stdout.toString();
       } catch (e) {
-        debugPrint('GitService: Push error: $e');
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Push error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
         throw Exception('Push failed: $e');
       }
     });
@@ -241,37 +267,57 @@ class GitService {
 
   /// Get remote origin URL
   Future<String?> getRemote(String path) async {
+    final stopwatch = Stopwatch()..start();
     try {
       final repo = _getRepo(path);
 
       // Check if origin remote exists
       if (!repo.remotes.contains('origin')) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getRemote - no origin (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return null;
       }
 
       final remote = Remote.lookup(repo: repo, name: 'origin');
       final url = remote.url;
+      stopwatch.stop();
+      debugPrint(
+        'GitService: getRemote - $url (${stopwatch.elapsedMilliseconds}ms)',
+      );
       return url.isEmpty ? null : url;
     } catch (e) {
-      debugPrint('GitService: getRemote error: $e');
+      stopwatch.stop();
+      debugPrint(
+        'GitService: getRemote error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
       return null;
     }
   }
 
   /// Add a remote origin
   Future<void> addRemote(String path, String url) async {
+    final stopwatch = Stopwatch()..start();
     try {
       final repo = _getRepo(path);
       Remote.create(repo: repo, name: 'origin', url: url);
-      debugPrint('GitService: Added remote origin: $url');
+      stopwatch.stop();
+      debugPrint(
+        'GitService: Added remote origin: $url (${stopwatch.elapsedMilliseconds}ms)',
+      );
     } catch (e) {
-      debugPrint('GitService: addRemote error: $e');
+      stopwatch.stop();
+      debugPrint(
+        'GitService: addRemote error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
       rethrow;
     }
   }
 
   /// Run arbitrary git command (fallback for unsupported operations)
   Future<String> runGitCommand(List<String> args, String path) async {
+    final stopwatch = Stopwatch()..start();
     try {
       final result = await Process.run(
         'git',
@@ -284,8 +330,16 @@ class GitService {
         throw Exception(result.stderr.toString());
       }
 
+      stopwatch.stop();
+      debugPrint(
+        'GitService: git ${args.join(' ')} (${stopwatch.elapsedMilliseconds}ms)',
+      );
       return result.stdout.toString();
     } catch (e) {
+      stopwatch.stop();
+      debugPrint(
+        'GitService: git ${args.join(' ')} error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
       rethrow;
     }
   }
@@ -309,15 +363,33 @@ class GitService {
 
   /// Get current branch name
   Future<String> getCurrentBranch(String path) async {
-    return _lock.protect(() async => _getCurrentBranchInternal(path));
+    final stopwatch = Stopwatch()..start();
+    final result = await _lock.protect(
+      () async => _getCurrentBranchInternal(path),
+    );
+    stopwatch.stop();
+    debugPrint(
+      'GitService: getCurrentBranch - $result (${stopwatch.elapsedMilliseconds}ms)',
+    );
+    return result;
   }
 
   /// Check if the repository has any commits
   Future<bool> hasCommits(String path) async {
+    final stopwatch = Stopwatch()..start();
     try {
       final repo = _getRepo(path);
-      return !repo.isEmpty;
+      final result = !repo.isEmpty;
+      stopwatch.stop();
+      debugPrint(
+        'GitService: hasCommits - $result (${stopwatch.elapsedMilliseconds}ms)',
+      );
+      return result;
     } catch (_) {
+      stopwatch.stop();
+      debugPrint(
+        'GitService: hasCommits - false (${stopwatch.elapsedMilliseconds}ms)',
+      );
       return false;
     }
   }
@@ -328,16 +400,21 @@ class GitService {
     int count = 3,
   }) async {
     return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
       try {
         final repo = _getRepo(path);
 
         if (repo.isEmpty) {
+          stopwatch.stop();
+          debugPrint(
+            'GitService: getRecentCommits - 0 commits (${stopwatch.elapsedMilliseconds}ms)',
+          );
           return [];
         }
 
         final commits = repo.log(oid: repo.head.target).take(count);
 
-        return commits.map((commit) {
+        final result = commits.map((commit) {
           final email = commit.author.email;
 
           // Extract GitHub username from email
@@ -364,8 +441,17 @@ class GitService {
             'message': commit.message.trim(),
           };
         }).toList();
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getRecentCommits - ${result.length} commits (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return result;
       } catch (e) {
-        debugPrint('Git Log Error: $e');
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getRecentCommits error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return [];
       }
     });
@@ -374,10 +460,15 @@ class GitService {
   /// Get commit activity (commits per date for the last year)
   Future<Map<String, int>> getCommitActivity(String path) async {
     return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
       try {
         final repo = _getRepo(path);
 
         if (repo.isEmpty) {
+          stopwatch.stop();
+          debugPrint(
+            'GitService: getCommitActivity - empty repo (${stopwatch.elapsedMilliseconds}ms)',
+          );
           return {};
         }
 
@@ -398,9 +489,16 @@ class GitService {
           activity[dateStr] = (activity[dateStr] ?? 0) + 1;
         }
 
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getCommitActivity - ${activity.length} days (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return activity;
       } catch (e) {
-        debugPrint('Git Activity Error: $e');
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getCommitActivity error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return {};
       }
     });
@@ -409,6 +507,7 @@ class GitService {
   /// Get repository status (porcelain format)
   /// Uses git CLI because git2dart's status doesn't include untracked files by default
   Future<List<String>> getStatus(String path) async {
+    final stopwatch = Stopwatch()..start();
     try {
       final result = await Process.run(
         'git',
@@ -418,12 +517,19 @@ class GitService {
       );
 
       if (result.exitCode != 0) {
-        debugPrint('Git Status Error: ${result.stderr}');
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getStatus error: ${result.stderr} (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return [];
       }
 
       final output = result.stdout.toString().trim();
       if (output.isEmpty) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getStatus - 0 entries (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return [];
       }
 
@@ -431,10 +537,16 @@ class GitService {
           .split('\n')
           .where((line) => line.isNotEmpty)
           .toList();
-      debugPrint('GitService: Status entries count: ${lines.length}');
+      stopwatch.stop();
+      debugPrint(
+        'GitService: getStatus - ${lines.length} entries (${stopwatch.elapsedMilliseconds}ms)',
+      );
       return lines;
     } catch (e) {
-      debugPrint('Git Status Error: $e');
+      stopwatch.stop();
+      debugPrint(
+        'GitService: getStatus error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
       return [];
     }
   }
@@ -442,6 +554,7 @@ class GitService {
   /// Pull changes from remote
   Future<String> pull(String path) async {
     return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
       try {
         // Use Process.run for pull as it handles credentials via git credential manager
         final result = await Process.run(
@@ -455,9 +568,16 @@ class GitService {
           throw Exception(result.stderr.toString());
         }
 
+        stopwatch.stop();
+        debugPrint(
+          'GitService: pull completed (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return result.stdout.toString();
       } catch (e) {
-        debugPrint('GitService: Pull error: $e');
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Pull error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
         throw Exception('Pull failed: $e');
       }
     });
@@ -465,12 +585,21 @@ class GitService {
 
   /// Get diff of uncommitted changes
   Future<String> diff(String path) async {
+    final stopwatch = Stopwatch()..start();
     try {
       final repo = _getRepo(path);
       final diff = Diff.indexToWorkdir(repo: repo, index: repo.index);
-      return diff.patch;
+      final result = diff.patch;
+      stopwatch.stop();
+      debugPrint(
+        'GitService: diff - ${result.length} chars (${stopwatch.elapsedMilliseconds}ms)',
+      );
+      return result;
     } catch (e) {
-      debugPrint('Git Diff Error: $e');
+      stopwatch.stop();
+      debugPrint(
+        'GitService: diff error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
       return '';
     }
   }
@@ -478,6 +607,7 @@ class GitService {
   /// Get diff statistics
   Future<Map<String, dynamic>> getDiffStats(String path) async {
     return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
       try {
         final repo = _getRepo(path);
 
@@ -506,6 +636,10 @@ class GitService {
           });
         }
 
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getDiffStats - ${stats.filesChanged} files (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return {
           'filesChanged': stats.filesChanged,
           'insertions': stats.insertions,
@@ -513,7 +647,10 @@ class GitService {
           'files': files,
         };
       } catch (e) {
-        debugPrint('Git Diff Stats Error: $e');
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getDiffStats error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return {
           'filesChanged': 0,
           'insertions': 0,
@@ -526,16 +663,27 @@ class GitService {
 
   /// Check if path is a git repository
   Future<bool> isGitRepo(String path) async {
+    final stopwatch = Stopwatch()..start();
     // Fast check: just look for .git directory
-    return await Directory('$path/.git').exists();
+    final result = await Directory('$path/.git').exists();
+    stopwatch.stop();
+    debugPrint(
+      'GitService: isGitRepo - $result (${stopwatch.elapsedMilliseconds}ms)',
+    );
+    return result;
   }
 
   /// Get total number of commits
   Future<int> getTotalCommitCount(String path) async {
+    final stopwatch = Stopwatch()..start();
     try {
       final repo = _getRepo(path);
 
       if (repo.isEmpty) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getTotalCommitCount - 0 (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return 0;
       }
 
@@ -543,19 +691,31 @@ class GitService {
       for (final _ in repo.log(oid: repo.head.target)) {
         count++;
       }
+      stopwatch.stop();
+      debugPrint(
+        'GitService: getTotalCommitCount - $count (${stopwatch.elapsedMilliseconds}ms)',
+      );
       return count;
     } catch (e) {
-      debugPrint('GitService: Error getting total commit count: $e');
+      stopwatch.stop();
+      debugPrint(
+        'GitService: getTotalCommitCount error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
       return 0;
     }
   }
 
   /// Get repository creation date (oldest commit date)
   Future<DateTime?> getRepoCreationDate(String path) async {
+    final stopwatch = Stopwatch()..start();
     try {
       final repo = _getRepo(path);
 
       if (repo.isEmpty) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getRepoCreationDate - null (empty repo) (${stopwatch.elapsedMilliseconds}ms)',
+        );
         return null;
       }
 
@@ -571,9 +731,16 @@ class GitService {
         }
       }
 
+      stopwatch.stop();
+      debugPrint(
+        'GitService: getRepoCreationDate - $oldestDate (${stopwatch.elapsedMilliseconds}ms)',
+      );
       return oldestDate;
     } catch (e) {
-      debugPrint('GitService: Error getting repo creation date: $e');
+      stopwatch.stop();
+      debugPrint(
+        'GitService: getRepoCreationDate error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
       return null;
     }
   }
