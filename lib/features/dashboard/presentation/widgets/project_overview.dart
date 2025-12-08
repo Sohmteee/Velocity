@@ -100,7 +100,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         if (item.length < 4) continue;
         final x = item[0];
         final y = item[1];
-        
+
         // Debug: Log the parsing of each status line
         debugPrint('GitStatus: "$item" => x="$x", y="$y"');
 
@@ -113,8 +113,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           debugPrint('  -> Added to UNSTAGED (y=$y is not space OR untracked)');
         }
       }
-      
-      debugPrint('GitStatus Summary: ${staged.length} staged, ${unstaged.length} unstaged');
+
+      debugPrint(
+        'GitStatus Summary: ${staged.length} staged, ${unstaged.length} unstaged',
+      );
 
       final hasStaged = staged.isNotEmpty;
       final hasUnstaged = unstaged.isNotEmpty;
@@ -2110,8 +2112,8 @@ class _UndoCommitButtonState extends ConsumerState<_UndoCommitButton> {
                 else
                   SvgPicture.asset(
                     'assets/svg/rotate-left.svg',
-                    width: 12.sp,
-                    height: 12.sp,
+                    width: 10.sp,
+                    height: 10.sp,
                     colorFilter: ColorFilter.mode(
                       context.semanticColors.textSecondary,
                       BlendMode.srcIn,
