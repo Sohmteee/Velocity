@@ -192,6 +192,24 @@ final totalCommitCountProvider = FutureProvider.family<int, String>((
   return await gitService.getTotalCommitCount(path);
 });
 
+// ============================================================
+// STASH AND BRANCH PROVIDERS
+// ============================================================
+
+/// Provider for stash list
+final stashListProvider =
+    FutureProvider.family<List<Map<String, String>>, String>((ref, path) async {
+      final gitService = ref.watch(gitServiceProvider);
+      return await gitService.stashList(path);
+    });
+
+/// Provider for branch list (local and remote)
+final branchListProvider =
+    FutureProvider.family<Map<String, List<String>>, String>((ref, path) async {
+      final gitService = ref.watch(gitServiceProvider);
+      return await gitService.listBranches(path);
+    });
+
 final sortedProjectsProvider = FutureProvider<List<Project>>((ref) async {
   final projects = ref.watch(recentProjectsProvider);
   final futures = projects.map((project) async {

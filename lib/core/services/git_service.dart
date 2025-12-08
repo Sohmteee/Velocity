@@ -744,4 +744,454 @@ class GitService {
       return null;
     }
   }
+
+  // ============================================================
+  // NEW FEATURES: File-level operations, Stash, Branch Switching
+  // ============================================================
+
+  /// Stage a single file
+  Future<void> stageFile(String repoPath, String filePath) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final result = await Process.run(
+          'git',
+          ['add', '--', filePath],
+          workingDirectory: repoPath,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
+        }
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Staged file $filePath (${stopwatch.elapsedMilliseconds}ms)',
+        );
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: stageFile error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        rethrow;
+      }
+    });
+  }
+
+  /// Unstage a single file (remove from index, keep changes in working dir)
+  Future<void> unstageFile(String repoPath, String filePath) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final result = await Process.run(
+          'git',
+          ['restore', '--staged', '--', filePath],
+          workingDirectory: repoPath,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
+        }
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Unstaged file $filePath (${stopwatch.elapsedMilliseconds}ms)',
+        );
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: unstageFile error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        rethrow;
+      }
+    });
+  }
+
+  /// Discard changes to a tracked file (restore to last committed state)
+  Future<void> discardFile(String repoPath, String filePath) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final result = await Process.run(
+          'git',
+          ['restore', '--', filePath],
+          workingDirectory: repoPath,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
+        }
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Discarded changes for $filePath (${stopwatch.elapsedMilliseconds}ms)',
+        );
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: discardFile error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        rethrow;
+      }
+    });
+  }
+
+  /// Delete an untracked file
+  Future<void> deleteUntrackedFile(String repoPath, String filePath) async {
+    final stopwatch = Stopwatch()..start();
+    try {
+      final file = File('$repoPath/$filePath');
+      if (await file.exists()) {
+        await file.delete();
+      }
+      stopwatch.stop();
+      debugPrint(
+        'GitService: Deleted untracked file $filePath (${stopwatch.elapsedMilliseconds}ms)',
+      );
+    } catch (e) {
+      stopwatch.stop();
+      debugPrint(
+        'GitService: deleteUntrackedFile error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
+      rethrow;
+    }
+  }
+
+  /// Undo last commit (soft reset - keeps changes staged)
+  Future<String> undoLastCommit(String repoPath) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final result = await Process.run(
+          'git',
+          ['reset', '--soft', 'HEAD~1'],
+          workingDirectory: repoPath,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
+        }
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Undid last commit (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return 'Successfully undid last commit';
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: undoLastCommit error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        throw Exception('Failed to undo last commit: $e');
+      }
+    });
+  }
+
+  // ============================================================
+  // STASH OPERATIONS
+  // ============================================================
+
+  /// Stash current changes
+  Future<String> stash(String path, {String? message}) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final args = ['stash', 'push', '-u']; // -u includes untracked files
+        if (message != null && message.isNotEmpty) {
+          args.addAll(['-m', message]);
+        }
+
+        final result = await Process.run(
+          'git',
+          args,
+          workingDirectory: path,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
+        }
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Stashed changes (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return result.stdout.toString().trim();
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: stash error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        throw Exception('Failed to stash changes: $e');
+      }
+    });
+  }
+
+  /// List all stashes
+  Future<List<Map<String, String>>> stashList(String path) async {
+    final stopwatch = Stopwatch()..start();
+    try {
+      final result = await Process.run(
+        'git',
+        ['stash', 'list', '--format=%gd|%s|%cr'],
+        workingDirectory: path,
+        runInShell: false,
+      );
+
+      if (result.exitCode != 0) {
+        throw Exception(result.stderr.toString());
+      }
+
+      final output = result.stdout.toString().trim();
+      if (output.isEmpty) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: stashList - 0 stashes (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return [];
+      }
+
+      final stashes = output.split('\n').map((line) {
+        final parts = line.split('|');
+        return {
+          'index': parts.isNotEmpty ? parts[0] : '',
+          'message': parts.length > 1 ? parts[1] : '',
+          'timeAgo': parts.length > 2 ? parts[2] : '',
+        };
+      }).toList();
+
+      stopwatch.stop();
+      debugPrint(
+        'GitService: stashList - ${stashes.length} stashes (${stopwatch.elapsedMilliseconds}ms)',
+      );
+      return stashes;
+    } catch (e) {
+      stopwatch.stop();
+      debugPrint(
+        'GitService: stashList error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
+      return [];
+    }
+  }
+
+  /// Pop stash (apply and remove)
+  Future<String> stashPop(String path, {int index = 0}) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final result = await Process.run(
+          'git',
+          ['stash', 'pop', 'stash@{$index}'],
+          workingDirectory: path,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
+        }
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Popped stash@{$index} (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return result.stdout.toString().trim();
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: stashPop error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        throw Exception('Failed to pop stash: $e');
+      }
+    });
+  }
+
+  /// Apply stash (without removing)
+  Future<String> stashApply(String path, {int index = 0}) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final result = await Process.run(
+          'git',
+          ['stash', 'apply', 'stash@{$index}'],
+          workingDirectory: path,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
+        }
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Applied stash@{$index} (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return result.stdout.toString().trim();
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: stashApply error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        throw Exception('Failed to apply stash: $e');
+      }
+    });
+  }
+
+  /// Drop a stash
+  Future<void> stashDrop(String path, {int index = 0}) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final result = await Process.run(
+          'git',
+          ['stash', 'drop', 'stash@{$index}'],
+          workingDirectory: path,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
+        }
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Dropped stash@{$index} (${stopwatch.elapsedMilliseconds}ms)',
+        );
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: stashDrop error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        throw Exception('Failed to drop stash: $e');
+      }
+    });
+  }
+
+  // ============================================================
+  // BRANCH OPERATIONS
+  // ============================================================
+
+  /// List all branches (local and remote)
+  Future<Map<String, List<String>>> listBranches(String path) async {
+    final stopwatch = Stopwatch()..start();
+    try {
+      final result = await Process.run(
+        'git',
+        ['branch', '-a'],
+        workingDirectory: path,
+        runInShell: false,
+      );
+
+      if (result.exitCode != 0) {
+        throw Exception(result.stderr.toString());
+      }
+
+      final output = result.stdout.toString().trim();
+      final localBranches = <String>[];
+      final remoteBranches = <String>[];
+
+      for (final line in output.split('\n')) {
+        if (line.isEmpty) continue;
+
+        // Remove leading whitespace and asterisk for current branch
+        var branch = line.trim();
+        if (branch.startsWith('* ')) {
+          branch = branch.substring(2);
+        }
+
+        if (branch.startsWith('remotes/')) {
+          // Skip HEAD pointer references
+          if (!branch.contains('HEAD')) {
+            remoteBranches.add(branch.replaceFirst('remotes/', ''));
+          }
+        } else {
+          localBranches.add(branch);
+        }
+      }
+
+      stopwatch.stop();
+      debugPrint(
+        'GitService: listBranches - ${localBranches.length} local, ${remoteBranches.length} remote (${stopwatch.elapsedMilliseconds}ms)',
+      );
+
+      return {'local': localBranches, 'remote': remoteBranches};
+    } catch (e) {
+      stopwatch.stop();
+      debugPrint(
+        'GitService: listBranches error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
+      return {'local': [], 'remote': []};
+    }
+  }
+
+  /// Switch to an existing branch
+  Future<String> switchBranch(String path, String branchName) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final result = await Process.run(
+          'git',
+          ['checkout', branchName],
+          workingDirectory: path,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
+        }
+
+        // Close cached repo to pick up new branch state
+        closeRepo(path);
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Switched to $branchName (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return 'Switched to branch $branchName';
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: switchBranch error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        throw Exception('Failed to switch branch: $e');
+      }
+    });
+  }
+
+  /// Create and switch to a new branch
+  Future<String> createBranch(String path, String branchName) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final result = await Process.run(
+          'git',
+          ['checkout', '-b', branchName],
+          workingDirectory: path,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
+        }
+
+        // Close cached repo to pick up new branch state
+        closeRepo(path);
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Created and switched to $branchName (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return 'Created and switched to branch $branchName';
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: createBranch error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        throw Exception('Failed to create branch: $e');
+      }
+    });
+  }
 }

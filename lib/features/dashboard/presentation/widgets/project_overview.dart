@@ -175,6 +175,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                       child: _buildStatusList(
                                         staged,
                                         diffStatsAsync.value ?? {},
+                                        isStaged: true,
                                       ),
                                     ),
                                   ),
@@ -194,6 +195,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                           : _buildStatusList(
                                               unstaged,
                                               diffStatsAsync.value ?? {},
+                                              isStaged: false,
                                             ),
                                     ),
                                   ),
@@ -425,19 +427,16 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   ),
                 ),
                 2.sW,
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
-                  decoration: BoxDecoration(
-                    color: context.semanticColors.hoverBackground,
-                    borderRadius: BorderRadius.circular(4.r),
-                  ),
-                  child: Text(
-                    currentBranch,
-                    style: TextStyle(
-                      color: context.semanticColors.textSecondary,
-                      fontSize: 13.sp,
-                    ),
-                  ),
+                _BranchSwitcher(
+                  currentBranch: currentBranch,
+                  projectPath: widget.project.path,
+                  onBranchChanged: () {
+                    // Refresh all providers when branch changes
+                    ref.invalidate(projectStatusProvider(widget.project.path));
+                    ref.invalidate(currentBranchProvider(widget.project.path));
+                    ref.invalidate(recentCommitsProvider(widget.project.path));
+                    ref.invalidate(branchListProvider(widget.project.path));
+                  },
                 ),
               ],
             ),
@@ -493,6 +492,25 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               ),
               16.sW,
             ],
+            // Stash button
+            _StashButton(
+              projectPath: widget.project.path,
+              hasChanges: hasChanges,
+              onAction: () {
+                ref.invalidate(projectStatusProvider(widget.project.path));
+                ref.invalidate(stashListProvider(widget.project.path));
+              },
+            ),
+            8.sW,
+            // Undo Last Commit button
+            _UndoCommitButton(
+              projectPath: widget.project.path,
+              onAction: () {
+                ref.invalidate(projectStatusProvider(widget.project.path));
+                ref.invalidate(recentCommitsProvider(widget.project.path));
+              },
+            ),
+            8.sW,
             _buildHeaderAction(
               'Push${aheadCount > 0 ? ' (${aheadCount.formatted})' : ''}',
               'assets/svg/progress-upload.svg',
@@ -662,14 +680,15 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
 
   Widget _buildStatusList(
     List<String> statusList,
-    Map<String, dynamic> diffStats,
-  ) {
+    Map<String, dynamic> diffStats, {
+    bool isStaged = false,
+  }) {
     return ListView.builder(
       shrinkWrap: true,
       itemCount: statusList.length,
       itemBuilder: (context, index) {
         final item = statusList[index];
-        final status = item.substring(0, 2).trim();
+        final statusCode = item.substring(0, 2);
         final fullPath = item.substring(3);
         final fileName = fullPath.split('/').last;
         final directory = fullPath.contains('/')
@@ -679,118 +698,38 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         // Get stats for this file
         final stats = diffStats[fullPath] ?? '';
 
+        // Determine file type for icon
+        final isUntracked = statusCode.contains('?');
+        final isDeleted = statusCode.contains('D');
+
         String iconPath = 'assets/svg/file-edit.svg';
         Color iconColor = Colors.amber;
 
-        if (status.contains('?')) {
+        if (isUntracked) {
           iconPath = 'assets/svg/add-document.svg';
           iconColor = Colors.green;
-        } else if (status.contains('D')) {
+        } else if (isDeleted) {
           iconPath = 'assets/svg/trash.svg';
           iconColor = Colors.red;
         }
 
-        return Padding(
-          padding: EdgeInsets.symmetric(vertical: 6.h),
-          child: Row(
-            children: [
-              SvgPicture.asset(
-                iconPath,
-                width: 16.w,
-                height: 16.w,
-                colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
-              ),
-              12.sW,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            fileName,
-                            style: TextStyle(
-                              color: context.semanticColors.textPrimary,
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w600,
-                              decoration: status.contains('D')
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (stats.isNotEmpty) ...[
-                          8.sW,
-                          RichText(
-                            text: TextSpan(
-                              style: TextStyle(
-                                fontSize: 11.sp,
-                                fontFamily: 'monospace',
-                              ),
-                              children: [
-                                TextSpan(
-                                  text: stats.split(' ')[0],
-                                  style: const TextStyle(color: Colors.green),
-                                ),
-                                const TextSpan(text: '  '),
-                                TextSpan(
-                                  text: stats.split(' ')[1],
-                                  style: const TextStyle(
-                                    color: Colors.redAccent,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        Text(
-                          status.contains('?')
-                              ? 'New File'
-                              : status.contains('D')
-                              ? 'Deleted'
-                              : 'Modified',
-                          style: TextStyle(
-                            color: context.semanticColors.textSecondary,
-                            fontSize: 12.sp,
-                          ),
-                        ),
-                        if (directory.isNotEmpty) ...[
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 6.w),
-                            child: Text(
-                              '•',
-                              style: TextStyle(
-                                color: context.semanticColors.textSecondary,
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              fullPath,
-                              style: TextStyle(
-                                color: context.semanticColors.textSecondary,
-                                fontSize: 12.sp,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // Hover actions (Review/Discard) could go here
-            ],
-          ),
+        return _StatusListItem(
+          key: ValueKey('$fullPath-$isStaged'),
+          fullPath: fullPath,
+          fileName: fileName,
+          directory: directory,
+          stats: stats is String ? stats : '',
+          iconPath: iconPath,
+          iconColor: iconColor,
+          isUntracked: isUntracked,
+          isDeleted: isDeleted,
+          isStaged: isStaged,
+          projectPath: widget.project.path,
+          onAction: () {
+            // Refresh the status after any action
+            ref.invalidate(projectStatusProvider(widget.project.path));
+            ref.invalidate(diffStatsProvider(widget.project.path));
+          },
         );
       },
     );
@@ -1271,6 +1210,876 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Stateful widget for list items with hover action buttons
+class _StatusListItem extends ConsumerStatefulWidget {
+  final String fullPath;
+  final String fileName;
+  final String directory;
+  final String stats;
+  final String iconPath;
+  final Color iconColor;
+  final bool isUntracked;
+  final bool isDeleted;
+  final bool isStaged;
+  final String projectPath;
+  final VoidCallback onAction;
+
+  const _StatusListItem({
+    super.key,
+    required this.fullPath,
+    required this.fileName,
+    required this.directory,
+    required this.stats,
+    required this.iconPath,
+    required this.iconColor,
+    required this.isUntracked,
+    required this.isDeleted,
+    required this.isStaged,
+    required this.projectPath,
+    required this.onAction,
+  });
+
+  @override
+  ConsumerState<_StatusListItem> createState() => _StatusListItemState();
+}
+
+class _StatusListItemState extends ConsumerState<_StatusListItem> {
+  bool _isHovered = false;
+  bool _isLoading = false;
+
+  Future<void> _stageFile() async {
+    setState(() => _isLoading = true);
+    try {
+      final gitService = ref.read(gitServiceProvider);
+      await gitService.stageFile(widget.projectPath, widget.fullPath);
+      widget.onAction();
+    } catch (e) {
+      debugPrint('Error staging file: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _unstageFile() async {
+    setState(() => _isLoading = true);
+    try {
+      final gitService = ref.read(gitServiceProvider);
+      await gitService.unstageFile(widget.projectPath, widget.fullPath);
+      widget.onAction();
+    } catch (e) {
+      debugPrint('Error unstaging file: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _discardFile() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.semanticColors.background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+        title: Text(
+          widget.isUntracked ? 'Delete File?' : 'Discard Changes?',
+          style: TextStyle(color: ctx.semanticColors.textPrimary),
+        ),
+        content: Text(
+          widget.isUntracked
+              ? 'This will permanently delete "${widget.fileName}".'
+              : 'This will discard all changes to "${widget.fileName}".',
+          style: TextStyle(color: ctx.semanticColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: ctx.semanticColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: Text(widget.isUntracked ? 'Delete' : 'Discard'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _isLoading = true);
+    try {
+      final gitService = ref.read(gitServiceProvider);
+      if (widget.isUntracked) {
+        await gitService.deleteUntrackedFile(
+          widget.projectPath,
+          widget.fullPath,
+        );
+      } else {
+        await gitService.discardFile(widget.projectPath, widget.fullPath);
+      }
+      widget.onAction();
+    } catch (e) {
+      debugPrint('Error discarding file: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 6.h),
+        child: Row(
+          children: [
+            SvgPicture.asset(
+              widget.iconPath,
+              width: 16.w,
+              height: 16.w,
+              colorFilter: ColorFilter.mode(widget.iconColor, BlendMode.srcIn),
+            ),
+            12.sW,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          widget.fileName,
+                          style: TextStyle(
+                            color: context.semanticColors.textPrimary,
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w600,
+                            decoration: widget.isDeleted
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (widget.stats.isNotEmpty) ...[
+                        8.sW,
+                        RichText(
+                          text: TextSpan(
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontFamily: 'monospace',
+                            ),
+                            children: [
+                              TextSpan(
+                                text: widget.stats.split(' ').isNotEmpty
+                                    ? widget.stats.split(' ')[0]
+                                    : '',
+                                style: const TextStyle(color: Colors.green),
+                              ),
+                              const TextSpan(text: '  '),
+                              TextSpan(
+                                text: widget.stats.split(' ').length > 1
+                                    ? widget.stats.split(' ')[1]
+                                    : '',
+                                style: const TextStyle(color: Colors.redAccent),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Text(
+                        widget.isUntracked
+                            ? 'New File'
+                            : widget.isDeleted
+                            ? 'Deleted'
+                            : 'Modified',
+                        style: TextStyle(
+                          color: context.semanticColors.textSecondary,
+                          fontSize: 12.sp,
+                        ),
+                      ),
+                      if (widget.directory.isNotEmpty) ...[
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 6.w),
+                          child: Text(
+                            '•',
+                            style: TextStyle(
+                              color: context.semanticColors.textSecondary,
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            widget.fullPath,
+                            style: TextStyle(
+                              color: context.semanticColors.textSecondary,
+                              fontSize: 12.sp,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (_isLoading)
+              SizedBox(
+                width: 24.w,
+                height: 24.w,
+                child: Padding(
+                  padding: EdgeInsets.all(4.w),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: context.semanticColors.primary,
+                  ),
+                ),
+              )
+            else if (_isHovered)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!widget.isStaged)
+                    Tooltip(
+                      message: 'Stage file',
+                      child: InkWell(
+                        onTap: _stageFile,
+                        borderRadius: BorderRadius.circular(4.r),
+                        child: Padding(
+                          padding: EdgeInsets.all(4.w),
+                          child: Icon(
+                            Icons.add,
+                            size: 18.sp,
+                            color: Colors.green,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (widget.isStaged)
+                    Tooltip(
+                      message: 'Unstage file',
+                      child: InkWell(
+                        onTap: _unstageFile,
+                        borderRadius: BorderRadius.circular(4.r),
+                        child: Padding(
+                          padding: EdgeInsets.all(4.w),
+                          child: Icon(
+                            Icons.remove,
+                            size: 18.sp,
+                            color: Colors.orange,
+                          ),
+                        ),
+                      ),
+                    ),
+                  4.sW,
+                  Tooltip(
+                    message: widget.isUntracked
+                        ? 'Delete file'
+                        : 'Discard changes',
+                    child: InkWell(
+                      onTap: _discardFile,
+                      borderRadius: BorderRadius.circular(4.r),
+                      child: Padding(
+                        padding: EdgeInsets.all(4.w),
+                        child: Icon(Icons.undo, size: 18.sp, color: Colors.red),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Clickable branch switcher widget with dropdown
+class _BranchSwitcher extends ConsumerStatefulWidget {
+  final String currentBranch;
+  final String projectPath;
+  final VoidCallback onBranchChanged;
+
+  const _BranchSwitcher({
+    required this.currentBranch,
+    required this.projectPath,
+    required this.onBranchChanged,
+  });
+
+  @override
+  ConsumerState<_BranchSwitcher> createState() => _BranchSwitcherState();
+}
+
+class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
+  bool _isLoading = false;
+
+  Future<void> _switchBranch(String branchName) async {
+    if (branchName == widget.currentBranch) return;
+
+    setState(() => _isLoading = true);
+    try {
+      final gitService = ref.read(gitServiceProvider);
+      await gitService.switchBranch(widget.projectPath, branchName);
+      widget.onBranchChanged();
+    } catch (e) {
+      debugPrint('Error switching branch: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to switch branch: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _createBranch() async {
+    final controller = TextEditingController();
+    final branchName = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.semanticColors.background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+        title: Text(
+          'Create New Branch',
+          style: TextStyle(color: ctx.semanticColors.textPrimary),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          style: TextStyle(color: ctx.semanticColors.textPrimary),
+          decoration: InputDecoration(
+            hintText: 'Branch name (e.g., feature/my-feature)',
+            hintStyle: TextStyle(color: ctx.semanticColors.textSecondary),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8.r),
+            ),
+          ),
+          onSubmitted: (value) => Navigator.of(ctx).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: ctx.semanticColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: Text(
+              'Create',
+              style: TextStyle(color: ctx.semanticColors.primary),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (branchName == null || branchName.isEmpty) return;
+
+    setState(() => _isLoading = true);
+    try {
+      final gitService = ref.read(gitServiceProvider);
+      await gitService.createBranch(widget.projectPath, branchName);
+      widget.onBranchChanged();
+    } catch (e) {
+      debugPrint('Error creating branch: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to create branch: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final branchesAsync = ref.watch(branchListProvider(widget.projectPath));
+
+    return PopupMenuButton<String>(
+      enabled: !_isLoading,
+      tooltip: 'Switch branch',
+      offset: Offset(0, 30.h),
+      color: context.semanticColors.cardBackground,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8.r),
+        side: BorderSide(color: context.semanticColors.border),
+      ),
+      onSelected: (value) {
+        if (value == '__create__') {
+          _createBranch();
+        } else {
+          _switchBranch(value);
+        }
+      },
+      itemBuilder: (context) {
+        final branches = branchesAsync.hasValue
+            ? branchesAsync.value!
+            : <String, List<String>>{'local': <String>[], 'remote': <String>[]};
+        final localBranches = branches['local'] ?? <String>[];
+        final remoteBranches = branches['remote'] ?? <String>[];
+
+        return [
+          // Local branches section
+          if (localBranches.isNotEmpty) ...[
+            PopupMenuItem<String>(
+              enabled: false,
+              height: 30.h,
+              child: Text(
+                'LOCAL BRANCHES',
+                style: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            ...localBranches.map(
+              (branch) => PopupMenuItem<String>(
+                value: branch,
+                child: Row(
+                  children: [
+                    if (branch == widget.currentBranch)
+                      Icon(Icons.check, size: 16.sp, color: Colors.green)
+                    else
+                      SizedBox(width: 16.sp),
+                    8.sW,
+                    Expanded(
+                      child: Text(
+                        branch,
+                        style: TextStyle(
+                          color: context.semanticColors.textPrimary,
+                          fontSize: 13.sp,
+                          fontWeight: branch == widget.currentBranch
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          // Remote branches section
+          if (remoteBranches.isNotEmpty) ...[
+            const PopupMenuDivider(),
+            PopupMenuItem<String>(
+              enabled: false,
+              height: 30.h,
+              child: Text(
+                'REMOTE BRANCHES',
+                style: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            ...remoteBranches
+                .take(10)
+                .map(
+                  (branch) => PopupMenuItem<String>(
+                    value: branch.replaceFirst('origin/', ''),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 16.sp),
+                        8.sW,
+                        Expanded(
+                          child: Text(
+                            branch,
+                            style: TextStyle(
+                              color: context.semanticColors.textSecondary,
+                              fontSize: 13.sp,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+          ],
+          // Create new branch option
+          const PopupMenuDivider(),
+          PopupMenuItem<String>(
+            value: '__create__',
+            child: Row(
+              children: [
+                Icon(
+                  Icons.add,
+                  size: 16.sp,
+                  color: context.semanticColors.primary,
+                ),
+                8.sW,
+                Text(
+                  'New Branch',
+                  style: TextStyle(
+                    color: context.semanticColors.primary,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ];
+      },
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+        decoration: BoxDecoration(
+          color: context.semanticColors.hoverBackground,
+          borderRadius: BorderRadius.circular(4.r),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_isLoading)
+              SizedBox(
+                width: 12.w,
+                height: 12.w,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: context.semanticColors.textSecondary,
+                ),
+              )
+            else
+              Icon(
+                Icons.call_split,
+                size: 14.sp,
+                color: context.semanticColors.textSecondary,
+              ),
+            6.sW,
+            Text(
+              widget.currentBranch,
+              style: TextStyle(
+                color: context.semanticColors.textSecondary,
+                fontSize: 13.sp,
+              ),
+            ),
+            4.sW,
+            Icon(
+              Icons.arrow_drop_down,
+              size: 16.sp,
+              color: context.semanticColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Quick stash button with dropdown for stash/pop
+class _StashButton extends ConsumerStatefulWidget {
+  final String projectPath;
+  final bool hasChanges;
+  final VoidCallback onAction;
+
+  const _StashButton({
+    required this.projectPath,
+    required this.hasChanges,
+    required this.onAction,
+  });
+
+  @override
+  ConsumerState<_StashButton> createState() => _StashButtonState();
+}
+
+class _StashButtonState extends ConsumerState<_StashButton> {
+  bool _isLoading = false;
+
+  Future<void> _stashChanges() async {
+    if (!widget.hasChanges) return;
+    setState(() => _isLoading = true);
+    try {
+      final gitService = ref.read(gitServiceProvider);
+      await gitService.stash(widget.projectPath);
+      widget.onAction();
+    } catch (e) {
+      debugPrint('Error stashing: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to stash: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _popStash() async {
+    setState(() => _isLoading = true);
+    try {
+      final gitService = ref.read(gitServiceProvider);
+      await gitService.stashPop(widget.projectPath);
+      widget.onAction();
+    } catch (e) {
+      debugPrint('Error popping stash: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to pop stash: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stashesAsync = ref.watch(stashListProvider(widget.projectPath));
+    final hasStashes = stashesAsync.hasValue && stashesAsync.value!.isNotEmpty;
+
+    return PopupMenuButton<String>(
+      enabled: !_isLoading && (widget.hasChanges || hasStashes),
+      tooltip: 'Stash options',
+      offset: Offset(0, 35.h),
+      color: context.semanticColors.cardBackground,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8.r),
+        side: BorderSide(color: context.semanticColors.border),
+      ),
+      onSelected: (value) {
+        if (value == 'stash') _stashChanges();
+        if (value == 'pop') _popStash();
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          value: 'stash',
+          enabled: widget.hasChanges,
+          child: Row(
+            children: [
+              Icon(
+                Icons.archive_outlined,
+                size: 16.sp,
+                color: widget.hasChanges
+                    ? context.semanticColors.textPrimary
+                    : context.semanticColors.textSecondary,
+              ),
+              8.sW,
+              Text(
+                'Stash Changes',
+                style: TextStyle(
+                  color: widget.hasChanges
+                      ? context.semanticColors.textPrimary
+                      : context.semanticColors.textSecondary,
+                  fontSize: 13.sp,
+                ),
+              ),
+            ],
+          ),
+        ),
+        PopupMenuItem<String>(
+          value: 'pop',
+          enabled: hasStashes,
+          child: Row(
+            children: [
+              Icon(
+                Icons.unarchive_outlined,
+                size: 16.sp,
+                color: hasStashes
+                    ? context.semanticColors.textPrimary
+                    : context.semanticColors.textSecondary,
+              ),
+              8.sW,
+              Text(
+                'Pop Stash${hasStashes ? ' (${stashesAsync.value!.length})' : ''}',
+                style: TextStyle(
+                  color: hasStashes
+                      ? context.semanticColors.textPrimary
+                      : context.semanticColors.textSecondary,
+                  fontSize: 13.sp,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+      child: Opacity(
+        opacity: (!_isLoading && (widget.hasChanges || hasStashes)) ? 1.0 : 0.5,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+          decoration: BoxDecoration(
+            color: context.semanticColors.cardBackground,
+            borderRadius: BorderRadius.circular(6.r),
+            border: Border.all(color: context.semanticColors.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_isLoading)
+                SizedBox(
+                  width: 14.w,
+                  height: 14.w,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: context.semanticColors.textSecondary,
+                  ),
+                )
+              else
+                Icon(
+                  Icons.archive,
+                  size: 14.sp,
+                  color: context.semanticColors.textSecondary,
+                ),
+              6.sW,
+              Text(
+                'Stash',
+                style: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 13.sp,
+                ),
+              ),
+              if (hasStashes) ...[
+                4.sW,
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+                  decoration: BoxDecoration(
+                    color: context.semanticColors.primary.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                  child: Text(
+                    '${stashesAsync.value!.length}',
+                    style: TextStyle(
+                      color: context.semanticColors.primary,
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Undo last commit button
+class _UndoCommitButton extends ConsumerStatefulWidget {
+  final String projectPath;
+  final VoidCallback onAction;
+
+  const _UndoCommitButton({required this.projectPath, required this.onAction});
+
+  @override
+  ConsumerState<_UndoCommitButton> createState() => _UndoCommitButtonState();
+}
+
+class _UndoCommitButtonState extends ConsumerState<_UndoCommitButton> {
+  bool _isLoading = false;
+
+  Future<void> _undoLastCommit() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.semanticColors.background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+        title: Text(
+          'Undo Last Commit?',
+          style: TextStyle(color: ctx.semanticColors.textPrimary),
+        ),
+        content: Text(
+          'This will soft-reset the last commit. Changes will be moved back to staged.',
+          style: TextStyle(color: ctx.semanticColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: ctx.semanticColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.orange),
+            child: const Text('Undo Commit'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    setState(() => _isLoading = true);
+    try {
+      final gitService = ref.read(gitServiceProvider);
+      await gitService.undoLastCommit(widget.projectPath);
+      widget.onAction();
+    } catch (e) {
+      debugPrint('Error undoing commit: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to undo commit: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Undo last commit (soft reset)',
+      child: InkWell(
+        onTap: _isLoading ? null : _undoLastCommit,
+        borderRadius: BorderRadius.circular(6.r),
+        child: Opacity(
+          opacity: _isLoading ? 0.5 : 1.0,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+            decoration: BoxDecoration(
+              color: context.semanticColors.cardBackground,
+              borderRadius: BorderRadius.circular(6.r),
+              border: Border.all(color: context.semanticColors.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_isLoading)
+                  SizedBox(
+                    width: 14.w,
+                    height: 14.w,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: context.semanticColors.textSecondary,
+                    ),
+                  )
+                else
+                  Icon(
+                    Icons.undo,
+                    size: 14.sp,
+                    color: context.semanticColors.textSecondary,
+                  ),
+                6.sW,
+                Text(
+                  'Undo',
+                  style: TextStyle(
+                    color: context.semanticColors.textSecondary,
+                    fontSize: 13.sp,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
