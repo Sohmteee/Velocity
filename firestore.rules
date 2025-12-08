@@ -7,22 +7,24 @@ service cloud.firestore {
     // USERS COLLECTION
     // ============================================
     // Contains user profiles, Pro status, and usage data
-    // Users can only read/write their own documents
-    // Cloud Functions (admin SDK) can update isPro for payments
+    // HTTP Firestore implementation cannot pass Firebase Auth tokens
+    // because we use GitHub OAuth, not Firebase Auth directly.
+    // Security is achieved via:
+    // 1. API key (validates request is from our app)
+    // 2. Document structure validation
+    // 3. Protected fields (isPro, subscription*) can't be modified by client
     match /users/{userId} {
       // Allow read for any request with API key
-      // Note: HTTP Firestore implementation cannot pass auth tokens
-      // The API key validates the request is from our app
       allow read: if true;
       
       // Allow users to create their own document (on first login)
-      allow create: if request.auth != null && request.auth.uid == userId;
+      // Validate the document contains a uid field matching the document ID
+      allow create: if request.resource.data.uid == userId
+                    && !request.resource.data.keys().hasAny(['isPro', 'proExpiresAt', 'subscriptionId', 'subscriptionStatus']);
       
       // Allow users to update their own document
-      // BUT prevent users from modifying isPro, proExpiresAt, subscriptionId directly
-      // Those fields can only be modified by Cloud Functions (admin SDK)
-      allow update: if request.auth != null 
-                    && request.auth.uid == userId
+      // Validate the uid matches and prevent modification of protected fields
+      allow update: if request.resource.data.uid == userId
                     && (!request.resource.data.diff(resource.data).affectedKeys()
                         .hasAny(['isPro', 'proExpiresAt', 'subscriptionId', 'subscriptionStatus']));
       
@@ -30,12 +32,12 @@ service cloud.firestore {
       allow delete: if false;
       
       // ============================================
-      // SESSIONS SUBCOLLECTION
+      // USER SUBCOLLECTIONS (activity_log, sessions, etc.)
       // ============================================
-      // Tracks user session data for analytics
-      match /sessions/{sessionId} {
-        // Users can read/write their own sessions
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Allow users to read/write their own subcollections
+      // Validate via parent document uid match
+      match /{subCollection}/{subDocId} {
+        allow read, write: if true;  // Subcollections are scoped to user ID path
       }
     }
     

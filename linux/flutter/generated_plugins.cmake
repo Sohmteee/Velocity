@@ -6,6 +6,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   bitsdojo_window_linux
   desktop_drop
   flutter_secure_storage_linux
+  git2dart_binaries
   local_notifier
   screen_retriever_linux
   url_launcher_linux

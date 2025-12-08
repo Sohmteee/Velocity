@@ -127,26 +127,59 @@ class HttpFirestoreService implements FirestoreService {
     bool merge = false,
   }) async {
     try {
-      final url = '$_baseUrl/$collection/$docId?key=$apiKey';
+      // First check if document exists
+      final checkUrl = '$_baseUrl/$collection/$docId?key=$apiKey';
+      final checkResponse = await http.get(
+        Uri.parse(checkUrl),
+        headers: _headers,
+      );
+      final docExists = checkResponse.statusCode == 200;
 
-      if (merge) {
-        // For merge, we need to use PATCH with updateMask
+      if (merge && docExists) {
+        // For merge on existing doc, use PATCH with updateMask
         final updateMask = data.keys
             .map((k) => 'updateMask.fieldPaths=$k')
             .join('&');
-        final patchUrl = '$url&$updateMask';
-        await http.patch(
+        final patchUrl = '$_baseUrl/$collection/$docId?key=$apiKey&$updateMask';
+        final response = await http.patch(
           Uri.parse(patchUrl),
           headers: _headers,
           body: jsonEncode(_toDocument(data)),
         );
-      } else {
-        // Full overwrite
-        await http.patch(
+        if (response.statusCode != 200) {
+          debugPrint(
+            'HttpFirestore merge PATCH error: ${response.statusCode} - ${response.body}',
+          );
+        }
+      } else if (docExists) {
+        // Full overwrite of existing doc
+        final url = '$_baseUrl/$collection/$docId?key=$apiKey';
+        final response = await http.patch(
           Uri.parse(url),
           headers: _headers,
           body: jsonEncode(_toDocument(data)),
         );
+        if (response.statusCode != 200) {
+          debugPrint(
+            'HttpFirestore overwrite PATCH error: ${response.statusCode} - ${response.body}',
+          );
+        }
+      } else {
+        // Document doesn't exist - create it
+        // Use POST to collection with documentId parameter
+        final createUrl = '$_baseUrl/$collection?documentId=$docId&key=$apiKey';
+        final response = await http.post(
+          Uri.parse(createUrl),
+          headers: _headers,
+          body: jsonEncode(_toDocument(data)),
+        );
+        if (response.statusCode != 200) {
+          debugPrint(
+            'HttpFirestore create POST error: ${response.statusCode} - ${response.body}',
+          );
+        } else {
+          debugPrint('HttpFirestore: Created document $collection/$docId');
+        }
       }
     } catch (e) {
       debugPrint('HttpFirestore setDocument error: $e');
@@ -210,25 +243,39 @@ class HttpFirestoreService implements FirestoreService {
     bool merge = false,
   }) async {
     try {
-      final url =
-          '$_baseUrl/$collection/$docId/$subCollection/$subDocId?key=$apiKey';
+      final basePath = '$collection/$docId/$subCollection';
+      final checkUrl = '$_baseUrl/$basePath/$subDocId?key=$apiKey';
+      final checkResponse = await http.get(Uri.parse(checkUrl), headers: _headers);
+      final docExists = checkResponse.statusCode == 200;
 
-      if (merge) {
+      if (merge && docExists) {
         final updateMask = data.keys
             .map((k) => 'updateMask.fieldPaths=$k')
             .join('&');
-        final patchUrl = '$url&$updateMask';
+        final patchUrl = '$_baseUrl/$basePath/$subDocId?key=$apiKey&$updateMask';
         await http.patch(
           Uri.parse(patchUrl),
           headers: _headers,
           body: jsonEncode(_toDocument(data)),
         );
-      } else {
+      } else if (docExists) {
+        final url = '$_baseUrl/$basePath/$subDocId?key=$apiKey';
         await http.patch(
           Uri.parse(url),
           headers: _headers,
           body: jsonEncode(_toDocument(data)),
         );
+      } else {
+        // Document doesn't exist - create it
+        final createUrl = '$_baseUrl/$basePath?documentId=$subDocId&key=$apiKey';
+        final response = await http.post(
+          Uri.parse(createUrl),
+          headers: _headers,
+          body: jsonEncode(_toDocument(data)),
+        );
+        if (response.statusCode != 200) {
+          debugPrint('HttpFirestore setSubDocument create error: ${response.statusCode}');
+        }
       }
     } catch (e) {
       debugPrint('HttpFirestore setSubDocument error: $e');

@@ -4,10 +4,9 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   bitsdojo_window_windows
-  cloud_firestore
   desktop_drop
-  firebase_core
   flutter_secure_storage_windows
+  git2dart_binaries
   local_notifier
   screen_retriever_windows
   url_launcher_windows

@@ -7,12 +7,11 @@ environment:
 dependencies:
   avatar_glow: ^3.0.1
   bitsdojo_window: ^0.1.6
-  cloud_firestore: ^6.1.0
-  cupertino_icons: ^1.0.8
   confetti: ^0.7.0
+  cupertino_icons: ^1.0.8
   desktop_drop: ^0.4.4
   file_picker: ^6.1.1
-  firebase_core: ^4.2.1
+  ffi: ^2.1.0
   flutter:
     sdk: flutter
   flutter_animate: ^4.5.2
@@ -22,6 +21,7 @@ dependencies:
   flutter_screenutil: ^5.9.0
   flutter_secure_storage: ^9.2.4
   flutter_svg: ^2.0.9
+  git2dart: ^0.4.0
   google_fonts: ^6.1.0
   google_generative_ai: ^0.4.0
   http: ^1.6.0
@@ -29,7 +29,6 @@ dependencies:
   local_notifier: ^0.1.5
   package_info_plus: ^9.0.0
   path: ^1.9.1
-  process_run: ^0.13.0
   shared_preferences: ^2.2.2
   skeletonizer: ^2.1.1
   timeago: ^3.7.1

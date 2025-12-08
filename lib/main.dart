@@ -1,5 +1,4 @@
 import 'package:bitsdojo_window/bitsdojo_window.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -11,6 +10,7 @@ import 'package:velocity/core/app_colors.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/services/pricing_service.dart';
 import 'package:velocity/core/theme/app_theme.dart';
+import 'package:velocity/core/utils/dll_init.dart';
 import 'package:velocity/features/analytics/services/usage_tracker_service.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
 import 'package:velocity/features/auth/presentation/providers/location_provider.dart';
@@ -19,11 +19,13 @@ import 'package:velocity/features/dashboard/presentation/widgets/window_title_ba
 import 'package:velocity/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:velocity/features/settings/data/repositories/settings_repository.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
-import 'package:velocity/firebase_options.dart';
 import 'package:window_manager/window_manager.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize DLL search path on Windows for git2dart native libraries
+  ensureDllSearchPath();
 
   if (kReleaseMode) {
     debugPrint = (String? message, {int? wrapWidth}) {};
@@ -31,7 +33,7 @@ void main() async {
 
   await dotenv.load(fileName: ".env");
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // No Firebase SDK initialization needed - using HTTP-based Firestore
   await windowManager.ensureInitialized();
 
   // Initialize Local Notifier

@@ -44,10 +44,15 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.refreshTrigger != widget.refreshTrigger) {
       developer.log('Refreshing ProjectOverview for ${widget.project.path}');
-      // Only invalidate fast, file-system dependent providers
-      // Heavy providers (commits, sync status) should only refresh on explicit commit/push
-      ref.invalidate(projectStatusProvider(widget.project.path));
-      ref.invalidate(diffStatsProvider(widget.project.path));
+      // Defer invalidation to after the current frame to avoid setState during build
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          // Only invalidate fast, file-system dependent providers
+          // Heavy providers (commits, sync status) should only refresh on explicit commit/push
+          ref.invalidate(projectStatusProvider(widget.project.path));
+          ref.invalidate(diffStatsProvider(widget.project.path));
+        }
+      });
     }
   }
 

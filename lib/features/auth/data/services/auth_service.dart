@@ -155,7 +155,6 @@ class AuthService {
     Map<String, dynamic> profile,
   ) async {
     try {
-      final existingDoc = await _firestore.getDocument('users', user.uid);
       final now = DateTime.now();
       final today = DateTime(
         now.year,
@@ -164,6 +163,8 @@ class AuthService {
       ).toIso8601String().split('T')[0];
 
       // Only store essential user data (no GitHub stats like followers/following/publicRepos)
+      // Note: isPro is NOT set here - it's only set by Cloud Functions (Admin SDK)
+      // after successful payment webhook
       final Map<String, dynamic> userData = {
         'uid': user.uid,
         'email': user.email,
@@ -172,11 +173,6 @@ class AuthService {
         'githubProfileUrl': profile['html_url'],
         'lastActive': _firestore.serverTimestamp,
       };
-
-      if (existingDoc == null) {
-        // New user: Initialize isPro to false
-        userData['isPro'] = false;
-      }
 
       // Update User Profile
       await _firestore.setDocument('users', user.uid, userData, merge: true);

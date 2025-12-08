@@ -56,13 +56,17 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
                 _isAutoCommitting = false;
                 _loadingText = '';
               });
-              // Refresh providers
-              // Refresh providers
-              ref.invalidate(projectStatusProvider(widget.project.path));
-              ref.invalidate(recentCommitsProvider(widget.project.path));
-              ref.invalidate(syncStatusProvider(widget.project.path));
-              ref.invalidate(commitActivityProvider(widget.project.path));
-              ref.invalidate(totalCommitCountProvider(widget.project.path));
+              // Defer provider invalidation to after current frame
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  // Refresh providers
+                  ref.invalidate(projectStatusProvider(widget.project.path));
+                  ref.invalidate(recentCommitsProvider(widget.project.path));
+                  ref.invalidate(syncStatusProvider(widget.project.path));
+                  ref.invalidate(commitActivityProvider(widget.project.path));
+                  ref.invalidate(totalCommitCountProvider(widget.project.path));
+                }
+              });
               setState(() => _dashboardRefreshKey++);
             } else {
               // In progress
