@@ -509,26 +509,6 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         style: settings.commitStyle,
         customPrompt: settings.customCommitPrompt,
       );
-      developer.log('Manual Commit: Message generated: $initialMessage');
-    } on QuotaExceededException catch (e) {
-      developer.log('Manual Commit: API quota exceeded: $e');
-      if (mounted) Navigator.pop(context); // Close loading
-      if (mounted) {
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          style: ToastificationStyle.fillColored,
-          title: const Text('API Quota Exceeded'),
-          description: const Text(
-            'Your Gemini API key has reached its quota limit. Please try again later or use a different API key.',
-          ),
-          autoCloseDuration: const Duration(seconds: 5),
-        );
-      }
-      return;
-    } catch (e) {
-      developer.log('Manual Commit: Error generating message: $e');
-      initialMessage = 'Failed to generate message: $e';
     } finally {
       developer.log('Manual Commit: Closing loading dialog');
       if (mounted) Navigator.pop(context); // Close loading

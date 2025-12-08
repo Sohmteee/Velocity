@@ -1,22 +1,5 @@
 import 'dart:developer' as developer;
 
-import 'package:google_generative_ai/google_generative_ai.dart';
-import 'package:velocity/features/settings/domain/models/settings_model.dart';
-
-/// Exception thrown when API quota is exceeded
-class QuotaExceededException implements Exception {
-  final String message;
-  QuotaExceededException([
-    this.message =
-        'API quota exceeded. Please try again later or use a different API key.',
-  ]);
-
-  @override
-  String toString() => message;
-}
-
-class GeminiService {
-  Future<String> generateCommitMessage(
     String apiKey,
     String diff, {
     int truncationLimit = 5000,
