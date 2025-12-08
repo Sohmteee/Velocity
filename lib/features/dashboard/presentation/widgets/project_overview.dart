@@ -2091,8 +2091,8 @@ class _UndoCommitButtonState extends ConsumerState<_UndoCommitButton> {
                 else
                   SvgPicture.asset(
                     'assets/svg/rotate-left.svg',
-                    width: 14.sp,
-                    height: 14.sp,
+                    width: 12.sp,
+                    height: 12.sp,
                     colorFilter: ColorFilter.mode(
                       context.semanticColors.textSecondary,
                       BlendMode.srcIn,
