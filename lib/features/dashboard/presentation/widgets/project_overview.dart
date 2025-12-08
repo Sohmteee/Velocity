@@ -410,6 +410,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisSize: MainAxisSize.max,
               children: [
                 Text(
                   'Project Overview: ${widget.project.name}',
@@ -470,7 +471,6 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       ],
                     ),
                   ),
-                  16.sW,
                 ],
               ],
             ),
