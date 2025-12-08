@@ -329,7 +329,7 @@ class AutoCommitService {
       _showNotification(
         path,
         'API Quota Exceeded',
-        'Your Gemini API key has reached its quota limit. Please try again later or use a different API key.',
+        'Wait 1 minute for rate limits, or until midnight PT for daily limits.',
       );
     } catch (e) {
       debugPrint('AutoCommitService: Error during auto-commit: $e');
