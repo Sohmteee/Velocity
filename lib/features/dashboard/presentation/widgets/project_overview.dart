@@ -101,22 +101,13 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         final x = item[0];
         final y = item[1];
 
-        // Debug: Log the parsing of each status line
-        debugPrint('GitStatus: "$item" => x="$x", y="$y"');
-
         if (x != ' ' && x != '?') {
           staged.add(item);
-          debugPrint('  -> Added to STAGED (x=$x is not space/?)');
         }
         if (y != ' ' || (x == '?' && y == '?')) {
           unstaged.add(item);
-          debugPrint('  -> Added to UNSTAGED (y=$y is not space OR untracked)');
         }
       }
-
-      debugPrint(
-        'GitStatus Summary: ${staged.length} staged, ${unstaged.length} unstaged',
-      );
 
       final hasStaged = staged.isNotEmpty;
       final hasUnstaged = unstaged.isNotEmpty;

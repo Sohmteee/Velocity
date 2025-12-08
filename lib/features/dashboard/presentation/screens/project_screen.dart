@@ -525,7 +525,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
           style: ToastificationStyle.fillColored,
           title: const Text('API Quota Exceeded'),
           description: const Text(
-            'Wait 1 minute for rate limits, or until midnight PT for daily limits.',
+            'Your Gemini API key has reached its quota limit. Please try again later or use a different API key.',
           ),
           autoCloseDuration: const Duration(seconds: 5),
         );
