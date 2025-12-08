@@ -408,13 +408,71 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Project Overview: ${widget.project.name}',
-              style: TextStyle(
-                color: context.semanticColors.textPrimary,
-                fontSize: 24.sp,
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Project Overview: ${widget.project.name}',
+                  style: TextStyle(
+                    color: context.semanticColors.textPrimary,
+                    fontSize: 24.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (widget.isAutoCommitting) ...[
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 16.w,
+                      vertical: 8.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.semanticColors.cardBackground.withOpacity(
+                        0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(8.r),
+                      border: Border.all(color: context.semanticColors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 16.w,
+                          height: 16.w,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              context.semanticColors.primary,
+                            ),
+                          ),
+                        ),
+                        12.sW,
+                        Text(
+                          widget.loadingText ?? 'Pushing changes...',
+                          style: TextStyle(
+                            color: context.semanticColors.textPrimary,
+                            fontSize: 13.sp,
+                          ),
+                        ),
+                        12.sW,
+                        InkWell(
+                          onTap: widget.onCancelAutoCommit,
+                          borderRadius: BorderRadius.circular(12.r),
+                          child: SvgPicture.asset(
+                            'assets/svg/circle-xmark.svg',
+                            width: 16.w,
+                            height: 16.w,
+                            colorFilter: ColorFilter.mode(
+                              context.semanticColors.textSecondary,
+                              BlendMode.srcIn,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  16.sW,
+                ],
+              ],
             ),
             8.sH,
             Row(
@@ -444,54 +502,6 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         ),
         Row(
           children: [
-            if (widget.isAutoCommitting) ...[
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                decoration: BoxDecoration(
-                  color: context.semanticColors.cardBackground.withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(8.r),
-                  border: Border.all(color: context.semanticColors.border),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 16.w,
-                      height: 16.w,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          context.semanticColors.primary,
-                        ),
-                      ),
-                    ),
-                    12.sW,
-                    Text(
-                      widget.loadingText ?? 'Pushing changes...',
-                      style: TextStyle(
-                        color: context.semanticColors.textPrimary,
-                        fontSize: 13.sp,
-                      ),
-                    ),
-                    12.sW,
-                    InkWell(
-                      onTap: widget.onCancelAutoCommit,
-                      borderRadius: BorderRadius.circular(12.r),
-                      child: SvgPicture.asset(
-                        'assets/svg/circle-xmark.svg',
-                        width: 16.w,
-                        height: 16.w,
-                        colorFilter: ColorFilter.mode(
-                          context.semanticColors.textSecondary,
-                          BlendMode.srcIn,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              16.sW,
-            ],
             // Stash button
             _StashButton(
               projectPath: widget.project.path,
