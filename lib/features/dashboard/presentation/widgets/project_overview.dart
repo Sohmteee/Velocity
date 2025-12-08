@@ -409,7 +409,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.start,
               mainAxisSize: MainAxisSize.max,
               children: [
                 Text(
@@ -420,58 +420,6 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                if (widget.isAutoCommitting) ...[
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 16.w,
-                      vertical: 8.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.semanticColors.cardBackground.withOpacity(
-                        0.5,
-                      ),
-                      borderRadius: BorderRadius.circular(8.r),
-                      border: Border.all(color: context.semanticColors.border),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 16.w,
-                          height: 16.w,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              context.semanticColors.primary,
-                            ),
-                          ),
-                        ),
-                        12.sW,
-                        Text(
-                          widget.loadingText ?? 'Pushing changes...',
-                          style: TextStyle(
-                            color: context.semanticColors.textPrimary,
-                            fontSize: 13.sp,
-                          ),
-                        ),
-                        12.sW,
-                        InkWell(
-                          onTap: widget.onCancelAutoCommit,
-                          borderRadius: BorderRadius.circular(12.r),
-                          child: SvgPicture.asset(
-                            'assets/svg/circle-xmark.svg',
-                            width: 16.w,
-                            height: 16.w,
-                            colorFilter: ColorFilter.mode(
-                              context.semanticColors.textSecondary,
-                              BlendMode.srcIn,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
               ],
             ),
             8.sH,
@@ -500,33 +448,85 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
             ),
           ],
         ),
-        Row(
+        Column(
           children: [
-            // Stash button
-            _StashButton(
-              projectPath: widget.project.path,
-              hasChanges: hasChanges,
-              onAction: () {
-                ref.invalidate(projectStatusProvider(widget.project.path));
-                ref.invalidate(stashListProvider(widget.project.path));
-              },
-            ),
-            8.sW,
-            // Undo Last Commit button
-            _UndoCommitButton(
-              projectPath: widget.project.path,
-              onAction: () {
-                ref.invalidate(projectStatusProvider(widget.project.path));
-                ref.invalidate(recentCommitsProvider(widget.project.path));
-              },
-            ),
-            8.sW,
-            _buildHeaderAction(
-              'Push${aheadCount > 0 ? ' (${aheadCount.formatted})' : ''}',
-              'assets/svg/progress-upload.svg',
-              isPrimary: true,
-              isDisabled: isPushDisabled || widget.isAutoCommitting,
-              onPressed: widget.onPush ?? () {},
+            if (widget.isAutoCommitting) ...[
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: context.semanticColors.cardBackground.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(8.r),
+                  border: Border.all(color: context.semanticColors.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 16.w,
+                      height: 16.w,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          context.semanticColors.primary,
+                        ),
+                      ),
+                    ),
+                    12.sW,
+                    Text(
+                      widget.loadingText ?? 'Pushing changes...',
+                      style: TextStyle(
+                        color: context.semanticColors.textPrimary,
+                        fontSize: 13.sp,
+                      ),
+                    ),
+                    12.sW,
+                    InkWell(
+                      onTap: widget.onCancelAutoCommit,
+                      borderRadius: BorderRadius.circular(12.r),
+                      child: SvgPicture.asset(
+                        'assets/svg/circle-xmark.svg',
+                        width: 16.w,
+                        height: 16.w,
+                        colorFilter: ColorFilter.mode(
+                          context.semanticColors.textSecondary,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            8.sH,
+            Row(
+              children: [
+                // Stash button
+                _StashButton(
+                  projectPath: widget.project.path,
+                  hasChanges: hasChanges,
+                  onAction: () {
+                    ref.invalidate(projectStatusProvider(widget.project.path));
+                    ref.invalidate(stashListProvider(widget.project.path));
+                  },
+                ),
+                8.sW,
+                // Undo Last Commit button
+                _UndoCommitButton(
+                  projectPath: widget.project.path,
+                  onAction: () {
+                    ref.invalidate(projectStatusProvider(widget.project.path));
+                    ref.invalidate(recentCommitsProvider(widget.project.path));
+                  },
+                ),
+                8.sW,
+                _buildHeaderAction(
+                  'Push${aheadCount > 0 ? ' (${aheadCount.formatted})' : ''}',
+                  'assets/svg/progress-upload.svg',
+                  isPrimary: true,
+                  isDisabled: isPushDisabled || widget.isAutoCommitting,
+                  onPressed: widget.onPush ?? () {},
+                ),
+              ],
             ),
           ],
         ),
