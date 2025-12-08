@@ -4,8 +4,10 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
+import 'package:velocity/core/services/gemini_service.dart';
 import 'package:velocity/core/services/keyboard_shortcuts_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
@@ -508,6 +510,22 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         customPrompt: settings.customCommitPrompt,
       );
       developer.log('Manual Commit: Message generated: $initialMessage');
+    } on QuotaExceededException catch (e) {
+      developer.log('Manual Commit: API quota exceeded: $e');
+      if (mounted) Navigator.pop(context); // Close loading
+      if (mounted) {
+        toastification.show(
+          context: context,
+          type: ToastificationType.error,
+          style: ToastificationStyle.fillColored,
+          title: const Text('API Quota Exceeded'),
+          description: const Text(
+            'Your Gemini API key has reached its quota limit. Please try again later or use a different API key.',
+          ),
+          autoCloseDuration: const Duration(seconds: 5),
+        );
+      }
+      return;
     } catch (e) {
       developer.log('Manual Commit: Error generating message: $e');
       initialMessage = 'Failed to generate message: $e';

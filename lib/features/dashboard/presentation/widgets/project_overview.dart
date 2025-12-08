@@ -1890,12 +1890,16 @@ class _StashButtonState extends ConsumerState<_StashButton> {
           enabled: widget.hasChanges,
           child: Row(
             children: [
-              Icon(
-                Icons.archive_outlined,
-                size: 16.sp,
-                color: widget.hasChanges
-                    ? context.semanticColors.textPrimary
-                    : context.semanticColors.textSecondary,
+              SvgPicture.asset(
+                'assets/svg/stash.svg',
+                width: 16.sp,
+                height: 16.sp,
+                colorFilter: ColorFilter.mode(
+                  widget.hasChanges
+                      ? context.semanticColors.textPrimary
+                      : context.semanticColors.textSecondary,
+                  BlendMode.srcIn,
+                ),
               ),
               8.sW,
               Text(
@@ -1915,12 +1919,16 @@ class _StashButtonState extends ConsumerState<_StashButton> {
           enabled: hasStashes,
           child: Row(
             children: [
-              Icon(
-                Icons.unarchive_outlined,
-                size: 16.sp,
-                color: hasStashes
-                    ? context.semanticColors.textPrimary
-                    : context.semanticColors.textSecondary,
+              SvgPicture.asset(
+                'assets/svg/stash.svg',
+                width: 16.sp,
+                height: 16.sp,
+                colorFilter: ColorFilter.mode(
+                  hasStashes
+                      ? context.semanticColors.textPrimary
+                      : context.semanticColors.textSecondary,
+                  BlendMode.srcIn,
+                ),
               ),
               8.sW,
               Text(
@@ -1958,10 +1966,14 @@ class _StashButtonState extends ConsumerState<_StashButton> {
                   ),
                 )
               else
-                Icon(
-                  Icons.archive,
-                  size: 14.sp,
-                  color: context.semanticColors.textSecondary,
+                SvgPicture.asset(
+                  'assets/svg/stash.svg',
+                  width: 14.sp,
+                  height: 14.sp,
+                  colorFilter: ColorFilter.mode(
+                    context.semanticColors.textSecondary,
+                    BlendMode.srcIn,
+                  ),
                 ),
               6.sW,
               Text(

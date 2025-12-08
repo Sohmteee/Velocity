@@ -3,6 +3,18 @@ import 'dart:developer' as developer;
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:velocity/features/settings/domain/models/settings_model.dart';
 
+/// Exception thrown when API quota is exceeded
+class QuotaExceededException implements Exception {
+  final String message;
+  QuotaExceededException([
+    this.message =
+        'API quota exceeded. Please try again later or use a different API key.',
+  ]);
+
+  @override
+  String toString() => message;
+}
+
 class GeminiService {
   Future<String> generateCommitMessage(
     String apiKey,
@@ -101,6 +113,16 @@ $processedDiff
       return text.replaceAll(RegExp(r'^```.*$', multiLine: true), '').trim();
     } catch (e) {
       developer.log('GeminiService: Error generating content: $e');
+
+      // Check for quota exceeded errors
+      final errorMessage = e.toString().toLowerCase();
+      if (errorMessage.contains('quota') ||
+          errorMessage.contains('rate limit') ||
+          errorMessage.contains('resource exhausted') ||
+          errorMessage.contains('429')) {
+        throw QuotaExceededException();
+      }
+
       throw Exception('Failed to generate commit message: $e');
     }
   }
