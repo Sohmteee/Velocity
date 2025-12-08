@@ -407,36 +407,32 @@ class GitService {
   }
 
   /// Get repository status (porcelain format)
+  /// Uses git CLI because git2dart's status doesn't include untracked files by default
   Future<List<String>> getStatus(String path) async {
     try {
-      final repo = _getRepo(path);
-      final status = repo.status;
+      final result = await Process.run(
+        'git',
+        ['status', '--porcelain'],
+        workingDirectory: path,
+        runInShell: false,
+      );
 
-      return status.entries.map((entry) {
-        final flags = entry.value;
-        String prefix = '??';
+      if (result.exitCode != 0) {
+        debugPrint('Git Status Error: ${result.stderr}');
+        return [];
+      }
 
-        // Index (staged) changes
-        if (flags.contains(GitStatus.indexNew)) {
-          prefix = 'A ';
-        } else if (flags.contains(GitStatus.indexModified)) {
-          prefix = 'M ';
-        } else if (flags.contains(GitStatus.indexDeleted)) {
-          prefix = 'D ';
-        } else if (flags.contains(GitStatus.indexRenamed)) {
-          prefix = 'R ';
-        }
-        // Worktree (unstaged) changes
-        else if (flags.contains(GitStatus.wtModified)) {
-          prefix = ' M';
-        } else if (flags.contains(GitStatus.wtDeleted)) {
-          prefix = ' D';
-        } else if (flags.contains(GitStatus.wtNew)) {
-          prefix = '??';
-        }
+      final output = result.stdout.toString().trim();
+      if (output.isEmpty) {
+        return [];
+      }
 
-        return '$prefix ${entry.key}';
-      }).toList();
+      final lines = output
+          .split('\n')
+          .where((line) => line.isNotEmpty)
+          .toList();
+      debugPrint('GitService: Status entries count: ${lines.length}');
+      return lines;
     } catch (e) {
       debugPrint('Git Status Error: $e');
       return [];
