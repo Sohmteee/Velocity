@@ -373,6 +373,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 16.sH,
                 _buildSection(
+                  title: 'Keyboard Shortcuts',
+                  children: [
+                    ..._buildShortcutRows(context, settings, settingsNotifier),
+                    12.sH,
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () {
+                          settingsNotifier.setKeyboardShortcuts(
+                            SettingsModel.defaultShortcuts,
+                          );
+                          SnackbarUtils.showSuccess(
+                            context,
+                            message: 'Shortcuts reset to defaults',
+                          );
+                        },
+                        icon: Icon(Icons.restore, size: 14.sp),
+                        label: Text(
+                          'Reset to Defaults',
+                          style: TextStyle(fontSize: 12.sp),
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: context.semanticColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                16.sH,
+                _buildSection(
                   title: 'Support',
                   children: [
                     _buildActionRow(
@@ -385,33 +415,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           builder: (context) => const FeedbackDialog(),
                         );
                       },
-                    ),
-                  ],
-                ),
-                16.sH,
-                _buildSection(
-                  title: 'Keyboard Shortcuts',
-                  children: [
-                    ..._buildShortcutRows(context, settings, settingsNotifier),
-                    12.sH,
-                    TextButton.icon(
-                      onPressed: () {
-                        settingsNotifier.setKeyboardShortcuts(
-                          SettingsModel.defaultShortcuts,
-                        );
-                        SnackbarUtils.showSuccess(
-                          context,
-                          message: 'Shortcuts reset to defaults',
-                        );
-                      },
-                      icon: Icon(Icons.restore, size: 14.sp),
-                      label: Text(
-                        'Reset to Defaults',
-                        style: TextStyle(fontSize: 12.sp),
-                      ),
-                      style: TextButton.styleFrom(
-                        foregroundColor: context.semanticColors.textSecondary,
-                      ),
                     ),
                   ],
                 ),

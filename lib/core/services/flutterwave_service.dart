@@ -70,9 +70,10 @@ class FlutterwaveService {
           ), // Flutterwave uses numeric plan IDs
           'customer': {'email': email},
           'customizations': {
-            'title': 'Velocity Pro Subscription',
+            'title':
+                'Velocity Pro ${isYearly ? 'Yearly Plan' : 'Monthly Plan'}',
             'description': isYearly ? 'Yearly Pro Plan' : 'Monthly Pro Plan',
-            'logo': 'gs://velocity-56d59.firebasestorage.app/icon.png',
+            // 'logo': 'gs://velocity-56d59.firebasestorage.app/icon.png',
           },
         }),
       );
