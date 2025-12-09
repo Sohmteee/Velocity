@@ -790,6 +790,11 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     }
   }
 
+  /// Handle close tab shortcut (Ctrl+W)
+  void _handleCloseTab() {
+    ref.read(projectTabsProvider.notifier).closeTab(widget.project.path);
+  }
+
   /// Build keyboard shortcuts map from settings
   Map<ShortcutActivator, VoidCallback> _buildKeyboardShortcuts(
     Map<String, String> shortcuts,
