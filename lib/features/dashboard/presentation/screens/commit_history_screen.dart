@@ -359,7 +359,7 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
                     foregroundImage: NetworkImage(
                       'https://github.com/$username.png?s=64',
                     ),
-                    onForegroundImageError: (_, __) {},
+                    onForegroundImageError: (_, _) {},
                     child: Text(
                       author.substring(0, 1).toUpperCase(),
                       style: TextStyle(color: Colors.white, fontSize: 12.sp),

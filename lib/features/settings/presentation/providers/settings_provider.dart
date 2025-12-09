@@ -48,7 +48,16 @@ class SettingsNotifier extends Notifier<SettingsModel> {
       debugPrint(
         'Settings: Auth stream changed. user: ${user?.displayName}, isPro: ${user?.isPro}, state.isPro: ${state.isPro}',
       );
-      if (user != null && user.isPro != state.isPro) {
+      if (user == null) {
+        // User logged out or unauthenticated - reset to free features
+        if (state.isPro) {
+          debugPrint(
+            'Settings: User logged out - resetting Pro status to false',
+          );
+          setIsPro(false);
+        }
+      } else if (user.isPro != state.isPro) {
+        // User is authenticated - sync Pro status from Firestore
         debugPrint(
           'Settings: Syncing Pro Status from stream: ${user.isPro} (Local was: ${state.isPro})',
         );
@@ -76,13 +85,22 @@ class SettingsNotifier extends Notifier<SettingsModel> {
   }
 
   /// Syncs the isPro status from the current authenticated user
+  /// If no user is authenticated, resets to free (isPro = false)
   void _syncProStatusFromAuth() {
     final currentUser = ref.read(authServiceProvider).currentUser;
     debugPrint(
       'Settings: Checking current auth user for isPro sync. User: ${currentUser?.displayName}, isPro: ${currentUser?.isPro}',
     );
 
-    if (currentUser != null && currentUser.isPro != state.isPro) {
+    if (currentUser == null) {
+      // No authenticated user - ensure we're on free features
+      if (state.isPro) {
+        debugPrint(
+          'Settings: No authenticated user - resetting isPro to false',
+        );
+        setIsPro(false);
+      }
+    } else if (currentUser.isPro != state.isPro) {
       debugPrint(
         'Settings: Syncing isPro from auth: ${currentUser.isPro} (was: ${state.isPro})',
       );
