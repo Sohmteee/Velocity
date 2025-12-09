@@ -1194,4 +1194,81 @@ class GitService {
       }
     });
   }
+
+  /// Merge a branch into the current branch
+  Future<String> merge(String path, String branchName) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final result = await Process.run(
+          'git',
+          ['merge', branchName],
+          workingDirectory: path,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          final stderr = result.stderr.toString();
+          // Check for merge conflicts
+          if (stderr.contains('CONFLICT') || 
+              result.stdout.toString().contains('CONFLICT')) {
+            throw Exception(
+              'Merge conflict detected. Please resolve conflicts manually.',
+            );
+          }
+          throw Exception(stderr);
+        }
+
+        // Close cached repo to pick up new state
+        closeRepo(path);
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Merged $branchName into current branch (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        
+        final output = result.stdout.toString().trim();
+        if (output.contains('Already up to date')) {
+          return 'Already up to date';
+        }
+        return 'Successfully merged $branchName';
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: merge error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        throw Exception('Failed to merge branch: $e');
+      }
+    });
+  }
+
+  /// Delete a local branch
+  Future<void> deleteBranch(String path, String branchName, {bool force = false}) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final result = await Process.run(
+          'git',
+          ['branch', force ? '-D' : '-d', branchName],
+          workingDirectory: path,
+          runInShell: false,
+        );
+
+        if (result.exitCode != 0) {
+          throw Exception(result.stderr.toString());
+        }
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: Deleted branch $branchName (${stopwatch.elapsedMilliseconds}ms)',
+        );
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: deleteBranch error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        throw Exception('Failed to delete branch: $e');
+      }
+    });
+  }
 }
