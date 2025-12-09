@@ -18,6 +18,7 @@ class SettingsRepository {
   static const String _isProKey = 'is_pro';
   static const String _commitStyleKey = 'commit_style';
   static const String _customCommitPromptKey = 'custom_commit_prompt';
+  static const String _keyboardShortcutsPrefix = 'shortcut_';
 
   final _secureStorage = const FlutterSecureStorage();
 
@@ -40,6 +41,18 @@ class SettingsRepository {
       orElse: () => CommitStyle.standard,
     );
 
+    // Load keyboard shortcuts - merge with defaults to ensure new shortcuts are added
+    final keyboardShortcuts = <String, String>{};
+    // Start with defaults
+    keyboardShortcuts.addAll(SettingsModel.defaultShortcuts);
+    // Override with saved values (user customizations)
+    for (final key in SettingsModel.defaultShortcuts.keys) {
+      final savedValue = prefs.getString('$_keyboardShortcutsPrefix$key');
+      if (savedValue != null) {
+        keyboardShortcuts[key] = savedValue;
+      }
+    }
+
     return SettingsModel(
       themeMode: prefs.getString(_themeKey) ?? 'System',
       openLastProject: prefs.getBool(_openLastProjectKey) ?? true,
@@ -55,6 +68,7 @@ class SettingsRepository {
       isPro: prefs.getBool(_isProKey) ?? false,
       commitStyle: commitStyle,
       customCommitPrompt: prefs.getString(_customCommitPromptKey) ?? '',
+      keyboardShortcuts: keyboardShortcuts,
     );
   }
 
@@ -88,6 +102,11 @@ class SettingsRepository {
     await prefs.setBool(_isProKey, settings.isPro);
     await prefs.setString(_commitStyleKey, settings.commitStyle.name);
     await prefs.setString(_customCommitPromptKey, settings.customCommitPrompt);
+
+    // Save keyboard shortcuts
+    for (final entry in settings.keyboardShortcuts.entries) {
+      await prefs.setString('$_keyboardShortcutsPrefix${entry.key}', entry.value);
+    }
 
     try {
       await _secureStorage.write(key: _apiKeyKey, value: settings.apiKey);

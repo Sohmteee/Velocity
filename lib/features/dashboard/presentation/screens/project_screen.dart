@@ -791,8 +791,30 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   }
 
   /// Handle close tab shortcut (Ctrl+W)
+  /// Mimics the sidebar X button behavior
   void _handleCloseTab() {
-    ref.read(projectTabsProvider.notifier).closeTab(widget.project.path);
+    final projectPath = widget.project.path;
+    final allProjects = ref.read(projectTabsProvider);
+    final index = allProjects.indexWhere((p) => p.path == projectPath);
+
+    if (allProjects.length <= 1) {
+      // Closing the last tab, go to Home
+      ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
+      ref.read(activeTabPathProvider.notifier).set(null);
+    } else {
+      // Navigate to adjacent tab before closing
+      // If first tab (index 0), go to next; otherwise go to previous
+      Project nextProject;
+      if (index == 0) {
+        nextProject = allProjects[index + 1];
+      } else {
+        nextProject = allProjects[index - 1];
+      }
+      ref.read(activeTabPathProvider.notifier).set(nextProject.path);
+    }
+
+    // Now close the tab
+    ref.read(projectTabsProvider.notifier).closeTab(projectPath);
   }
 
   /// Build keyboard shortcuts map from settings
