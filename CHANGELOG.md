@@ -3,40 +3,44 @@
 
 All notable changes to this project will be documented in this file.
 
-## [1.2.0] - 2025-12-07
+## [1.2.0] - 2025-12-09
 
 ### Added
 
+- **Commit History Browser**: New full-screen view to browse your entire commit history.
+  - Search commits by message, author, or hash.
+  - View detailed commit information with expandable file diffs.
+  - Paginated list for smooth browsing of large repositories.
+  - "View all" button in Project Overview for quick access.
 - **Profile Screen**: New dedicated profile screen (replaces dialog).
   - User avatar, name, email with Pro badge.
   - Subscription card showing plan type (Monthly/Yearly) and next billing date.
   - GitHub stats (repositories, followers, following).
-  - Logout button moved to profile card header.
 - **Notifications Screen**: New full-screen notifications view (replaces dialog).
   - Notification icon moved to home page header.
   - Mark all as read functionality.
   - Click notification to view full details in dialog and auto-mark as read.
-- **Subscription Data Storage**: Cloud Functions now store comprehensive subscription data.
-  - `planType`: "Monthly" or "Yearly" from Paystack's `plan.interval`.
-  - `nextChargeDate`: Next billing date for display in profile.
-  - `planCode`, `subscriptionStatus` for tracking.
 - **Pro Payment Verification**: Auto-polling payment verification flow.
-  - Removed manual "I have paid" button.
-  - Automatic polling for server-side Pro activation after payment.
-  - Shows verification dialog with spinner while waiting for webhook.
-- **Commit Avatar Fetching**: GitHub avatars displayed for commit authors.
+  - Automatic polling for Pro activation after payment.
+  - Shows verification dialog with countdown while waiting for confirmation.
+- **Commit Avatars**: GitHub profile pictures now displayed for commit authors.
 
-### Changed
+### Improved
 
+- **Faster Git Operations**: Git commands are now up to 30x faster.
+  - Opening projects, staging files, and viewing status is now nearly instant.
+  - Significantly reduced loading times for large repositories.
+- **Payment Processing**: Upgraded to Flutterwave for more reliable payment handling.
+  - Support for both local (NGN) and international (USD) payments.
+  - Improved subscription management experience.
+- **Automatic Branch Publishing**: Pushing a new branch automatically publishes it to GitHub.
 - **Navigation**: Profile and Notifications are now dashboard tabs instead of dialogs.
-- **User Model**: Extended with subscription fields (`storedPlanType`, `nextChargeDate`, `subscriptionStatus`).
-- **Notification Indicator**: Simplified to primary-colored dot instead of count badge.
-- **Dashboard Tabs**: Added `notifications` and `profile` to `DashboardTab` enum.
 
 ### Fixed
 
-- **Firestore Map Cast**: Fixed `_Map<dynamic, dynamic>` to `Map<String, dynamic>` type cast error.
-- **Commit Message Formatting**: Changed `'-'` to `'- '` replacement for proper bullet point display.
+- **Staged Changes Display**: Fixed a bug where unstaged changes were incorrectly shown as staged.
+- **Untracked Files**: Untracked files now correctly appear in the changes list and can be staged.
+- **Payment Verification Timer**: Fixed the countdown timer continuing after successful payment.
 
 ## [1.1.0] - 2025-12-04
 
