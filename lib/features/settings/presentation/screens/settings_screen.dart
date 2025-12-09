@@ -1122,6 +1122,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'undoCommit': 'Undo Last Commit',
       'stash': 'Stash Changes',
       'unstash': 'Pop Stash',
+      'closeTab': 'Close Current Tab',
     };
 
     return shortcutLabels.entries.map((entry) {
@@ -1216,6 +1217,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'undoCommit': 'Undo Last Commit',
       'stash': 'Stash Changes',
       'unstash': 'Pop Stash',
+      'closeTab': 'Close Current Tab',
     };
 
     // Check if a shortcut is already used by another action
