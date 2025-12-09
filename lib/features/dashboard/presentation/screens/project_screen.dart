@@ -16,6 +16,7 @@ import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
 import 'package:velocity/features/dashboard/presentation/screens/connect_repo_screen.dart';
+import 'package:velocity/features/dashboard/presentation/screens/commit_history_screen.dart';
 import 'package:velocity/features/dashboard/presentation/screens/initialize_git_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_overview.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
@@ -38,6 +39,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   bool _skippedRemoteSetup = false;
   int _dashboardRefreshKey = 0;
   bool _isAutoCommitting = false;
+  bool _showCommitHistory = false;
   StreamSubscription<({String path, String status})>?
   _autoCommitStatusSubscription;
   final FocusNode _shortcutsFocusNode = FocusNode(
@@ -961,6 +963,15 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       settingsProvider.select((s) => s.keyboardShortcuts),
     );
 
+    // If showing commit history, show that screen
+    if (_showCommitHistory) {
+      return CommitHistoryScreen(
+        projectPath: widget.project.path,
+        projectName: widget.project.name,
+        onBack: () => setState(() => _showCommitHistory = false),
+      );
+    }
+
     // Wrap with CallbackShortcuts for keyboard shortcuts
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -980,6 +991,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
             isAutoCommitting: _isAutoCommitting,
             loadingText: _loadingText,
             onCancelAutoCommit: _cancelAutoCommit,
+            onViewCommitHistory: () =>
+                setState(() => _showCommitHistory = true),
           ),
         ),
       ),

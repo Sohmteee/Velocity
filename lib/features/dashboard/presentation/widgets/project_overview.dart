@@ -11,7 +11,6 @@ import 'package:velocity/core/utils/number_formatter.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
-import 'package:velocity/features/dashboard/presentation/screens/commit_history_screen.dart';
 
 enum ActivityMode { weekly, monthly, yearly }
 
@@ -23,6 +22,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
   final bool isAutoCommitting;
   final String? loadingText;
   final VoidCallback? onCancelAutoCommit;
+  final VoidCallback? onViewCommitHistory;
 
   const ProjectOverview({
     super.key,
@@ -33,6 +33,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
     this.isAutoCommitting = false,
     this.loadingText,
     this.onCancelAutoCommit,
+    this.onViewCommitHistory,
   });
 
   @override
@@ -212,16 +213,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           child: _buildCard(
                             title: 'Recent Commits',
                             headerAction: TextButton(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (context) => CommitHistoryScreen(
-                                      projectPath: widget.project.path,
-                                      projectName: widget.project.name,
-                                    ),
-                                  ),
-                                );
-                              },
+                              onPressed: widget.onViewCommitHistory,
                               style: TextButton.styleFrom(
                                 padding: EdgeInsets.symmetric(
                                   horizontal: 8.w,

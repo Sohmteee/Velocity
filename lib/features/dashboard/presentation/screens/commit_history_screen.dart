@@ -10,11 +10,13 @@ import 'package:velocity/core/utils/responsive.dart';
 class CommitHistoryScreen extends ConsumerStatefulWidget {
   final String projectPath;
   final String projectName;
+  final VoidCallback? onBack;
 
   const CommitHistoryScreen({
     super.key,
     required this.projectPath,
     required this.projectName,
+    this.onBack,
   });
 
   @override
@@ -135,155 +137,152 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: context.semanticColors.background,
-      appBar: AppBar(
-        backgroundColor: context.semanticColors.background,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: context.semanticColors.textPrimary,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Header with back button
+        Padding(
+          padding: EdgeInsets.all(16.w),
+          child: Row(
+            children: [
+              IconButton(
+                icon: Icon(
+                  Icons.arrow_back,
+                  color: context.semanticColors.textPrimary,
+                ),
+                onPressed: widget.onBack,
+                tooltip: 'Back to Overview',
+              ),
+              SizedBox(width: 8.w),
+              Text(
+                'Commit History',
+                style: TextStyle(
+                  color: context.semanticColors.textPrimary,
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                widget.projectName,
+                style: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 14.sp,
+                ),
+              ),
+            ],
           ),
-          onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text(
-          'Commit History',
-          style: TextStyle(
-            color: context.semanticColors.textPrimary,
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        centerTitle: false,
-        actions: [
-          Padding(
-            padding: EdgeInsets.only(right: 16.w),
-            child: Text(
-              widget.projectName,
-              style: TextStyle(
+        // Search bar
+        Padding(
+          padding: EdgeInsets.all(16.w),
+          child: TextField(
+            controller: _searchController,
+            style: TextStyle(
+              color: context.semanticColors.textPrimary,
+              fontSize: 14.sp,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Search by message, author, or hash...',
+              hintStyle: TextStyle(color: context.semanticColors.textSecondary),
+              prefixIcon: Icon(
+                Icons.search,
                 color: context.semanticColors.textSecondary,
-                fontSize: 14.sp,
+              ),
+              suffixIcon: _searchController.text.isNotEmpty
+                  ? IconButton(
+                      icon: Icon(
+                        Icons.clear,
+                        color: context.semanticColors.textSecondary,
+                      ),
+                      onPressed: () {
+                        _searchController.clear();
+                        _loadCommits(refresh: true);
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: context.semanticColors.cardBackground,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: BorderSide(color: context.semanticColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: BorderSide(color: context.semanticColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: BorderSide(color: context.semanticColors.primary),
               ),
             ),
+            onSubmitted: (_) => _loadCommits(refresh: true),
+            onChanged: (value) {
+              setState(() {}); // Rebuild to show/hide clear button
+            },
           ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Search bar
-          Padding(
-            padding: EdgeInsets.all(16.w),
-            child: TextField(
-              controller: _searchController,
-              style: TextStyle(
-                color: context.semanticColors.textPrimary,
-                fontSize: 14.sp,
-              ),
-              decoration: InputDecoration(
-                hintText: 'Search by message, author, or hash...',
-                hintStyle: TextStyle(
-                  color: context.semanticColors.textSecondary,
-                ),
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: context.semanticColors.textSecondary,
-                ),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          Icons.clear,
-                          color: context.semanticColors.textSecondary,
-                        ),
-                        onPressed: () {
-                          _searchController.clear();
-                          _loadCommits(refresh: true);
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: context.semanticColors.cardBackground,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8.r),
-                  borderSide: BorderSide(color: context.semanticColors.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8.r),
-                  borderSide: BorderSide(color: context.semanticColors.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8.r),
-                  borderSide: BorderSide(color: context.semanticColors.primary),
-                ),
-              ),
-              onSubmitted: (_) => _loadCommits(refresh: true),
-              onChanged: (value) {
-                setState(() {}); // Rebuild to show/hide clear button
-              },
-            ),
-          ),
+        ),
 
-          // Commit count
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            child: Row(
-              children: [
+        // Commit count
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w),
+          child: Row(
+            children: [
+              Text(
+                _isLoading
+                    ? 'Loading...'
+                    : '${_commits.length}${_hasMore ? '+' : ''} commits',
+                style: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 12.sp,
+                ),
+              ),
+              const Spacer(),
+              if (_searchController.text.isNotEmpty)
                 Text(
-                  _isLoading
-                      ? 'Loading...'
-                      : '${_commits.length}${_hasMore ? '+' : ''} commits',
+                  'Filtered by: "${_searchController.text}"',
                   style: TextStyle(
-                    color: context.semanticColors.textSecondary,
+                    color: context.semanticColors.primary,
                     fontSize: 12.sp,
                   ),
                 ),
-                const Spacer(),
-                if (_searchController.text.isNotEmpty)
-                  Text(
-                    'Filtered by: "${_searchController.text}"',
-                    style: TextStyle(
-                      color: context.semanticColors.primary,
-                      fontSize: 12.sp,
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
-          SizedBox(height: 8.h),
+        ),
+        SizedBox(height: 8.h),
 
-          // Commits list
-          Expanded(
-            child: _isLoading
-                ? Center(
-                    child: CircularProgressIndicator(
-                      color: context.semanticColors.primary,
-                    ),
-                  )
-                : _commits.isEmpty
-                ? Center(
-                    child: Text(
-                      _searchController.text.isNotEmpty
-                          ? 'No commits match your search'
-                          : 'No commits found',
-                      style: TextStyle(
-                        color: context.semanticColors.textSecondary,
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
-                    itemCount: _commits.length + (_hasMore ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == _commits.length) {
-                        return _buildLoadMoreButton();
-                      }
-                      return _buildCommitItem(_commits[index]);
-                    },
+        // Commits list
+        Expanded(
+          child: _isLoading
+              ? Center(
+                  child: CircularProgressIndicator(
+                    color: context.semanticColors.primary,
                   ),
-          ),
-        ],
-      ),
+                )
+              : _commits.isEmpty
+              ? Center(
+                  child: Text(
+                    _searchController.text.isNotEmpty
+                        ? 'No commits match your search'
+                        : 'No commits found',
+                    style: TextStyle(
+                      color: context.semanticColors.textSecondary,
+                    ),
+                  ),
+                )
+              : ListView.builder(
+                  controller: _scrollController,
+                  padding: EdgeInsets.symmetric(horizontal: 16.w),
+                  itemCount: _commits.length + (_hasMore ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == _commits.length) {
+                      return _buildLoadMoreButton();
+                    }
+                    return _buildCommitItem(_commits[index]);
+                  },
+                ),
+        ),
+      ],
     );
   }
 
