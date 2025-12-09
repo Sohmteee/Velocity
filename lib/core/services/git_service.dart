@@ -184,11 +184,12 @@ class GitService {
     return _lock.protect(() async {
       final stopwatch = Stopwatch()..start();
       try {
-        // For now, use Process.run for push as it handles credentials via git credential manager
-        // libgit2 push requires explicit credential callbacks which need GitHubAuthService integration
+        final branch = _getCurrentBranchInternal(path);
+
+        // Use -u origin <branch> to set upstream and auto-publish new branches
         final result = await Process.run(
           'git',
-          ['push'],
+          ['push', '-u', 'origin', branch],
           workingDirectory: path,
           runInShell: false,
         );
@@ -455,6 +456,119 @@ class GitService {
         return [];
       }
     });
+  }
+
+  /// Get paginated commit history with optional search
+  Future<List<Map<String, String>>> getCommitHistory(
+    String path, {
+    int limit = 50,
+    int skip = 0,
+    String? searchQuery,
+  }) async {
+    return _lock.protect(() async {
+      final stopwatch = Stopwatch()..start();
+      try {
+        final repo = _getRepo(path);
+
+        if (repo.isEmpty) {
+          stopwatch.stop();
+          debugPrint(
+            'GitService: getCommitHistory - 0 commits (${stopwatch.elapsedMilliseconds}ms)',
+          );
+          return [];
+        }
+
+        final allCommits = repo.log(oid: repo.head.target);
+        var commits = allCommits.skip(skip).take(limit);
+
+        // If search query is provided, filter commits
+        if (searchQuery != null && searchQuery.isNotEmpty) {
+          final query = searchQuery.toLowerCase();
+          commits = allCommits
+              .where((commit) {
+                final message = commit.message.toLowerCase();
+                final author = commit.author.name.toLowerCase();
+                final hash = commit.oid.sha.toLowerCase();
+                return message.contains(query) ||
+                    author.contains(query) ||
+                    hash.startsWith(query);
+              })
+              .skip(skip)
+              .take(limit);
+        }
+
+        final result = commits.map((commit) {
+          final email = commit.author.email;
+
+          // Extract GitHub username from email
+          String? username;
+          if (email.contains('@users.noreply.github.com')) {
+            final localPart = email.split('@').first;
+            if (localPart.contains('+')) {
+              username = localPart.split('+').last;
+            } else {
+              username = localPart;
+            }
+          } else if (email.contains('@')) {
+            username = email.split('@').first;
+          }
+
+          return {
+            'hash': commit.oid.sha.substring(0, 7),
+            'fullHash': commit.oid.sha,
+            'author': commit.author.name,
+            'email': email,
+            'username': username ?? commit.author.name,
+            'date': DateTime.fromMillisecondsSinceEpoch(
+              commit.time * 1000,
+            ).toIso8601String(),
+            'message': commit.message.trim(),
+          };
+        }).toList();
+
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getCommitHistory - ${result.length} commits (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return result;
+      } catch (e) {
+        stopwatch.stop();
+        debugPrint(
+          'GitService: getCommitHistory error: $e (${stopwatch.elapsedMilliseconds}ms)',
+        );
+        return [];
+      }
+    });
+  }
+
+  /// Get diff for a specific commit
+  Future<String> getCommitDiff(String path, String commitHash) async {
+    final stopwatch = Stopwatch()..start();
+    try {
+      final result = await Process.run(
+        'git',
+        ['show', '--pretty=format:', '--patch', commitHash],
+        workingDirectory: path,
+        runInShell: false,
+      );
+
+      if (result.exitCode != 0) {
+        throw Exception(result.stderr.toString());
+      }
+
+      stopwatch.stop();
+      final output = result.stdout.toString().trim();
+      debugPrint(
+        'GitService: getCommitDiff - ${output.length} chars (${stopwatch.elapsedMilliseconds}ms)',
+      );
+      return output;
+    } catch (e) {
+      stopwatch.stop();
+      debugPrint(
+        'GitService: getCommitDiff error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
+      return '';
+    }
   }
 
   /// Get commit activity (commits per date for the last year)
@@ -1210,7 +1324,7 @@ class GitService {
         if (result.exitCode != 0) {
           final stderr = result.stderr.toString();
           // Check for merge conflicts
-          if (stderr.contains('CONFLICT') || 
+          if (stderr.contains('CONFLICT') ||
               result.stdout.toString().contains('CONFLICT')) {
             throw Exception(
               'Merge conflict detected. Please resolve conflicts manually.',
@@ -1226,7 +1340,7 @@ class GitService {
         debugPrint(
           'GitService: Merged $branchName into current branch (${stopwatch.elapsedMilliseconds}ms)',
         );
-        
+
         final output = result.stdout.toString().trim();
         if (output.contains('Already up to date')) {
           return 'Already up to date';
@@ -1243,7 +1357,11 @@ class GitService {
   }
 
   /// Delete a local branch
-  Future<void> deleteBranch(String path, String branchName, {bool force = false}) async {
+  Future<void> deleteBranch(
+    String path,
+    String branchName, {
+    bool force = false,
+  }) async {
     return _lock.protect(() async {
       final stopwatch = Stopwatch()..start();
       try {

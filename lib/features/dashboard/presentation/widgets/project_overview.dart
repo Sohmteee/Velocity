@@ -11,6 +11,7 @@ import 'package:velocity/core/utils/number_formatter.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
+import 'package:velocity/features/dashboard/presentation/screens/commit_history_screen.dart';
 
 enum ActivityMode { weekly, monthly, yearly }
 
@@ -210,6 +211,44 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           height: 205.h,
                           child: _buildCard(
                             title: 'Recent Commits',
+                            headerAction: TextButton(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (context) => CommitHistoryScreen(
+                                      projectPath: widget.project.path,
+                                      projectName: widget.project.name,
+                                    ),
+                                  ),
+                                );
+                              },
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 8.w,
+                                  vertical: 4.h,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'View All',
+                                    style: TextStyle(
+                                      color: context.semanticColors.primary,
+                                      fontSize: 12.sp,
+                                    ),
+                                  ),
+                                  SizedBox(width: 4.w),
+                                  Icon(
+                                    Icons.arrow_forward,
+                                    size: 14.sp,
+                                    color: context.semanticColors.primary,
+                                  ),
+                                ],
+                              ),
+                            ),
                             child:
                                 recentCommitsAsync.isLoading &&
                                     recentCommits.isEmpty
@@ -1708,7 +1747,9 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
       if (mounted) {
         SnackbarUtils.showError(
           context,
-          message: '$e'.replaceAll('Exception: ', '').replaceAll('Failed to merge branch: ', ''),
+          message: '$e'
+              .replaceAll('Exception: ', '')
+              .replaceAll('Failed to merge branch: ', ''),
         );
       }
     } finally {
