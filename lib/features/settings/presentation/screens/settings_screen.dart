@@ -359,18 +359,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ],
                 ),
-                16.sH,
-                _buildSection(
-                  title: 'Pro (Debug)',
-                  children: [
-                    _buildToggleRow(
-                      title: 'Unlock Pro Features',
-                      subtitle: 'Toggle this to test Pro features (Dev only).',
-                      value: settings.isPro,
-                      onChanged: (val) => settingsNotifier.setIsPro(val),
-                    ),
-                  ],
-                ),
+                // 16.sH,
+                // _buildSection(
+                //   title: 'Pro (Debug)',
+                //   children: [
+                //     _buildToggleRow(
+                //       title: 'Unlock Pro Features',
+                //       subtitle: 'Toggle this to test Pro features (Dev only).',
+                //       value: settings.isPro,
+                //       onChanged: (val) => settingsNotifier.setIsPro(val),
+                //     ),
+                //   ],
+                // ),
                 16.sH,
                 _buildSection(
                   title: 'Keyboard Shortcuts',
