@@ -9,8 +9,10 @@ class FlutterwaveService {
 
   /// Initialize a subscription transaction using Flutterwave Payment Plan
   /// Flutterwave uses payment_plan ID instead of plan codes
+  /// userId is embedded in tx_ref so webhook can find the user
   Future<Map<String, dynamic>> initializeTransaction({
     required String email,
+    required String userId,
     required String amount,
     bool isYearly = false,
     bool isNigerian = true,
@@ -43,11 +45,13 @@ class FlutterwaveService {
     }
 
     try {
-      final txRef = 'velocity_${DateTime.now().millisecondsSinceEpoch}';
+      // Include userId in tx_ref so webhook can find user even if email doesn't match
+      final txRef =
+          'velocity_${userId}_${DateTime.now().millisecondsSinceEpoch}';
       final currency = isNigerian ? 'NGN' : 'USD';
 
       debugPrint(
-        'Flutterwave: Initializing subscription with plan: $planId (${isYearly ? 'yearly' : 'monthly'}, $currency)',
+        'Flutterwave: Initializing subscription with plan: $planId (${isYearly ? 'yearly' : 'monthly'}, $currency), userId: $userId',
       );
 
       final response = await http.post(
@@ -68,7 +72,7 @@ class FlutterwaveService {
           'customizations': {
             'title': 'Velocity Pro Subscription',
             'description': isYearly ? 'Yearly Pro Plan' : 'Monthly Pro Plan',
-            'logo': 'https://velocityapp.dev/logo.png',
+            'logo': 'gs://velocity-56d59.firebasestorage.app/icon.png',
           },
         }),
       );

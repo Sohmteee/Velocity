@@ -47,30 +47,45 @@ function verifyFlutterwaveSignature(
  */
 async function findUserByEmail(email: string): Promise<string | null> {
   const emailLower = email.toLowerCase();
+  functions.logger.info(
+    `findUserByEmail called with: "${email}", normalized to: "${emailLower}"`
+  );
 
   // First try searching by emailLower field (normalized)
+  functions.logger.info(`Querying users where emailLower == "${emailLower}"`);
   let usersSnapshot = await db
     .collection("users")
     .where("emailLower", "==", emailLower)
     .limit(1)
     .get();
+  functions.logger.info(
+    `emailLower query result: ${usersSnapshot.size} docs found`
+  );
 
   // Fallback: search by regular email field (case-insensitive won't work, so try exact match)
   if (usersSnapshot.empty) {
+    functions.logger.info(`Querying users where email == "${emailLower}"`);
     usersSnapshot = await db
       .collection("users")
       .where("email", "==", emailLower)
       .limit(1)
       .get();
+    functions.logger.info(
+      `email (lower) query result: ${usersSnapshot.size} docs found`
+    );
   }
 
   // Second fallback: search by original email (in case stored with different casing)
   if (usersSnapshot.empty) {
+    functions.logger.info(`Querying users where email == "${email}"`);
     usersSnapshot = await db
       .collection("users")
       .where("email", "==", email)
       .limit(1)
       .get();
+    functions.logger.info(
+      `email (original) query result: ${usersSnapshot.size} docs found`
+    );
   }
 
   if (usersSnapshot.empty) {
@@ -261,30 +276,73 @@ export const onFlutterwaveWebhook = functions.https.onRequest(
       switch (eventType) {
         case "charge.completed": {
           // Payment successful
+          functions.logger.info(
+            `Full charge.completed data:`,
+            JSON.stringify(data)
+          );
+
           const email = data.customer?.email;
           const customerId = data.customer?.id?.toString() || "";
           const txRef = data.tx_ref || "";
           const planId = data.payment_plan?.toString() || "";
           const flwRef = data.flw_ref || "";
+          const status = data.status;
 
           functions.logger.info(
-            `charge.completed - email: ${email}, planId: ${planId}, txRef: ${txRef}`
+            `charge.completed - email: ${email}, planId: ${planId}, txRef: ${txRef}, status: ${status}`
           );
 
-          if (!email) {
-            functions.logger.error("No email in charge.completed event");
+          // Only process if status is successful (Flutterwave uses "successful" or "success")
+          if (status !== "successful" && status !== "success") {
+            functions.logger.info(`Payment not successful, status: ${status}`);
             break;
           }
 
-          // Only process if status is successful
-          if (data.status !== "successful") {
+          // Try to extract userId from tx_ref first (format: velocity_userId_timestamp)
+          // This is more reliable than email matching
+          let userId: string | null = null;
+          const txRefParts = txRef.split("_");
+          if (txRefParts.length >= 3 && txRefParts[0] === "velocity") {
+            // Extract userId from tx_ref (e.g., "velocity_99729081_1765259660709")
+            const extractedUserId = txRefParts[1];
             functions.logger.info(
-              `Payment not successful, status: ${data.status}`
+              `Extracted userId from tx_ref: ${extractedUserId}`
+            );
+
+            // Verify this user exists in Firestore
+            const userDoc = await db
+              .collection("users")
+              .doc(extractedUserId)
+              .get();
+            if (userDoc.exists) {
+              userId = extractedUserId;
+              functions.logger.info(`Found user by tx_ref userId: ${userId}`);
+            } else {
+              functions.logger.warn(
+                `User ${extractedUserId} from tx_ref not found in Firestore`
+              );
+            }
+          }
+
+          // Fallback to email lookup if userId not extracted from tx_ref
+          if (!userId && email) {
+            functions.logger.info(`Looking up user by email: ${email}`);
+            userId = await findUserByEmail(email);
+            functions.logger.info(`User lookup by email result: ${userId}`);
+          }
+
+          if (!userId) {
+            functions.logger.error(
+              `No email in charge.completed event and could not extract userId from tx_ref`
+            );
+            functions.logger.error(
+              `Customer object: ${JSON.stringify(
+                data.customer
+              )}, tx_ref: ${txRef}`
             );
             break;
           }
 
-          const userId = await findUserByEmail(email);
           if (userId) {
             const amount = data.amount || 0;
             const currency = data.currency || "NGN";

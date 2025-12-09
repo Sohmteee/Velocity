@@ -211,9 +211,14 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                           // Flutterwave expects amount as string (not in kobo/cents)
                           final amountStr = priceToCharge.toInt().toString();
 
+                          debugPrint(
+                            'Pro: User uid: ${user.uid}, email: ${user.email}',
+                          );
+
                           final transactionData = await flutterwaveService
                               .initializeTransaction(
                                 email: user.email ?? 'no-email@velocity.app',
+                                userId: user.uid,
                                 amount: amountStr,
                                 isYearly: _isYearly,
                                 isNigerian: isNigerian,
