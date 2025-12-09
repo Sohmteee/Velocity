@@ -7,7 +7,7 @@ import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/firestore_service.dart';
-import 'package:velocity/core/services/paystack_service.dart';
+import 'package:velocity/core/services/flutterwave_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
@@ -560,7 +560,11 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
-  void _showManageSubscriptionDialog(BuildContext context, WidgetRef ref, User user) {
+  void _showManageSubscriptionDialog(
+    BuildContext context,
+    WidgetRef ref,
+    User user,
+  ) {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -610,7 +614,11 @@ class ProfileScreen extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, color: Colors.red, size: 20.sp),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    color: Colors.red,
+                    size: 20.sp,
+                  ),
                   12.sW,
                   Expanded(
                     child: Text(
@@ -656,7 +664,11 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showCancelConfirmation(BuildContext context, WidgetRef ref, User user) async {
+  Future<void> _showCancelConfirmation(
+    BuildContext context,
+    WidgetRef ref,
+    User user,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -710,7 +722,11 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _cancelSubscription(BuildContext context, WidgetRef ref, User user) async {
+  Future<void> _cancelSubscription(
+    BuildContext context,
+    WidgetRef ref,
+    User user,
+  ) async {
     // Show loading dialog
     showDialog(
       context: context,
@@ -736,16 +752,19 @@ class ProfileScreen extends ConsumerWidget {
     try {
       // Fetch subscription code from Firestore subscriptions collection
       final firestore = ref.read(firestoreServiceProvider);
-      final subscriptionDoc = await firestore.getDocument('subscriptions', user.uid);
-      
-      String? subscriptionCode;
+      final subscriptionDoc = await firestore.getDocument(
+        'subscriptions',
+        user.uid,
+      );
+
+      String? subscriptionId;
       if (subscriptionDoc != null) {
         final subData = Map<String, dynamic>.from(subscriptionDoc as Map);
-        subscriptionCode = subData['paystackSubscriptionCode'] as String?;
-        debugPrint('Cancel: Found subscription code: $subscriptionCode');
+        subscriptionId = subData['flutterwaveSubscriptionId'] as String?;
+        debugPrint('Cancel: Found subscription ID: $subscriptionId');
       }
-      
-      if (subscriptionCode == null || subscriptionCode.isEmpty) {
+
+      if (subscriptionId == null || subscriptionId.isEmpty) {
         if (context.mounted) Navigator.pop(context);
         if (context.mounted) {
           toastification.show(
@@ -753,17 +772,18 @@ class ProfileScreen extends ConsumerWidget {
             type: ToastificationType.error,
             style: ToastificationStyle.flat,
             title: const Text('Cannot Cancel'),
-            description: const Text('Subscription code not found. Please contact support.'),
+            description: const Text(
+              'Subscription ID not found. Please contact support.',
+            ),
             autoCloseDuration: const Duration(seconds: 5),
           );
         }
         return;
       }
-      
-      final paystackService = PaystackService();
-      final result = await paystackService.cancelSubscription(
-        subscriptionCode: subscriptionCode,
-        emailToken: '', // Let the API use the subscription code
+
+      final flutterwaveService = FlutterwaveService();
+      final result = await flutterwaveService.cancelSubscription(
+        subscriptionId: subscriptionId,
       );
 
       // Close loading dialog
@@ -783,7 +803,9 @@ class ProfileScreen extends ConsumerWidget {
             type: ToastificationType.success,
             style: ToastificationStyle.flat,
             title: const Text('Subscription Cancelled'),
-            description: const Text('Your Pro subscription has been cancelled.'),
+            description: const Text(
+              'Your Pro subscription has been cancelled.',
+            ),
             autoCloseDuration: const Duration(seconds: 4),
           );
 

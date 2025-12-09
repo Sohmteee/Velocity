@@ -2,7 +2,7 @@
  * Firebase Cloud Functions for Velocity Pro subscription management
  *
  * This module exports all Cloud Functions:
- * - onPaystackWebhook: HTTP endpoint to receive Paystack webhook events
+ * - onFlutterwaveWebhook: HTTP endpoint to receive Flutterwave webhook events
  * - checkSubscriptionExpiry: Scheduled function to revoke expired subscriptions
  */
 
@@ -14,23 +14,27 @@ import * as crypto from "crypto";
 admin.initializeApp();
 const db = admin.firestore();
 
-// Get Paystack secret key from environment config
-const PAYSTACK_SECRET_KEY =
-  functions.config().paystack?.secret_key ||
-  process.env.PAYSTACK_SECRET_KEY ||
+// Get Flutterwave secret key from environment config
+const FLUTTERWAVE_SECRET_KEY =
+  functions.config().flutterwave?.secret_key ||
+  process.env.FLUTTERWAVE_SECRET_KEY ||
   "";
 
 /**
- * Verifies the Paystack webhook signature
+ * Verifies the Flutterwave webhook signature
+ * Flutterwave uses HMAC SHA256 with the secret key
  */
-function verifyPaystackSignature(payload: string, signature: string): boolean {
-  if (!PAYSTACK_SECRET_KEY) {
-    functions.logger.error("Paystack secret key not configured!");
+function verifyFlutterwaveSignature(
+  payload: string,
+  signature: string
+): boolean {
+  if (!FLUTTERWAVE_SECRET_KEY) {
+    functions.logger.error("Flutterwave secret key not configured!");
     return false;
   }
 
   const hash = crypto
-    .createHmac("sha512", PAYSTACK_SECRET_KEY)
+    .createHmac("sha256", FLUTTERWAVE_SECRET_KEY)
     .update(payload)
     .digest("hex");
 
@@ -39,19 +43,46 @@ function verifyPaystackSignature(payload: string, signature: string): boolean {
 
 /**
  * Find user by email in Firestore
+ * Searches both lowercase email field and original email field
  */
 async function findUserByEmail(email: string): Promise<string | null> {
-  const usersSnapshot = await db
+  const emailLower = email.toLowerCase();
+
+  // First try searching by emailLower field (normalized)
+  let usersSnapshot = await db
     .collection("users")
-    .where("email", "==", email.toLowerCase())
+    .where("emailLower", "==", emailLower)
     .limit(1)
     .get();
 
+  // Fallback: search by regular email field (case-insensitive won't work, so try exact match)
   if (usersSnapshot.empty) {
-    functions.logger.warn(`No user found with email: ${email}`);
+    usersSnapshot = await db
+      .collection("users")
+      .where("email", "==", emailLower)
+      .limit(1)
+      .get();
+  }
+
+  // Second fallback: search by original email (in case stored with different casing)
+  if (usersSnapshot.empty) {
+    usersSnapshot = await db
+      .collection("users")
+      .where("email", "==", email)
+      .limit(1)
+      .get();
+  }
+
+  if (usersSnapshot.empty) {
+    functions.logger.warn(
+      `No user found with email: ${email} (tried: ${emailLower})`
+    );
     return null;
   }
 
+  functions.logger.info(
+    `Found user ${usersSnapshot.docs[0].id} for email: ${email}`
+  );
   return usersSnapshot.docs[0].id;
 }
 
@@ -61,9 +92,9 @@ async function findUserByEmail(email: string): Promise<string | null> {
  */
 async function activateProSubscription(
   userId: string,
-  customerCode: string,
-  subscriptionCode: string,
-  planCode: string,
+  customerId: string,
+  subscriptionId: string,
+  planId: string,
   planType: string,
   amount: number,
   currency: string,
@@ -84,9 +115,9 @@ async function activateProSubscription(
     .set(
       {
         status: "active",
-        paystackCustomerCode: customerCode,
-        paystackSubscriptionCode: subscriptionCode,
-        planCode: planCode,
+        flutterwaveCustomerId: customerId,
+        flutterwaveSubscriptionId: subscriptionId,
+        planId: planId,
         planType: planType,
         amount: amount,
         currency: currency,
@@ -159,14 +190,14 @@ async function addSubscriptionEntry(
   amount: number,
   currency: string,
   details: string,
-  planCode?: string
+  planId?: string
 ): Promise<void> {
   const entry = {
     id: `entry_${Date.now()}`,
     type,
     amount,
     currency,
-    planCode: planCode || null,
+    planId: planId || null,
     date: new Date().toISOString(),
     details,
   };
@@ -185,295 +216,269 @@ async function addSubscriptionEntry(
 }
 
 /**
- * HTTP Cloud Function: Paystack Webhook Handler
+ * HTTP Cloud Function: Flutterwave Webhook Handler
  *
- * Receives webhook events from Paystack and updates user Pro status accordingly.
+ * Receives webhook events from Flutterwave and updates user Pro status accordingly.
  *
  * Events handled:
- * - charge.success: Payment successful (activates Pro)
+ * - charge.completed: Payment successful (activates Pro)
  * - subscription.create: Subscription activated
- * - subscription.not_renew: User cancelled (will expire at period end)
- * - subscription.disable: Subscription terminated (revokes Pro)
- * - invoice.payment_failed: Payment failed (notification only)
+ * - subscription.cancelled: Subscription cancelled by user
+ * - transfer.completed: Transfer completed (for payouts)
  */
-export const onPaystackWebhook = functions.https.onRequest(async (req, res) => {
-  // Only accept POST requests
-  if (req.method !== "POST") {
-    res.status(405).send("Method Not Allowed");
-    return;
-  }
+export const onFlutterwaveWebhook = functions.https.onRequest(
+  async (req, res) => {
+    // Only accept POST requests
+    if (req.method !== "POST") {
+      res.status(405).send("Method Not Allowed");
+      return;
+    }
 
-  // Verify webhook signature
-  const signature = req.headers["x-paystack-signature"] as string;
-  const rawBody = JSON.stringify(req.body);
+    // Verify webhook signature
+    const signature = req.headers["verif-hash"] as string;
+    const secretHash =
+      process.env.FLUTTERWAVE_WEBHOOK_SECRET || FLUTTERWAVE_SECRET_KEY;
 
-  if (!verifyPaystackSignature(rawBody, signature)) {
-    functions.logger.error("Invalid Paystack webhook signature");
-    res.status(401).send("Invalid signature");
-    return;
-  }
+    // Flutterwave sends a secret hash header for verification
+    if (signature !== secretHash) {
+      // Try HMAC verification as fallback
+      const rawBody = JSON.stringify(req.body);
+      if (!verifyFlutterwaveSignature(rawBody, signature || "")) {
+        functions.logger.error("Invalid Flutterwave webhook signature");
+        res.status(401).send("Invalid signature");
+        return;
+      }
+    }
 
-  const event = req.body;
-  const eventType = event.event;
-  const data = event.data;
+    const event = req.body;
+    const eventType = event.event;
+    const data = event.data;
 
-  functions.logger.info(`Received Paystack webhook: ${eventType}`);
-  functions.logger.info(`Webhook data:`, JSON.stringify(data));
+    functions.logger.info(`Received Flutterwave webhook: ${eventType}`);
+    functions.logger.info(`Webhook data:`, JSON.stringify(data));
 
-  try {
-    switch (eventType) {
-      case "charge.success": {
-        // Payment successful - this comes from subscription payments too
-        const email = data.customer?.email;
-        const customerCode = data.customer?.customer_code;
-        // Try multiple paths for subscription code
-        const subscriptionCode =
-          data.subscription?.subscription_code || data.subscription_code || "";
-        const planCode = data.plan?.plan_code;
-        const planInterval = data.plan?.interval; // "monthly", "annually", etc.
-
-        functions.logger.info(
-          `charge.success - email: ${email}, subscriptionCode: ${subscriptionCode}, planCode: ${planCode}`
-        );
-
-        if (!email) {
-          functions.logger.error("No email in charge.success event");
-          break;
-        }
-
-        const userId = await findUserByEmail(email);
-        if (userId) {
-          const amount = data.amount || 0;
-          const currency = data.currency || "NGN";
-
-          // Determine plan type from interval
-          const planType =
-            planInterval === "annually" || planInterval === "yearly"
-              ? "Yearly"
-              : "Monthly";
+    try {
+      switch (eventType) {
+        case "charge.completed": {
+          // Payment successful
+          const email = data.customer?.email;
+          const customerId = data.customer?.id?.toString() || "";
+          const txRef = data.tx_ref || "";
+          const planId = data.payment_plan?.toString() || "";
+          const flwRef = data.flw_ref || "";
 
           functions.logger.info(
-            `Activating Pro for user ${userId} with subscriptionCode: ${subscriptionCode}`
+            `charge.completed - email: ${email}, planId: ${planId}, txRef: ${txRef}`
           );
 
-          await activateProSubscription(
-            userId,
-            customerCode || "",
-            subscriptionCode,
-            planCode || "",
-            planType,
-            amount / 100, // Convert from kobo/cents
-            currency,
-            data.subscription?.next_payment_date
-          );
+          if (!email) {
+            functions.logger.error("No email in charge.completed event");
+            break;
+          }
 
-          // Add notification
-          await addNotification(
-            userId,
-            "subscription_activated",
-            "Pro Activated! 🎉",
-            "Welcome to Velocity Pro! Enjoy all premium features."
-          );
-
-          // Add subscription history entry
-          await addSubscriptionEntry(
-            userId,
-            "activated",
-            amount / 100, // Paystack amounts are in kobo/cents
-            currency,
-            "Subscription activated",
-            planCode
-          );
-        }
-        break;
-      }
-
-      case "subscription.create": {
-        // New subscription created
-        const email = data.customer?.email;
-        const customerCode = data.customer?.customer_code;
-        const subscriptionCode = data.subscription_code || "";
-        const planCode = data.plan?.plan_code;
-        const planInterval = data.plan?.interval; // "monthly", "annually", etc.
-        const nextPaymentDate = data.next_payment_date;
-
-        functions.logger.info(
-          `subscription.create - email: ${email}, subscriptionCode: ${subscriptionCode}, planCode: ${planCode}`
-        );
-
-        if (!email) {
-          functions.logger.error("No email in subscription.create event");
-          break;
-        }
-
-        const userId = await findUserByEmail(email);
-        if (userId) {
-          const amount = data.amount || 0;
-          const currency = data.currency || "NGN";
-
-          // Determine plan type from interval
-          const planType =
-            planInterval === "annually" || planInterval === "yearly"
-              ? "Yearly"
-              : "Monthly";
-
-          await activateProSubscription(
-            userId,
-            customerCode || "",
-            subscriptionCode || "",
-            planCode || "",
-            planType,
-            amount / 100, // Convert from kobo/cents
-            currency,
-            nextPaymentDate
-          );
-
-          // Add notification
-          await addNotification(
-            userId,
-            "subscription_created",
-            "Subscription Started 🚀",
-            `Your subscription is now active. Next billing: ${
-              nextPaymentDate || "N/A"
-            }`
-          );
-
-          // Add subscription history entry
-          await addSubscriptionEntry(
-            userId,
-            "created",
-            amount / 100,
-            currency,
-            "New subscription created",
-            planCode
-          );
-        }
-        break;
-      }
-
-      case "subscription.not_renew": {
-        // User cancelled - will expire at period end
-        const email = data.customer?.email;
-
-        if (!email) {
-          functions.logger.error("No email in subscription.not_renew event");
-          break;
-        }
-
-        const userId = await findUserByEmail(email);
-        const nextChargeDate = data.next_payment_date;
-
-        if (userId) {
-          // Mark as cancelled but don't revoke Pro yet (they paid until period end)
-          await db
-            .collection("users")
-            .doc(userId)
-            .set(
-              {
-                subscription: {
-                  status: "cancelled",
-                  cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
-                },
-              },
-              { merge: true }
+          // Only process if status is successful
+          if (data.status !== "successful") {
+            functions.logger.info(
+              `Payment not successful, status: ${data.status}`
             );
+            break;
+          }
 
-          // Add notification
-          await addNotification(
-            userId,
-            "subscription_cancelled",
-            "Subscription Cancelled",
-            `Your Pro access will end on ${
-              nextChargeDate || "the billing period end"
-            }.`
-          );
-
-          // Add subscription history entry
-          await addSubscriptionEntry(
-            userId,
-            "cancelled",
-            0,
-            "NGN",
-            "Subscription cancelled by user"
-          );
-
-          functions.logger.info(`Subscription cancelled for user: ${userId}`);
-        }
-        break;
-      }
-
-      case "subscription.disable": {
-        // Subscription terminated - revoke Pro immediately
-        const email = data.customer?.email;
-
-        if (!email) {
-          functions.logger.error("No email in subscription.disable event");
-          break;
-        }
-
-        const userId = await findUserByEmail(email);
-        if (userId) {
-          await revokeProSubscription(userId, "subscription_disabled");
-
-          // Add notification
-          await addNotification(
-            userId,
-            "subscription_expired",
-            "Pro Access Ended",
-            "Your subscription has expired. Upgrade again to continue using Pro features."
-          );
-
-          // Add subscription history entry
-          await addSubscriptionEntry(
-            userId,
-            "expired",
-            0,
-            "NGN",
-            "Subscription expired"
-          );
-        }
-        break;
-      }
-
-      case "invoice.payment_failed": {
-        // Payment failed - notify user
-        const email = data.customer?.email;
-        functions.logger.warn(`Payment failed for customer: ${email}`);
-
-        if (email) {
           const userId = await findUserByEmail(email);
           if (userId) {
+            const amount = data.amount || 0;
+            const currency = data.currency || "NGN";
+
+            // Determine plan type from plan ID
+            // Monthly NGN: 227918, Monthly USD: 227919
+            // Yearly NGN: 227922, Yearly USD: 227923
+            let planType = "Monthly";
+            if (planId === "227922" || planId === "227923") {
+              planType = "Yearly";
+            }
+
+            functions.logger.info(
+              `Activating Pro for user ${userId} with txRef: ${txRef}`
+            );
+
+            await activateProSubscription(
+              userId,
+              customerId,
+              flwRef, // Use flw_ref as subscription identifier
+              planId,
+              planType,
+              amount,
+              currency,
+              data.payment_plan_next_charge_date
+            );
+
             // Add notification
             await addNotification(
               userId,
-              "payment_failed",
-              "Payment Failed ⚠️",
-              "We couldn't charge your card. Please update your payment method to keep Pro access."
+              "subscription_activated",
+              "Pro Activated! 🎉",
+              "Welcome to Velocity Pro! Enjoy all premium features."
             );
 
             // Add subscription history entry
             await addSubscriptionEntry(
               userId,
-              "payment_failed",
-              0,
-              "NGN",
-              "Payment attempt failed"
+              "activated",
+              amount,
+              currency,
+              "Subscription activated",
+              planId
+            );
+          } else {
+            functions.logger.error(
+              `CRITICAL: charge.completed received but no user found for email: ${email}. ` +
+                `Payment ref: ${txRef}, amount: ${data.amount} ${data.currency}. ` +
+                `User may have paid but Pro status not activated!`
             );
           }
+          break;
         }
-        break;
+
+        case "subscription.create":
+        case "subscription.created": {
+          // New subscription created
+          const email = data.customer?.email;
+          const customerId = data.customer?.id?.toString() || "";
+          const subscriptionId = data.id?.toString() || "";
+          const planId = data.plan?.toString() || "";
+          const nextPaymentDate = data.next_payment_date;
+
+          functions.logger.info(
+            `subscription.create - email: ${email}, subscriptionId: ${subscriptionId}, planId: ${planId}`
+          );
+
+          if (!email) {
+            functions.logger.error("No email in subscription.create event");
+            break;
+          }
+
+          const userId = await findUserByEmail(email);
+          if (userId) {
+            const amount = data.amount || 0;
+            const currency = data.currency || "NGN";
+
+            // Determine plan type
+            let planType = "Monthly";
+            if (planId === "227922" || planId === "227923") {
+              planType = "Yearly";
+            }
+
+            await activateProSubscription(
+              userId,
+              customerId,
+              subscriptionId,
+              planId,
+              planType,
+              amount,
+              currency,
+              nextPaymentDate
+            );
+
+            // Add notification
+            await addNotification(
+              userId,
+              "subscription_created",
+              "Subscription Started 🚀",
+              `Your subscription is now active. Next billing: ${
+                nextPaymentDate || "N/A"
+              }`
+            );
+
+            // Add subscription history entry
+            await addSubscriptionEntry(
+              userId,
+              "created",
+              amount,
+              currency,
+              "New subscription created",
+              planId
+            );
+          }
+          break;
+        }
+
+        case "subscription.cancelled": {
+          // Subscription cancelled
+          const email = data.customer?.email;
+
+          if (!email) {
+            functions.logger.error("No email in subscription.cancelled event");
+            break;
+          }
+
+          const userId = await findUserByEmail(email);
+
+          if (userId) {
+            // Revoke Pro immediately
+            await revokeProSubscription(userId, "subscription_cancelled");
+
+            // Add notification
+            await addNotification(
+              userId,
+              "subscription_cancelled",
+              "Subscription Cancelled",
+              "Your Pro subscription has been cancelled."
+            );
+
+            // Add subscription history entry
+            await addSubscriptionEntry(
+              userId,
+              "cancelled",
+              0,
+              "NGN",
+              "Subscription cancelled"
+            );
+
+            functions.logger.info(`Subscription cancelled for user: ${userId}`);
+          }
+          break;
+        }
+
+        case "charge.failed": {
+          // Payment failed - notify user
+          const email = data.customer?.email;
+          functions.logger.warn(`Payment failed for customer: ${email}`);
+
+          if (email) {
+            const userId = await findUserByEmail(email);
+            if (userId) {
+              // Add notification
+              await addNotification(
+                userId,
+                "payment_failed",
+                "Payment Failed ⚠️",
+                "We couldn't charge your card. Please update your payment method to keep Pro access."
+              );
+
+              // Add subscription history entry
+              await addSubscriptionEntry(
+                userId,
+                "payment_failed",
+                0,
+                "NGN",
+                "Payment attempt failed"
+              );
+            }
+          }
+          break;
+        }
+
+        default:
+          functions.logger.info(`Unhandled event type: ${eventType}`);
       }
 
-      default:
-        functions.logger.info(`Unhandled event type: ${eventType}`);
+      res.status(200).send("OK");
+    } catch (error) {
+      functions.logger.error("Error processing webhook:", error);
+      res.status(500).send("Internal Server Error");
     }
-
-    res.status(200).send("OK");
-  } catch (error) {
-    functions.logger.error("Error processing webhook:", error);
-    res.status(500).send("Internal Server Error");
   }
-});
+);
 
 /**
  * Scheduled Cloud Function: Check Subscription Expiry
@@ -563,7 +568,7 @@ export const verifySubscription = functions.https.onCall(
 
 /**
  * Callable function to cancel a user's subscription
- * Calls Paystack API to disable the subscription
+ * Calls Flutterwave API to cancel the subscription
  */
 export const cancelSubscription = functions.https.onCall(
   async (data, context) => {
@@ -592,38 +597,34 @@ export const cancelSubscription = functions.https.onCall(
         );
       }
 
-      const subscriptionCode = subscriptionData.paystackSubscriptionCode;
+      const subscriptionId = subscriptionData.flutterwaveSubscriptionId;
 
-      if (!subscriptionCode) {
+      if (!subscriptionId) {
         throw new functions.https.HttpsError(
           "failed-precondition",
-          "No Paystack subscription code found"
+          "No Flutterwave subscription ID found"
         );
       }
 
-      // Call Paystack API to disable subscription
+      // Call Flutterwave API to cancel subscription
       const response = await fetch(
-        `https://api.paystack.co/subscription/disable`,
+        `https://api.flutterwave.com/v3/subscriptions/${subscriptionId}/cancel`,
         {
-          method: "POST",
+          method: "PUT",
           headers: {
-            Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+            Authorization: `Bearer ${FLUTTERWAVE_SECRET_KEY}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            code: subscriptionCode,
-            token: subscriptionData.emailToken || subscriptionCode, // Use subscription code as fallback
-          }),
         }
       );
 
       const result = await response.json();
 
       if (!response.ok) {
-        functions.logger.error("Paystack cancel error:", result);
+        functions.logger.error("Flutterwave cancel error:", result);
         throw new functions.https.HttpsError(
           "internal",
-          result.message || "Failed to cancel subscription with Paystack"
+          result.message || "Failed to cancel subscription with Flutterwave"
         );
       }
 

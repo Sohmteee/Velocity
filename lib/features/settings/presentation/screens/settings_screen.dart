@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
@@ -1143,19 +1144,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             ),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-              decoration: BoxDecoration(
-                color: context.semanticColors.sidebarBackground,
-                borderRadius: BorderRadius.circular(6.r),
-                border: Border.all(color: context.semanticColors.border),
-              ),
-              child: Text(
-                shortcutValue,
-                style: TextStyle(
-                  color: context.semanticColors.textSecondary,
-                  fontSize: 12.sp,
-                  fontFamily: 'monospace',
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => _showShortcutRecorderDialog(
+                  context,
+                  shortcutKey,
+                  label,
+                  shortcutValue,
+                  notifier,
+                ),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 6.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.semanticColors.sidebarBackground,
+                    borderRadius: BorderRadius.circular(6.r),
+                    border: Border.all(color: context.semanticColors.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        shortcutValue,
+                        style: TextStyle(
+                          color: context.semanticColors.textSecondary,
+                          fontSize: 12.sp,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                      8.sW,
+                      Icon(
+                        IconlyLight.edit,
+                        size: 14.sp,
+                        color: context.semanticColors.textSecondary,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1163,6 +1190,436 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       );
     }).toList();
+  }
+
+  /// Shows a dialog to record a new keyboard shortcut
+  void _showShortcutRecorderDialog(
+    BuildContext context,
+    String shortcutKey,
+    String label,
+    String currentValue,
+    SettingsNotifier notifier,
+  ) {
+    // Track the currently held keys
+    Set<LogicalKeyboardKey> heldKeys = {};
+    String livePreview = '';
+    String recordedShortcut = '';
+    String? conflictingAction; // Which action already uses this shortcut
+    bool isRecording = true;
+    final focusNode = FocusNode();
+
+    // Shortcut labels for display
+    const shortcutLabels = {
+      'stageAll': 'Stage All Changes',
+      'commit': 'Open Commit Dialog',
+      'push': 'Push to Remote',
+      'undoCommit': 'Undo Last Commit',
+      'stash': 'Stash Changes',
+      'unstash': 'Pop Stash',
+    };
+
+    // Check if a shortcut is already used by another action
+    String? findConflict(String shortcut) {
+      final currentShortcuts = ref.read(settingsProvider).keyboardShortcuts;
+      for (final entry in currentShortcuts.entries) {
+        // Skip the current action being edited
+        if (entry.key == shortcutKey) continue;
+        if (entry.value == shortcut) {
+          return shortcutLabels[entry.key] ?? entry.key;
+        }
+      }
+      return null;
+    }
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          // Build display string from held keys
+          String buildDisplayString(Set<LogicalKeyboardKey> keys) {
+            final parts = <String>[];
+
+            // Add modifiers in consistent order
+            if (keys.any(
+              (k) =>
+                  k == LogicalKeyboardKey.controlLeft ||
+                  k == LogicalKeyboardKey.controlRight ||
+                  k == LogicalKeyboardKey.control,
+            )) {
+              parts.add('Ctrl');
+            }
+            if (keys.any(
+              (k) =>
+                  k == LogicalKeyboardKey.altLeft ||
+                  k == LogicalKeyboardKey.altRight ||
+                  k == LogicalKeyboardKey.alt,
+            )) {
+              parts.add('Alt');
+            }
+            if (keys.any(
+              (k) =>
+                  k == LogicalKeyboardKey.shiftLeft ||
+                  k == LogicalKeyboardKey.shiftRight ||
+                  k == LogicalKeyboardKey.shift,
+            )) {
+              parts.add('Shift');
+            }
+            if (keys.any(
+              (k) =>
+                  k == LogicalKeyboardKey.metaLeft ||
+                  k == LogicalKeyboardKey.metaRight ||
+                  k == LogicalKeyboardKey.meta,
+            )) {
+              parts.add('Meta');
+            }
+
+            // Add non-modifier keys
+            for (final key in keys) {
+              if (!_isModifierKey(key)) {
+                final keyName = _getKeyName(key);
+                if (keyName != null && !parts.contains(keyName)) {
+                  parts.add(keyName);
+                }
+              }
+            }
+
+            return parts.join('+');
+          }
+
+          return AlertDialog(
+            backgroundColor: context.semanticColors.background,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8.r),
+            ),
+            insetPadding: 24.padAll,
+            contentPadding: 18.padAll,
+            actionsPadding: 14.padAll,
+            constraints: BoxConstraints(maxWidth: 400.w),
+            titleTextStyle: GoogleFonts.lexend(
+              color: context.semanticColors.textPrimary,
+              fontSize: 18.sp,
+              fontWeight: FontWeight.bold,
+            ),
+            title: Text('Set Shortcut for "$label"'),
+            content: RawKeyboardListener(
+              focusNode: focusNode..requestFocus(),
+              autofocus: true,
+              onKey: (RawKeyEvent event) {
+                if (!isRecording) return;
+
+                if (event is RawKeyDownEvent) {
+                  final key = event.logicalKey;
+
+                  // If it's a modifier, just add to held keys and show preview
+                  if (_isModifierKey(key)) {
+                    setDialogState(() {
+                      heldKeys.add(key);
+                      livePreview = buildDisplayString(heldKeys);
+                    });
+                  } else {
+                    // It's a finalizing key (letter, number, function key, etc.)
+                    // Build the final shortcut from current modifiers + this key
+                    final parts = <String>[];
+
+                    // Add modifiers from currently held keys
+                    if (event.isControlPressed) parts.add('Ctrl');
+                    if (event.isAltPressed) parts.add('Alt');
+                    if (event.isShiftPressed) parts.add('Shift');
+                    if (event.isMetaPressed) parts.add('Meta');
+
+                    // Add the final key
+                    final keyName = _getKeyName(key);
+                    if (keyName != null) {
+                      parts.add(keyName);
+                    }
+
+                    // Only finalize if we have at least a modifier + key
+                    if (parts.length >= 2) {
+                      final finalShortcut = parts.join('+');
+                      // Check for conflicts with other actions
+                      final conflict = findConflict(finalShortcut);
+                      setDialogState(() {
+                        recordedShortcut = finalShortcut;
+                        livePreview = finalShortcut;
+                        conflictingAction = conflict;
+                        isRecording = false;
+                        heldKeys.clear();
+                      });
+                    }
+                  }
+                } else if (event is RawKeyUpEvent) {
+                  // Just update the live preview when modifiers are released
+                  setDialogState(() {
+                    heldKeys.remove(event.logicalKey);
+                    if (isRecording) {
+                      livePreview = buildDisplayString(heldKeys);
+                    }
+                  });
+                }
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(24.w),
+                    decoration: BoxDecoration(
+                      color: context.semanticColors.hoverBackground,
+                      borderRadius: BorderRadius.circular(8.r),
+                      border: Border.all(
+                        color: isRecording
+                            ? context.semanticColors.primary
+                            : context.semanticColors.border,
+                        width: isRecording ? 2 : 1,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          isRecording
+                              ? Icons.keyboard
+                              : (conflictingAction != null
+                                    ? Icons.warning_amber_rounded
+                                    : Icons.check_circle),
+                          size: 32.sp,
+                          color: isRecording
+                              ? context.semanticColors.primary
+                              : (conflictingAction != null
+                                    ? Colors.orange
+                                    : Colors.green),
+                        ),
+                        12.sH,
+                        Text(
+                          isRecording
+                              ? (livePreview.isEmpty
+                                    ? 'Press your key combination...'
+                                    : '$livePreview + ...')
+                              : recordedShortcut,
+                          style: TextStyle(
+                            color: (!isRecording && conflictingAction != null)
+                                ? Colors.orange
+                                : context.semanticColors.textPrimary,
+                            fontSize: 16.sp,
+                            fontWeight: (isRecording && livePreview.isEmpty)
+                                ? FontWeight.normal
+                                : FontWeight.bold,
+                            fontFamily: (isRecording && livePreview.isEmpty)
+                                ? null
+                                : 'monospace',
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        if (isRecording && livePreview.isNotEmpty) ...[
+                          8.sH,
+                          Text(
+                            'Now press a letter, number, or function key',
+                            style: TextStyle(
+                              color: context.semanticColors.textSecondary,
+                              fontSize: 11.sp,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ],
+                        // Show conflict warning
+                        if (!isRecording && conflictingAction != null) ...[
+                          12.sH,
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12.w,
+                              vertical: 8.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.red.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6.r),
+                              border: Border.all(
+                                color: Colors.red.withOpacity(0.3),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 16.sp,
+                                  color: Colors.red,
+                                ),
+                                8.sW,
+                                Flexible(
+                                  child: Text(
+                                    'Already used by "$conflictingAction"',
+                                    style: TextStyle(
+                                      color: Colors.red,
+                                      fontSize: 12.sp,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  16.sH,
+                  Text(
+                    'Current: $currentValue',
+                    style: TextStyle(
+                      color: context.semanticColors.textSecondary,
+                      fontSize: 12.sp,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  focusNode.dispose();
+                  Navigator.pop(dialogContext);
+                },
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(color: context.semanticColors.textSecondary),
+                ),
+              ),
+              if (!isRecording && recordedShortcut.isNotEmpty)
+                TextButton(
+                  onPressed: () {
+                    setDialogState(() {
+                      recordedShortcut = '';
+                      livePreview = '';
+                      heldKeys.clear();
+                      conflictingAction = null;
+                      isRecording = true;
+                    });
+                    focusNode.requestFocus();
+                  },
+                  child: Text(
+                    'Re-record',
+                    style: TextStyle(
+                      color: context.semanticColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ElevatedButton(
+                onPressed:
+                    !isRecording &&
+                        recordedShortcut.isNotEmpty &&
+                        conflictingAction == null
+                    ? () {
+                        // Save the new shortcut
+                        final newShortcuts = Map<String, String>.from(
+                          ref.read(settingsProvider).keyboardShortcuts,
+                        );
+                        newShortcuts[shortcutKey] = recordedShortcut;
+                        notifier.setKeyboardShortcuts(newShortcuts);
+                        focusNode.dispose();
+                        Navigator.pop(dialogContext);
+                        SnackbarUtils.showSuccess(
+                          context,
+                          message: 'Shortcut updated: $recordedShortcut',
+                        );
+                      }
+                    : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: context.semanticColors.primary,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: context.semanticColors.primary
+                      .withOpacity(0.3),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
+                ),
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Checks if a key is a modifier key
+  bool _isModifierKey(LogicalKeyboardKey key) {
+    return key == LogicalKeyboardKey.control ||
+        key == LogicalKeyboardKey.controlLeft ||
+        key == LogicalKeyboardKey.controlRight ||
+        key == LogicalKeyboardKey.shift ||
+        key == LogicalKeyboardKey.shiftLeft ||
+        key == LogicalKeyboardKey.shiftRight ||
+        key == LogicalKeyboardKey.alt ||
+        key == LogicalKeyboardKey.altLeft ||
+        key == LogicalKeyboardKey.altRight ||
+        key == LogicalKeyboardKey.meta ||
+        key == LogicalKeyboardKey.metaLeft ||
+        key == LogicalKeyboardKey.metaRight;
+  }
+
+  /// Gets a readable key name for a LogicalKeyboardKey
+  String? _getKeyName(LogicalKeyboardKey key) {
+    // Letters
+    if (key == LogicalKeyboardKey.keyA) return 'A';
+    if (key == LogicalKeyboardKey.keyB) return 'B';
+    if (key == LogicalKeyboardKey.keyC) return 'C';
+    if (key == LogicalKeyboardKey.keyD) return 'D';
+    if (key == LogicalKeyboardKey.keyE) return 'E';
+    if (key == LogicalKeyboardKey.keyF) return 'F';
+    if (key == LogicalKeyboardKey.keyG) return 'G';
+    if (key == LogicalKeyboardKey.keyH) return 'H';
+    if (key == LogicalKeyboardKey.keyI) return 'I';
+    if (key == LogicalKeyboardKey.keyJ) return 'J';
+    if (key == LogicalKeyboardKey.keyK) return 'K';
+    if (key == LogicalKeyboardKey.keyL) return 'L';
+    if (key == LogicalKeyboardKey.keyM) return 'M';
+    if (key == LogicalKeyboardKey.keyN) return 'N';
+    if (key == LogicalKeyboardKey.keyO) return 'O';
+    if (key == LogicalKeyboardKey.keyP) return 'P';
+    if (key == LogicalKeyboardKey.keyQ) return 'Q';
+    if (key == LogicalKeyboardKey.keyR) return 'R';
+    if (key == LogicalKeyboardKey.keyS) return 'S';
+    if (key == LogicalKeyboardKey.keyT) return 'T';
+    if (key == LogicalKeyboardKey.keyU) return 'U';
+    if (key == LogicalKeyboardKey.keyV) return 'V';
+    if (key == LogicalKeyboardKey.keyW) return 'W';
+    if (key == LogicalKeyboardKey.keyX) return 'X';
+    if (key == LogicalKeyboardKey.keyY) return 'Y';
+    if (key == LogicalKeyboardKey.keyZ) return 'Z';
+
+    // Numbers
+    if (key == LogicalKeyboardKey.digit0) return '0';
+    if (key == LogicalKeyboardKey.digit1) return '1';
+    if (key == LogicalKeyboardKey.digit2) return '2';
+    if (key == LogicalKeyboardKey.digit3) return '3';
+    if (key == LogicalKeyboardKey.digit4) return '4';
+    if (key == LogicalKeyboardKey.digit5) return '5';
+    if (key == LogicalKeyboardKey.digit6) return '6';
+    if (key == LogicalKeyboardKey.digit7) return '7';
+    if (key == LogicalKeyboardKey.digit8) return '8';
+    if (key == LogicalKeyboardKey.digit9) return '9';
+
+    // Function keys
+    if (key == LogicalKeyboardKey.f1) return 'F1';
+    if (key == LogicalKeyboardKey.f2) return 'F2';
+    if (key == LogicalKeyboardKey.f3) return 'F3';
+    if (key == LogicalKeyboardKey.f4) return 'F4';
+    if (key == LogicalKeyboardKey.f5) return 'F5';
+    if (key == LogicalKeyboardKey.f6) return 'F6';
+    if (key == LogicalKeyboardKey.f7) return 'F7';
+    if (key == LogicalKeyboardKey.f8) return 'F8';
+    if (key == LogicalKeyboardKey.f9) return 'F9';
+    if (key == LogicalKeyboardKey.f10) return 'F10';
+    if (key == LogicalKeyboardKey.f11) return 'F11';
+    if (key == LogicalKeyboardKey.f12) return 'F12';
+
+    // Special keys
+    if (key == LogicalKeyboardKey.enter) return 'Enter';
+    if (key == LogicalKeyboardKey.space) return 'Space';
+    if (key == LogicalKeyboardKey.tab) return 'Tab';
+    if (key == LogicalKeyboardKey.escape) return 'Escape';
+    if (key == LogicalKeyboardKey.backspace) return 'Backspace';
+    if (key == LogicalKeyboardKey.delete) return 'Delete';
+
+    return null;
   }
 }
 

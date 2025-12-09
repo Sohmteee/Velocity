@@ -7,7 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:velocity/core/providers/paystack_providers.dart';
+import 'package:velocity/core/providers/flutterwave_providers.dart';
 import 'package:velocity/core/services/pricing_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
@@ -203,19 +203,20 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                             ),
                           );
 
-                          // Initialize Paystack Transaction
-                          final paystackService = ref.read(
-                            paystackServiceProvider,
+                          // Initialize Flutterwave Transaction
+                          final flutterwaveService = ref.read(
+                            flutterwaveServiceProvider,
                           );
 
-                          final amountInKobo = (priceToCharge * 100)
-                              .toInt()
-                              .toString();
+                          // Flutterwave expects amount as string (not in kobo/cents)
+                          final amountStr = priceToCharge.toInt().toString();
 
-                          final transactionData = await paystackService
+                          final transactionData = await flutterwaveService
                               .initializeTransaction(
                                 email: user.email ?? 'no-email@velocity.app',
-                                amount: amountInKobo,
+                                amount: amountStr,
+                                isYearly: _isYearly,
+                                isNigerian: isNigerian,
                               );
 
                           // Close loading indicator

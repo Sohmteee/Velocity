@@ -168,6 +168,9 @@ class AuthService {
       final Map<String, dynamic> userData = {
         'uid': user.uid,
         'email': user.email,
+        'emailLower':
+            user.email?.toLowerCase() ??
+            '',
         'displayName': user.displayName,
         'photoURL': user.photoURL,
         'githubProfileUrl': profile['html_url'],

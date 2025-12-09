@@ -11,19 +11,26 @@ class PaystackService {
   Future<Map<String, dynamic>> initializeTransaction({
     required String email,
     required String amount,
+    bool isYearly = false,
   }) async {
     final secretKey = dotenv.env['PAYSTACK_SECRET_KEY'];
-    final planCode = dotenv.env['PAYSTACK_PLAN_CODE'];
+    final planCode = isYearly
+        ? dotenv.env['PAYSTACK_ANNUAL_PLAN_CODE']
+        : dotenv.env['PAYSTACK_MONTHLY_PLAN_CODE'];
 
     if (secretKey == null) {
       throw Exception('Paystack secret key not found in .env');
     }
     if (planCode == null) {
-      throw Exception('Paystack plan code not found in .env');
+      throw Exception(
+        'Paystack ${isYearly ? 'annual' : 'monthly'} plan code not found in .env',
+      );
     }
 
     try {
-      debugPrint('Paystack: Initializing subscription with plan: $planCode');
+      debugPrint(
+        'Paystack: Initializing subscription with plan: $planCode (${isYearly ? 'yearly' : 'monthly'})',
+      );
 
       final response = await http.post(
         Uri.parse('$_baseUrl/transaction/initialize'),
@@ -149,10 +156,7 @@ class PaystackService {
       }
     } catch (e) {
       debugPrint('Paystack Cancel Error: $e');
-      return {
-        'success': false,
-        'message': e.toString(),
-      };
+      return {'success': false, 'message': e.toString()};
     }
   }
 }

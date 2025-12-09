@@ -40,6 +40,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   bool _isAutoCommitting = false;
   StreamSubscription<({String path, String status})>?
   _autoCommitStatusSubscription;
+  final FocusNode _shortcutsFocusNode = FocusNode(
+    debugLabel: 'ProjectScreenShortcuts',
+  );
 
   @override
   void initState() {
@@ -91,6 +94,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         _loadingText = currentStatus;
       });
     }
+
+    // Request focus for keyboard shortcuts after widget is built
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _shortcutsFocusNode.requestFocus();
+      }
+    });
   }
 
   @override
@@ -99,6 +109,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     _pollingTimer?.cancel();
     _autoCommitStatusSubscription?.cancel();
     _watcherSubscription?.cancel();
+    _shortcutsFocusNode.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -480,6 +491,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     );
 
     String initialMessage = '';
+    bool dialogClosed = false; // Track if we've already closed the dialog
     try {
       developer.log('Manual Commit: Getting git diff of worktree...');
       // Get diff of worktree (unstaged changes) - DON'T stage yet to avoid leaving files staged on failure
@@ -499,6 +511,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
 
       if (diff.trim().isEmpty && !hasUntracked) {
         developer.log('Manual Commit: Diff is empty');
+        dialogClosed = true;
         if (mounted) Navigator.pop(context); // Close loading
         if (mounted) {
           SnackbarUtils.showInfo(context, message: 'No changes to commit');
@@ -517,6 +530,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       developer.log('Manual Commit: Message generated: $initialMessage');
     } on QuotaExceededException catch (e) {
       developer.log('Manual Commit: API quota exceeded: $e');
+      dialogClosed = true;
       if (mounted) Navigator.pop(context); // Close loading
       if (mounted) {
         toastification.show(
@@ -533,10 +547,21 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       return;
     } catch (e) {
       developer.log('Manual Commit: Error generating message: $e');
+      // Check if the error is about empty API key
+      if (e.toString().contains('API Key is empty') ||
+          e.toString().contains('API key is empty') ||
+          e.toString().contains('apiKey is empty')) {
+        dialogClosed = true;
+        if (mounted) Navigator.pop(context); // Close loading
+        if (mounted) await _showMissingApiKeyDialog();
+        return;
+      }
       initialMessage = 'Failed to generate message: $e';
     } finally {
-      developer.log('Manual Commit: Closing loading dialog');
-      if (mounted) Navigator.pop(context); // Close loading
+      if (!dialogClosed) {
+        developer.log('Manual Commit: Closing loading dialog');
+        if (mounted) Navigator.pop(context); // Close loading
+      }
     }
 
     if (!mounted) return;
@@ -743,9 +768,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   }
 
   /// Build keyboard shortcuts map from settings
-  Map<ShortcutActivator, VoidCallback> _buildKeyboardShortcuts() {
-    final settings = ref.read(settingsProvider);
-    final shortcuts = settings.keyboardShortcuts;
+  Map<ShortcutActivator, VoidCallback> _buildKeyboardShortcuts(
+    Map<String, String> shortcuts,
+  ) {
     final result = <ShortcutActivator, VoidCallback>{};
 
     for (final entry in shortcuts.entries) {
@@ -878,18 +903,31 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       );
     }
 
+    // Watch settings for reactive keyboard shortcuts
+    final keyboardShortcuts = ref.watch(
+      settingsProvider.select((s) => s.keyboardShortcuts),
+    );
+
     // Wrap with CallbackShortcuts for keyboard shortcuts
-    return CallbackShortcuts(
-      bindings: _buildKeyboardShortcuts(),
-      child: Focus(
-        autofocus: true,
-        child: ProjectOverview(
-          project: widget.project,
-          refreshTrigger: _dashboardRefreshKey,
-          onPush: _handlePush,
-          isAutoCommitting: _isAutoCommitting,
-          loadingText: _loadingText,
-          onCancelAutoCommit: _cancelAutoCommit,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        // Request focus when user taps anywhere on the screen
+        _shortcutsFocusNode.requestFocus();
+      },
+      child: CallbackShortcuts(
+        bindings: _buildKeyboardShortcuts(keyboardShortcuts),
+        child: Focus(
+          focusNode: _shortcutsFocusNode,
+          autofocus: true,
+          child: ProjectOverview(
+            project: widget.project,
+            refreshTrigger: _dashboardRefreshKey,
+            onPush: _handlePush,
+            isAutoCommitting: _isAutoCommitting,
+            loadingText: _loadingText,
+            onCancelAutoCommit: _cancelAutoCommit,
+          ),
         ),
       ),
     );
