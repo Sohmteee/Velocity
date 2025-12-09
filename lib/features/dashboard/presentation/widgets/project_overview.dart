@@ -9,6 +9,7 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/number_formatter.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 
 enum ActivityMode { weekly, monthly, yearly }
@@ -1700,18 +1701,14 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
       final result = await gitService.merge(widget.projectPath, branchName);
       widget.onBranchChanged();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result), backgroundColor: Colors.green),
-        );
+        SnackbarUtils.showSuccess(context, message: result);
       }
     } catch (e) {
       debugPrint('Error merging branch: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('$e'.replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red,
-          ),
+        SnackbarUtils.showError(
+          context,
+          message: '$e'.replaceAll('Exception: ', '').replaceAll('Failed to merge branch: ', ''),
         );
       }
     } finally {
