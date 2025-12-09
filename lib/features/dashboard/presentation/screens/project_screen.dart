@@ -547,15 +547,38 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       return;
     } catch (e) {
       developer.log('Manual Commit: Error generating message: $e');
+      final errorStr = e.toString().toLowerCase();
+
       // Check if the error is about empty API key
-      if (e.toString().contains('API Key is empty') ||
-          e.toString().contains('API key is empty') ||
-          e.toString().contains('apiKey is empty')) {
+      if (errorStr.contains('api key is empty') ||
+          errorStr.contains('apikey is empty')) {
         dialogClosed = true;
         if (mounted) Navigator.pop(context); // Close loading
         if (mounted) await _showMissingApiKeyDialog();
         return;
       }
+
+      // Check if the error is about invalid API key
+      if (errorStr.contains('api key not valid') ||
+          errorStr.contains('invalid api key') ||
+          errorStr.contains('api_key_invalid')) {
+        dialogClosed = true;
+        if (mounted) Navigator.pop(context); // Close loading
+        if (mounted) {
+          toastification.show(
+            context: context,
+            type: ToastificationType.error,
+            style: ToastificationStyle.fillColored,
+            title: const Text('Invalid API Key'),
+            description: const Text(
+              'Your Gemini API key is not valid. Please check your API key in Settings.',
+            ),
+            autoCloseDuration: const Duration(seconds: 5),
+          );
+        }
+        return;
+      }
+
       initialMessage = 'Failed to generate message: $e';
     } finally {
       if (!dialogClosed) {

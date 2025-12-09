@@ -298,7 +298,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       title: 'Gemini API Key',
                       subtitle: 'Enter your personal Gemini API key.',
                       controller: _apiKeyController,
-                      placeholder: '•' * 39,
+                      // placeholder: '•' * 39,
                       isPassword: true,
                       isPasswordVisible: _isApiKeyVisible,
                       onVisibilityToggle: () {
