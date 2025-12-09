@@ -142,7 +142,7 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
       children: [
         // Header with back button
         Padding(
-          padding: EdgeInsets.all(16.w),
+          padding: 16.padAll,
           child: Row(
             children: [
               IconButton(
@@ -225,7 +225,7 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
 
         // Commit count
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w),
+          padding: 24.padH,
           child: Row(
             children: [
               Text(
@@ -272,7 +272,7 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
                 )
               : ListView.builder(
                   controller: _scrollController,
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
+                  padding: 24.padH,
                   itemCount: _commits.length + (_hasMore ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (index == _commits.length) {
