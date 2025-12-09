@@ -1633,6 +1633,92 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
     }
   }
 
+  Future<void> _mergeBranch(String branchName) async {
+    if (branchName == widget.currentBranch) return;
+
+    // Confirm merge
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.semanticColors.background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+        title: Text(
+          'Merge Branch',
+          style: TextStyle(color: ctx.semanticColors.textPrimary),
+        ),
+        content: RichText(
+          text: TextSpan(
+            style: TextStyle(
+              color: ctx.semanticColors.textSecondary,
+              fontSize: 14.sp,
+            ),
+            children: [
+              const TextSpan(text: 'Merge '),
+              TextSpan(
+                text: branchName,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: ctx.semanticColors.primary,
+                ),
+              ),
+              const TextSpan(text: ' into '),
+              TextSpan(
+                text: widget.currentBranch,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: ctx.semanticColors.textPrimary,
+                ),
+              ),
+              const TextSpan(text: '?'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: ctx.semanticColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              'Merge',
+              style: TextStyle(color: ctx.semanticColors.primary),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() => _isLoading = true);
+    try {
+      final gitService = ref.read(gitServiceProvider);
+      final result = await gitService.merge(widget.projectPath, branchName);
+      widget.onBranchChanged();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result), backgroundColor: Colors.green),
+        );
+      }
+    } catch (e) {
+      debugPrint('Error merging branch: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$e'.replaceAll('Exception: ', '')),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final branchesAsync = ref.watch(branchListProvider(widget.projectPath));
@@ -1641,7 +1727,8 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
       enabled: !_isLoading,
       tooltip: 'Switch branch',
       offset: Offset(0, 30.h),
-      color: context.semanticColors.cardBackground,
+      color: context.semanticColors.background,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8.r),
         side: BorderSide(color: context.semanticColors.border),
@@ -1649,6 +1736,9 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
       onSelected: (value) {
         if (value == '__create__') {
           _createBranch();
+        } else if (value.startsWith('__merge__:')) {
+          final branchToMerge = value.replaceFirst('__merge__:', '');
+          _mergeBranch(branchToMerge);
         } else {
           _switchBranch(value);
         }
@@ -1659,6 +1749,11 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
             : <String, List<String>>{'local': <String>[], 'remote': <String>[]};
         final localBranches = branches['local'] ?? <String>[];
         final remoteBranches = branches['remote'] ?? <String>[];
+
+        // Get other local branches (not current) for merge options
+        final otherBranches = localBranches
+            .where((b) => b != widget.currentBranch)
+            .toList();
 
         return [
           // Local branches section
@@ -1694,6 +1789,46 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
                           fontWeight: branch == widget.currentBranch
                               ? FontWeight.bold
                               : FontWeight.normal,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          // Merge section - only show if there are other branches to merge
+          if (otherBranches.isNotEmpty) ...[
+            const PopupMenuDivider(),
+            PopupMenuItem<String>(
+              enabled: false,
+              height: 30.h,
+              child: Text(
+                'MERGE INTO ${widget.currentBranch.toUpperCase()}',
+                style: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            ...otherBranches.map(
+              (branch) => PopupMenuItem<String>(
+                value: '__merge__:$branch',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.merge_type,
+                      size: 16.sp,
+                      color: context.semanticColors.primary,
+                    ),
+                    8.sW,
+                    Expanded(
+                      child: Text(
+                        branch,
+                        style: TextStyle(
+                          color: context.semanticColors.textPrimary,
+                          fontSize: 13.sp,
                         ),
                       ),
                     ),
