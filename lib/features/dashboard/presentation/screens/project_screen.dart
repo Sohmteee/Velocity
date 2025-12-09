@@ -819,6 +819,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         case 'unstash':
           result[keySet] = _handleUnstash;
           break;
+        case 'closeTab':
+          result[keySet] = _handleCloseTab;
+          break;
       }
     }
 

@@ -24,6 +24,7 @@ class SettingsModel {
     'undoCommit': 'Ctrl+Z',
     'stash': 'Ctrl+Shift+S',
     'unstash': 'Ctrl+Shift+U',
+    'closeTab': 'Ctrl+W',
   };
 
   const SettingsModel({
