@@ -64,7 +64,8 @@ class FlutterwaveService {
           'tx_ref': txRef,
           'amount': amount,
           'currency': currency,
-          'redirect_url': 'https://google.com', // Success redirect
+          'redirect_url':
+              'https://velocity.netlify.app/payment/callback', // Payment callback page
           'payment_plan': int.parse(
             planId,
           ), // Flutterwave uses numeric plan IDs
