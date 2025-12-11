@@ -15,8 +15,8 @@ import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
-import 'package:velocity/features/dashboard/presentation/screens/connect_repo_screen.dart';
 import 'package:velocity/features/dashboard/presentation/screens/commit_history_screen.dart';
+import 'package:velocity/features/dashboard/presentation/screens/connect_repo_screen.dart';
 import 'package:velocity/features/dashboard/presentation/screens/initialize_git_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_overview.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
@@ -109,6 +109,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   void dispose() {
     _debounceTimer?.cancel();
     _pollingTimer?.cancel();
+    _fetchTimer?.cancel();
     _autoCommitStatusSubscription?.cancel();
     _watcherSubscription?.cancel();
     _shortcutsFocusNode.dispose();
@@ -177,6 +178,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
 
   Timer? _debounceTimer;
   Timer? _pollingTimer;
+  Timer? _fetchTimer;
   StreamSubscription? _watcherSubscription;
 
   void _startListeningToWatcher() {
@@ -197,15 +199,27 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       }
     });
 
-    // 2. Polling Fallback (Secondary)
-    // Poll every 5 seconds to catch any missed events or external changes
+    // 2. Polling Fallback (Secondary) - extended to 30 seconds
+    // File watcher handles immediate changes, this is just for missed events
     _pollingTimer?.cancel();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+    _pollingTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted && !_isAutoCommitting && !_isLoading) {
-        // Only refresh status (fast), don't force sync (slow fetch)
+        // Only refresh status (fast local operation)
         ref.invalidate(projectStatusProvider(widget.project.path));
       }
     });
+
+    // 3. Periodic fetch (every 60 seconds) - to check for remote changes
+    _fetchTimer?.cancel();
+    _fetchTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (mounted && !_isAutoCommitting && !_isLoading) {
+        // Fetch remote updates in background
+        ref.read(fetchRemoteProvider(widget.project.path));
+      }
+    });
+
+    // Initial fetch on load
+    ref.read(fetchRemoteProvider(widget.project.path));
   }
 
   void _handleFileChange(String path) async {

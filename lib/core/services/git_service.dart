@@ -14,20 +14,37 @@ class GitService {
   final _commitController = StreamController<String>.broadcast();
   final _lock = Mutex();
 
-  /// Cache of open repositories for performance
+  /// Cache of open repositories for performance (LRU-style with max 5 repos)
   final Map<String, Repository> _repoCache = {};
+  final List<String> _repoCacheOrder = []; // Track access order for LRU
+  static const int _maxCacheSize = 5;
 
   Stream<String> get onCommit => _commitController.stream;
 
   GitService();
 
-  /// Get or open a repository (cached for performance)
+  /// Get or open a repository (cached with LRU eviction)
   Repository _getRepo(String path) {
     if (_repoCache.containsKey(path)) {
+      // Move to end of LRU order (most recently used)
+      _repoCacheOrder.remove(path);
+      _repoCacheOrder.add(path);
       return _repoCache[path]!;
     }
+
+    // Evict oldest if cache is full
+    while (_repoCache.length >= _maxCacheSize && _repoCacheOrder.isNotEmpty) {
+      final oldestPath = _repoCacheOrder.removeAt(0);
+      try {
+        _repoCache[oldestPath]?.free();
+      } catch (_) {}
+      _repoCache.remove(oldestPath);
+      debugPrint('GitService: Evicted cached repo: $oldestPath');
+    }
+
     final repo = Repository.open(path);
     _repoCache[path] = repo;
+    _repoCacheOrder.add(path);
     return repo;
   }
 
@@ -36,6 +53,7 @@ class GitService {
     if (_repoCache.containsKey(path)) {
       _repoCache[path]!.free();
       _repoCache.remove(path);
+      _repoCacheOrder.remove(path);
     }
   }
 
@@ -47,6 +65,7 @@ class GitService {
       } catch (_) {}
     }
     _repoCache.clear();
+    _repoCacheOrder.clear();
     _commitController.close();
   }
 
@@ -638,7 +657,7 @@ class GitService {
         return [];
       }
 
-      final output = result.stdout.toString().trim();
+      final output = result.stdout.toString();
       if (output.isEmpty) {
         stopwatch.stop();
         debugPrint(

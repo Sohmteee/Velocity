@@ -64,6 +64,8 @@ final autoCommitServiceProvider = Provider<AutoCommitService>((ref) {
 
 final recentCommitsProvider =
     FutureProvider.family<List<Map<String, String>>, String>((ref, path) async {
+      // Keep alive to avoid re-fetching on every widget rebuild
+      ref.keepAlive();
       final gitService = ref.watch(gitServiceProvider);
       return await gitService.getRecentCommits(path);
     });
@@ -82,9 +84,8 @@ final projectStatusProvider = FutureProvider.family<List<String>, String>((
   ref,
   path,
 ) async {
-  // Subscribe to changes for this project
-  ref.watch(projectWatcherProvider(path));
-
+  // Don't watch projectWatcherProvider here - it causes infinite rebuild loops
+  // Instead, rely on explicit invalidation when files change
   final gitService = ref.watch(gitServiceProvider);
   return await gitService.getStatus(path);
 });
@@ -140,19 +141,18 @@ final repoCreationDateProvider = FutureProvider.family<DateTime?, String>((
 });
 
 // Sync status provider - tracks ahead/behind commits relative to remote
+// NOTE: This does NOT fetch - it only reads local refs. Call fetchRemoteProvider first.
 final syncStatusProvider = FutureProvider.family<Map<String, int>?, String>((
   ref,
   path,
 ) async {
+  ref.keepAlive(); // Cache the result
   final gitService = ref.watch(gitServiceProvider);
   try {
-    // Fetch first to get latest remote info
-    await gitService.runGitCommand(['fetch', 'origin'], path);
-
     // Get current branch
     final branch = await gitService.getCurrentBranch(path);
 
-    // Get ahead/behind counts
+    // Get ahead/behind counts using existing local refs
     final result = await gitService.runGitCommand([
       'rev-list',
       '--left-right',
@@ -174,12 +174,28 @@ final syncStatusProvider = FutureProvider.family<Map<String, int>?, String>((
   }
 });
 
+/// Explicit fetch provider - call this only when user requests sync
+/// or periodically (every 60 seconds max)
+final fetchRemoteProvider = FutureProvider.family<void, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  try {
+    await gitService.runGitCommand(['fetch', 'origin'], path);
+    // After fetch, invalidate sync status to show new ahead/behind
+    ref.invalidate(syncStatusProvider(path));
+  } catch (e) {
+    debugPrint('Fetch Error: $e');
+  }
+});
+
 final commitActivityProvider = FutureProvider.family<Map<String, int>, String>((
   ref,
   path,
 ) async {
-  // Watch recentCommitsProvider to auto-refresh when commits change
-  ref.watch(recentCommitsProvider(path));
+  ref.keepAlive(); // Cache - this is expensive to compute
+  // Don't watch recentCommitsProvider - rely on explicit invalidation
   final gitService = ref.watch(gitServiceProvider);
   return await gitService.getCommitActivity(path);
 });
@@ -188,6 +204,7 @@ final totalCommitCountProvider = FutureProvider.family<int, String>((
   ref,
   path,
 ) async {
+  ref.keepAlive(); // Cache - rarely changes
   final gitService = ref.watch(gitServiceProvider);
   return await gitService.getTotalCommitCount(path);
 });
@@ -211,12 +228,19 @@ final branchListProvider =
     });
 
 final sortedProjectsProvider = FutureProvider<List<Project>>((ref) async {
+  ref.keepAlive(); // Cache results to avoid re-sorting on every rebuild
   final projects = ref.watch(recentProjectsProvider);
+
+  // Fetch commit dates in parallel with timeout
   final futures = projects.map((project) async {
     try {
-      final commits = await ref.watch(
-        recentCommitsProvider(project.path).future,
-      );
+      // Use a timeout to prevent slow repos from blocking
+      final commits = await ref
+          .watch(recentCommitsProvider(project.path).future)
+          .timeout(
+            const Duration(seconds: 2),
+            onTimeout: () => <Map<String, String>>[],
+          );
       final date = commits.isNotEmpty && commits.first['date'] != null
           ? DateTime.parse(commits.first['date']!)
           : DateTime.fromMillisecondsSinceEpoch(0);
