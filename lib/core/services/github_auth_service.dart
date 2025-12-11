@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
 
-import 'package:app_links/app_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -19,9 +18,6 @@ class GitHubAuthService {
   final _storage = const FlutterSecureStorage();
   static const _tokenKey = 'github_access_token';
 
-  AppLinks? _appLinks;
-  StreamSubscription? _linkSubscription;
-
   Future<String?> getAccessToken() async {
     return await _storage.read(key: _tokenKey);
   }
@@ -35,47 +31,21 @@ class GitHubAuthService {
     return token != null;
   }
 
+  /// Authenticate with GitHub OAuth
+  /// Flow: App opens GitHub auth -> GitHub redirects to web callback page
+  /// -> Web callback page sends code to localhost:4321 -> App receives code
   Future<String?> authenticate() async {
-    // Check if redirect URI is web-based (https) or localhost
-    final isWebCallback = GitHubConfig.redirectUri.startsWith('https://');
-
-    if (isWebCallback) {
-      return _authenticateWithDeepLink();
-    } else {
-      return _authenticateWithLocalServer();
-    }
-  }
-
-  /// New approach: Use deep links with web callback
-  /// Flow: GitHub -> Web callback page -> velocity:// deep link -> App
-  Future<String?> _authenticateWithDeepLink() async {
+    HttpServer? server;
     try {
-      _appLinks = AppLinks();
-      final completer = Completer<String?>();
+      // Start a local server to receive the code from the web callback page
+      server = await HttpServer.bind(
+        InternetAddress.loopbackIPv4,
+        4321,
+        shared: true,
+      );
+      developer.log('Listening on localhost:${server.port}');
 
-      // Listen for incoming deep links
-      _linkSubscription = _appLinks!.uriLinkStream.listen((Uri uri) async {
-        developer.log('Received deep link: $uri');
-
-        // Handle velocity://auth/callback?code=xxx
-        if (uri.scheme == 'velocity' && uri.host == 'auth') {
-          final code = uri.queryParameters['code'];
-          if (code != null && !completer.isCompleted) {
-            developer.log('Got authorization code from deep link');
-
-            // Exchange the code for an access token
-            final token = await _exchangeCodeForToken(code);
-
-            // Bring the app to the foreground
-            await windowManager.show();
-            await windowManager.focus();
-
-            completer.complete(token);
-          }
-        }
-      });
-
-      // Construct the authorization URL (GitHub redirects to web callback)
+      // Construct the authorization URL
       final authUrl = Uri.https('github.com', '/login/oauth/authorize', {
         'client_id': GitHubConfig.clientId,
         'redirect_uri': GitHubConfig.redirectUri,
@@ -91,45 +61,11 @@ class GitHubAuthService {
         throw 'Could not launch $authUrl';
       }
 
-      // Also start a local server as fallback (for web page redirect)
-      _startFallbackServer(completer);
-
-      // Wait for the deep link or timeout after 5 minutes
-      final token = await completer.future.timeout(
-        const Duration(minutes: 5),
-        onTimeout: () {
-          developer.log('GitHub auth timed out');
-          return null;
-        },
-      );
-
-      // Clean up
-      await _linkSubscription?.cancel();
-      _linkSubscription = null;
-
-      return token;
-    } catch (e) {
-      developer.log('GitHub Auth Error: $e');
-      await _linkSubscription?.cancel();
-      rethrow;
-    }
-  }
-
-  /// Start a fallback localhost server in case deep links don't work
-  Future<void> _startFallbackServer(Completer<String?> completer) async {
-    HttpServer? server;
-    try {
-      server = await HttpServer.bind(
-        InternetAddress.loopbackIPv4,
-        4321,
-        shared: true,
-      );
-      developer.log('Fallback server listening on localhost:${server.port}');
-
-      server.listen((request) async {
+      // Wait for the redirect from web callback page to localhost
+      await for (final request in server) {
         final code = request.uri.queryParameters['code'];
-        if (code != null && !completer.isCompleted) {
-          developer.log('Got authorization code from localhost fallback');
+        if (code != null) {
+          developer.log('Received authorization code from web callback');
 
           // Exchange the code for an access token
           final token = await _exchangeCodeForToken(code);
@@ -140,69 +76,13 @@ class GitHubAuthService {
             ..headers.contentType = ContentType.html
             ..write(_successHtml);
           await request.response.close();
-          await server?.close();
+
+          await server.close();
 
           // Bring the app to the foreground
           await windowManager.show();
           await windowManager.focus();
 
-          completer.complete(token);
-        } else {
-          request.response
-            ..statusCode = HttpStatus.badRequest
-            ..write('Authorization code not found.');
-          await request.response.close();
-        }
-      });
-
-      // Close server after 5 minutes
-      Future.delayed(const Duration(minutes: 5), () {
-        if (!completer.isCompleted) {
-          server?.close();
-        }
-      });
-    } catch (e) {
-      developer.log('Fallback server error: $e');
-    }
-  }
-
-  /// Old approach: Use local HTTP server only
-  Future<String?> _authenticateWithLocalServer() async {
-    HttpServer? server;
-    try {
-      server = await HttpServer.bind(
-        InternetAddress.loopbackIPv4,
-        4321,
-        shared: true,
-      );
-      developer.log('Listening on localhost:${server.port}');
-
-      final authUrl = Uri.https('github.com', '/login/oauth/authorize', {
-        'client_id': GitHubConfig.clientId,
-        'redirect_uri': GitHubConfig.redirectUri,
-        'scope': GitHubConfig.scope,
-      });
-
-      if (await canLaunchUrl(authUrl)) {
-        await launchUrl(authUrl, mode: LaunchMode.externalApplication);
-      } else {
-        throw 'Could not launch $authUrl';
-      }
-
-      await for (final request in server) {
-        final code = request.uri.queryParameters['code'];
-        if (code != null) {
-          final token = await _exchangeCodeForToken(code);
-
-          request.response
-            ..statusCode = HttpStatus.ok
-            ..headers.contentType = ContentType.html
-            ..write(_successHtml);
-          await request.response.close();
-
-          await server.close();
-          await windowManager.show();
-          await windowManager.focus();
           return token;
         } else {
           request.response
