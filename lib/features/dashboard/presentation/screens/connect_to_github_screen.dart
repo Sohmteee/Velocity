@@ -73,7 +73,10 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
       // 5. Restore active tab path so DashboardScreen knows what to show
       ref.read(activeTabPathProvider.notifier).set(projectPath);
 
-      // 6. Navigate back to project
+      // 6. Invalidate recent commits to show the initial commit
+      ref.invalidate(recentCommitsProvider(projectPath));
+
+      // 7. Navigate back to project
       ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
     } catch (e) {
       // Error is already set in state, but we can show a snackbar or just let the UI show the error message
