@@ -126,7 +126,7 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
                   ),
                   const SizedBox(width: 16),
                   Text(
-                    'Closing application...',
+                    'Saving changes...',
                     style: TextStyle(
                       color: Theme.of(context).textTheme.bodyMedium?.color,
                     ),
