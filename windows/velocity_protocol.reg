@@ -1,0 +1,15 @@
+Windows Registry Editor Version 5.00
+
+; This file registers the velocity:// URL scheme for the Velocity app
+; Run with admin privileges: Right-click -> Merge, or use regedit
+
+[HKEY_CLASSES_ROOT\velocity]
+@="URL:Velocity Protocol"
+"URL Protocol"=""
+
+[HKEY_CLASSES_ROOT\velocity\shell]
+
+[HKEY_CLASSES_ROOT\velocity\shell\open]
+
+[HKEY_CLASSES_ROOT\velocity\shell\open\command]
+@="\"C:\\Program Files\\Velocity\\Velocity.exe\" \"%1\""
