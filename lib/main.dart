@@ -102,45 +102,52 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
 
   @override
   void onWindowClose() async {
-    // Show a closing dialog to prevent user from thinking app is lagging
-    if (mounted) {
-      final context = _navigatorKey.currentContext;
-      if (context != null && context.mounted) {
-        showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => PopScope(
-            canPop: false,
-            child: AlertDialog(
-              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              content: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  const SizedBox(width: 16),
-                  Text(
-                    'Saving changes...',
-                    style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyMedium?.color,
+    // Check if user is logged in
+    final authService = ref.read(authServiceProvider);
+    final isLoggedIn = authService.currentUser != null;
+
+    // Only show dialog and save if user is logged in
+    if (isLoggedIn) {
+      // Show a closing dialog to prevent user from thinking app is lagging
+      if (mounted) {
+        final context = _navigatorKey.currentContext;
+        if (context != null && context.mounted) {
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) => PopScope(
+              canPop: false,
+              child: AlertDialog(
+                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                content: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 16),
+                    Text(
+                      'Saving changes...',
+                      style: TextStyle(
+                        color: Theme.of(context).textTheme.bodyMedium?.color,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
+          );
+        }
       }
-    }
 
-    // Stop the usage tracking session
-    await ref.read(usageTrackerServiceProvider).stopSession();
+      // Stop the usage tracking session (saves data to cloud)
+      await ref.read(usageTrackerServiceProvider).stopSession();
+    }
 
     // Destroy the window
     await windowManager.destroy();
