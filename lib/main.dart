@@ -36,6 +36,9 @@ void main() async {
   // No Firebase SDK initialization needed - using HTTP-based Firestore
   await windowManager.ensureInitialized();
 
+  // Set window icon for taskbar
+  await windowManager.setIcon('assets/app_icon.ico');
+
   // Initialize Local Notifier
   await localNotifier.setup(
     appName: 'Velocity',
