@@ -51,3 +51,9 @@ flutter:
     - assets/icon/
     - assets/svg/
     - assets/app_icon.ico
+
+flutter_launcher_icons:
+  windows:
+    generate: true
+    image_path: "assets/icon/icon.png"
+    icon_size: 256
