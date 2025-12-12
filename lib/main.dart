@@ -37,7 +37,7 @@ void main() async {
   await windowManager.ensureInitialized();
 
   // Set window icon for taskbar
-  await windowManager.setIcon('assets/app_icon.ico');
+  await windowManager.setIcon('assets/icon/icon.png');
 
   // Initialize Local Notifier
   await localNotifier.setup(
