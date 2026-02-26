@@ -8,10 +8,11 @@
 
 ## 🚀 Features
 
-* **🤖 AI-Powered Commit Messages**: Leverage Google's Gemini AI to automatically generate concise and descriptive commit messages based on your file changes.
-* **🔄 Smart Auto-Commit**: Optional background service to automatically commit changes, keeping your history granular and safe.
+* **🤖 AI-Powered Commit Messages**: Leverage Google's Gemini AI to automatically generate concise and descriptive commit messages. Configure **up to 5 API keys** for automatic rate-limit and timeout fallbacks!
+* **🔄 Smart Automation**: Enjoy independent background services for **Auto-Commit** (AI generation) and **Auto-Push**, keeping your history granular and safe with complete control.
 * **🐙 GitHub Integration**: Seamlessly connect, clone, and manage your GitHub repositories directly from the app.
-* **📊 Project Dashboard**: A centralized hub to manage all your local and remote projects with real-time status updates.
+* **⌨️ Global Keyboard Shortcuts**: Speed up your workflow with customizable hotkeys for staging, committing, pushing, and a universal `Ctrl + ,` shortcut to instantly open Settings.
+* **📊 Project Dashboard**: A centralized hub to manage all your local and remote projects with real-time status updates and **drag-and-drop reorderable tabs**.
 * **👀 Real-time File Watching**: Automatically detects file changes and updates the UI instantly.
 * **🖥️ Native Desktop Experience**: Built for performance and aesthetics on Windows (and macOS/Linux compatible).
 * **💻 Integrated Terminal**: Execute custom Git commands without leaving the application.
