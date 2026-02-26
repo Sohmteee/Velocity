@@ -495,7 +495,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(),
+            const CircularProgressIndicator(),
             16.sH,
             Text(
               "Generating commit message...",

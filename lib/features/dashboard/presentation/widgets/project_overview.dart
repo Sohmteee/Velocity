@@ -188,7 +188,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                     child: _buildCard(
                                       title:
                                           'Changes (${unstaged.length.formatted})',
-                                      headerAction: Row(
+                                      headerAction: const Row(
                                         children: [
                                           // Actions...
                                         ],

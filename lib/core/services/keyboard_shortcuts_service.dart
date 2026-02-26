@@ -35,6 +35,11 @@ class UnstashIntent extends Intent {
   const UnstashIntent();
 }
 
+/// Intent to open settings
+class OpenSettingsIntent extends Intent {
+  const OpenSettingsIntent();
+}
+
 // ============================================================
 // KEYBOARD SHORTCUTS SERVICE
 // ============================================================
@@ -101,6 +106,7 @@ class KeyboardShortcutsService {
       'undoCommit': const UndoCommitIntent(),
       'stash': const StashIntent(),
       'unstash': const UnstashIntent(),
+      'openSettings': const OpenSettingsIntent(),
     };
 
     for (final entry in shortcuts.entries) {
@@ -184,6 +190,7 @@ class KeyboardShortcutsService {
     'esc': LogicalKeyboardKey.escape,
     'backspace': LogicalKeyboardKey.backspace,
     'delete': LogicalKeyboardKey.delete,
+    ',': LogicalKeyboardKey.comma,
   };
 
   /// Reverse mapping for formatting
@@ -205,5 +212,6 @@ class KeyboardShortcutsService {
       LogicalKeyboardKey(0x00000000041 + i): String.fromCharCode(0x41 + i),
     // Numbers
     for (var i = 0; i < 10; i++) LogicalKeyboardKey(0x00000000030 + i): '$i',
+    LogicalKeyboardKey.comma: ',',
   };
 }

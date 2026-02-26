@@ -402,6 +402,11 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
     state = state.where((p) => p.path != path).toList();
     _saveTabs();
   }
+
+  void setTabs(List<Project> tabs) {
+    state = tabs;
+    _saveTabs();
+  }
 }
 
 final projectTabsProvider =

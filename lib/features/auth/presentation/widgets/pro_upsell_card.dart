@@ -11,8 +11,7 @@ class ProUpsellCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    final isPro = settings.isPro;
+    final isPro = ref.watch(settingsProvider.select((s) => s.isPro));
 
     if (isPro) return const SizedBox.shrink();
 

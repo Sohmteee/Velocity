@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:velocity/core/providers/git_providers.dart';
+import 'package:velocity/core/services/keyboard_shortcuts_service.dart';
 import 'package:velocity/core/services/update_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
@@ -17,6 +18,7 @@ import 'package:velocity/features/dashboard/presentation/widgets/project_sidebar
 import 'package:velocity/features/dashboard/presentation/widgets/tab_limit_warning_dialog.dart';
 import 'package:velocity/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:velocity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 import 'package:velocity/features/settings/presentation/screens/settings_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -63,16 +65,46 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           )
         : null;
 
-    return CallbackShortcuts(
-      bindings: {
+    final keyboardShortcuts = ref.watch(
+      settingsProvider.select((s) => s.keyboardShortcuts),
+    );
+
+    Map<ShortcutActivator, VoidCallback> buildGlobalShortcuts() {
+      final bindings = <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.keyN, control: true): () {
           _pickProjectFolder();
         },
-        const SingleActivator(LogicalKeyboardKey.comma, control: true): () {
-          ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.settings);
-          ref.read(activeTabPathProvider.notifier).set(null);
-        },
-      },
+      };
+
+      // Fallback default if not mapped otherwise
+      bindings[const SingleActivator(
+        LogicalKeyboardKey.comma,
+        control: true,
+      )] = () {
+        ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.settings);
+        ref.read(activeTabPathProvider.notifier).set(null);
+      };
+
+      // Apply customize shortcuts
+      for (final entry in keyboardShortcuts.entries) {
+        if (entry.key == 'openSettings') {
+          final keySet = KeyboardShortcutsService.parseShortcut(entry.value);
+          if (keySet != null) {
+            bindings[keySet] = () {
+              ref
+                  .read(dashboardTabProvider.notifier)
+                  .setTab(DashboardTab.settings);
+              ref.read(activeTabPathProvider.notifier).set(null);
+            };
+          }
+        }
+      }
+
+      return bindings;
+    }
+
+    return CallbackShortcuts(
+      bindings: buildGlobalShortcuts(),
       child: Focus(
         autofocus: true,
         child: Scaffold(

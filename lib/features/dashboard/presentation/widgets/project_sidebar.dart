@@ -86,68 +86,93 @@ class ProjectSidebar extends ConsumerWidget {
             ),
             8.sH,
             Expanded(
-              child: ListView.builder(
+              child: ReorderableListView.builder(
                 itemCount: activeProjects.length,
                 padding: EdgeInsets.zero,
+                buildDefaultDragHandles: false,
+                onReorder: (oldIndex, newIndex) {
+                  if (oldIndex < newIndex) {
+                    newIndex -= 1;
+                  }
+
+                  // activeProjects here is reversed from the actual state
+                  // e.g. state = [A, B, C], activeProjects = [C, B, A]
+                  // If user drags C (index 0) to A (index 2)
+                  // We need to mutate the underlying list and save it.
+
+                  final newActiveProjects = List<Project>.from(activeProjects);
+                  final item = newActiveProjects.removeAt(oldIndex);
+                  newActiveProjects.insert(newIndex, item);
+
+                  // Reverse back to match the underlying store expectation
+                  // where the right-most tab is structurally the last element
+                  ref
+                      .read(projectTabsProvider.notifier)
+                      .setTabs(newActiveProjects.reversed.toList());
+                },
                 itemBuilder: (context, index) {
                   final project = activeProjects[index];
                   final isActive = project.path == activePath;
-                  return _ActiveProjectItem(
-                    title: project.name,
-                    projectPath: project.path,
-                    isActive: isActive,
-                    onTap: () {
-                      if (!Directory(project.path).existsSync()) {
-                        SnackbarUtils.showError(
-                          context,
-                          message: 'Project path not found: ${project.path}',
-                        );
+                  return ReorderableDragStartListener(
+                    key: ValueKey(project.path),
+                    index: index,
+                    child: _ActiveProjectItem(
+                      title: project.name,
+                      projectPath: project.path,
+                      isActive: isActive,
+                      onTap: () {
+                        if (!Directory(project.path).existsSync()) {
+                          SnackbarUtils.showError(
+                            context,
+                            message: 'Project path not found: ${project.path}',
+                          );
+                          ref
+                              .read(projectTabsProvider.notifier)
+                              .closeTab(project.path);
+                          return;
+                        }
+                        ref
+                            .read(activeTabPathProvider.notifier)
+                            .set(project.path);
+                        ref.read(recentProjectsProvider.notifier).add(project);
+                        ref
+                            .read(dashboardTabProvider.notifier)
+                            .setTab(DashboardTab.project);
+                      },
+                      onClose: () {
+                        if (isActive) {
+                          // Determine which tab to open next
+                          final allProjects = ref.read(projectTabsProvider);
+                          final index = allProjects.indexWhere(
+                            (p) => p.path == project.path,
+                          );
+
+                          if (allProjects.length <= 1) {
+                            // Closing the last tab, go to Home
+                            ref
+                                .read(dashboardTabProvider.notifier)
+                                .setTab(DashboardTab.home);
+                            ref.read(activeTabPathProvider.notifier).set(null);
+                          } else {
+                            // User Rule:
+                            // 1. If first tab (index 0), go to next (index 1)
+                            // 2. If not first tab, go to previous (index - 1)
+                            Project nextProject;
+                            if (index == 0) {
+                              nextProject = allProjects[index + 1];
+                            } else {
+                              nextProject = allProjects[index - 1];
+                            }
+                            ref
+                                .read(activeTabPathProvider.notifier)
+                                .set(nextProject.path);
+                          }
+                        }
                         ref
                             .read(projectTabsProvider.notifier)
                             .closeTab(project.path);
-                        return;
-                      }
-                      ref
-                          .read(activeTabPathProvider.notifier)
-                          .set(project.path);
-                      ref.read(recentProjectsProvider.notifier).add(project);
-                      ref
-                          .read(dashboardTabProvider.notifier)
-                          .setTab(DashboardTab.project);
-                    },
-                    onClose: () {
-                      if (isActive) {
-                        // Determine which tab to open next
-                        final allProjects = ref.read(projectTabsProvider);
-                        final index = allProjects.indexWhere(
-                          (p) => p.path == project.path,
-                        );
-
-                        if (allProjects.length <= 1) {
-                          // Closing the last tab, go to Home
-                          ref
-                              .read(dashboardTabProvider.notifier)
-                              .setTab(DashboardTab.home);
-                          ref.read(activeTabPathProvider.notifier).set(null);
-                        } else {
-                          // User Rule:
-                          // 1. If first tab (index 0), go to next (index 1)
-                          // 2. If not first tab, go to previous (index - 1)
-                          Project nextProject;
-                          if (index == 0) {
-                            nextProject = allProjects[index + 1];
-                          } else {
-                            nextProject = allProjects[index - 1];
-                          }
-                          ref
-                              .read(activeTabPathProvider.notifier)
-                              .set(nextProject.path);
-                        }
-                      }
-                      ref
-                          .read(projectTabsProvider.notifier)
-                          .closeTab(project.path);
-                    },
+                      },
+                    ),
                   );
                 },
               ),

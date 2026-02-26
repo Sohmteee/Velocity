@@ -192,7 +192,7 @@ class ProfileScreen extends ConsumerWidget {
             icon: SvgPicture.asset(
               'assets/svg/user-logout.svg',
               height: 16.sp,
-              colorFilter: ColorFilter.mode(Colors.red, BlendMode.srcIn),
+              colorFilter: const ColorFilter.mode(Colors.red, BlendMode.srcIn),
             ),
             label: Text(
               'Log Out',

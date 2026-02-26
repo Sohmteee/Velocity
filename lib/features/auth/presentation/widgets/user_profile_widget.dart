@@ -22,8 +22,7 @@ class UserProfileWidget extends ConsumerWidget {
     final userAvatarUrl = user?.photoURL ?? '';
     final userName = user?.displayName ?? 'User';
 
-    final settings = ref.watch(settingsProvider);
-    final isPro = settings.isPro;
+    final isPro = ref.watch(settingsProvider.select((s) => s.isPro));
 
     if (!isLoggedIn) {
       return InkWell(
@@ -177,8 +176,7 @@ class UserProfileWidget extends ConsumerWidget {
     );
   }
 
-  
-   Future<void> _showLogoutConfirmation(
+  Future<void> _showLogoutConfirmation(
     BuildContext context,
     WidgetRef ref,
   ) async {

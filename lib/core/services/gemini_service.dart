@@ -16,21 +16,29 @@ class QuotaExceededException implements Exception {
 }
 
 class GeminiService {
+  int _currentKeyIndex = 0;
+
   Future<String> generateCommitMessage(
-    String apiKey,
+    String apiKeysString,
     String diff, {
     int truncationLimit = 5000,
     CommitStyle style = CommitStyle.standard,
     String? customPrompt,
   }) async {
-    if (apiKey.isEmpty) {
+    if (apiKeysString.isEmpty) {
       throw Exception('API Key is empty');
     }
 
-    final model = GenerativeModel(
-      model: 'gemini-flash-lite-latest',
-      apiKey: apiKey,
-    );
+    // Parse keys by splitting on newlines or commas and cleaning up whitespace
+    final availableKeys = apiKeysString
+        .split(RegExp(r'[\n,]'))
+        .map((k) => k.trim())
+        .where((k) => k.isNotEmpty)
+        .toList();
+
+    if (availableKeys.isEmpty) {
+      throw Exception('No valid API keys found');
+    }
 
     // Truncate diff to avoid hitting token limits and speed up processing
     String processedDiff = diff;
@@ -101,29 +109,70 @@ $processedDiff
 ''';
 
     final content = [Content.text(prompt)];
-    try {
-      developer.log('GeminiService: Sending request to Gemini API...');
 
-      final response = await model
-          .generateContent(content)
-          .timeout(const Duration(seconds: 10));
-
-      final text = response.text ?? 'Update files';
-      // Strip markdown code block syntax if present
-      return text.replaceAll(RegExp(r'^```.*$', multiLine: true), '').trim();
-    } catch (e) {
-      developer.log('GeminiService: Error generating content: $e');
-
-      // Check for quota exceeded errors
-      final errorMessage = e.toString().toLowerCase();
-      if (errorMessage.contains('quota') ||
-          errorMessage.contains('rate limit') ||
-          errorMessage.contains('resource exhausted') ||
-          errorMessage.contains('429')) {
-        throw QuotaExceededException();
-      }
-
-      throw Exception('Failed to generate commit message: $e');
+    // Ensure the index is within bounds before looping
+    if (_currentKeyIndex >= availableKeys.length) {
+      _currentKeyIndex = 0;
     }
+
+    int attempts = 0;
+    final maxAttempts = availableKeys.length;
+
+    while (attempts < maxAttempts) {
+      final activeKey = availableKeys[_currentKeyIndex];
+      final model = GenerativeModel(
+        model: 'gemini-flash-lite-latest',
+        apiKey: activeKey,
+      );
+
+      try {
+        developer.log(
+          'GeminiService: Sending request to Gemini API (Key Index: $_currentKeyIndex)...',
+        );
+
+        final response = await model
+            .generateContent(content)
+            .timeout(const Duration(seconds: 10));
+
+        final text = response.text ?? 'Update files';
+        // Strip markdown code block syntax if present
+        return text.replaceAll(RegExp(r'^```.*$', multiLine: true), '').trim();
+      } catch (e) {
+        developer.log('GeminiService: Error generating content: $e');
+
+        // Check for rate limit / quota errors
+        final errorMessage = e.toString().toLowerCase();
+        final isRateLimit =
+            errorMessage.contains('quota') ||
+            errorMessage.contains('rate limit') ||
+            errorMessage.contains('resource exhausted') ||
+            errorMessage.contains('429');
+
+        if (isRateLimit) {
+          developer.log(
+            'GeminiService: Rate limit hit on key $_currentKeyIndex. Attempting failover...',
+          );
+          attempts++;
+
+          if (attempts >= maxAttempts) {
+            developer.log('GeminiService: All API keys have been exhausted.');
+            throw QuotaExceededException(
+              'All configured API keys have exceeded their quotas.',
+            );
+          }
+
+          // Move to next key and loop
+          _currentKeyIndex = (_currentKeyIndex + 1) % availableKeys.length;
+          continue;
+        }
+
+        // If it's a different error, throw immediately (e.g., network error)
+        throw Exception('Failed to generate commit message: $e');
+      }
+    }
+
+    throw Exception(
+      'Failed to generate commit message after multiple attempts.',
+    );
   }
 }

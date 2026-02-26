@@ -296,9 +296,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   children: [
                     _buildInputRow(
                       title: 'Gemini API Key',
-                      subtitle: 'Enter your personal Gemini API key.',
+                      subtitle:
+                          'Enter Gemini API keys (one per line, up to 5).\nThe system will fallback automatically.',
                       controller: _apiKeyController,
-                      // placeholder: '•' * 39,
+                      placeholder: 'AIzaSy...\nAIzaSy...\nAIzaSy...',
                       isPassword: true,
                       isPasswordVisible: _isApiKeyVisible,
                       onVisibilityToggle: () {
@@ -938,7 +939,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   value: value,
                   dropdownColor: context.semanticColors.background,
                   focusColor: context.semanticColors.background,
-                  icon: SizedBox.shrink(),
+                  icon: const SizedBox.shrink(),
                   style: TextStyle(
                     color: context.semanticColors.textPrimary,
                     fontSize: 13.sp,
@@ -1017,39 +1018,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ValueChanged<String>? onChanged,
     String? errorText,
   }) {
+    // If it's the API key field, allow multiple lines
+    final isApiKeyField = title == 'Gemini API Key';
+    final maxLines = isApiKeyField ? 5 : 1;
+    // Cannot obscure multi-line text fields in Flutter easily, so if it's multiline, we don't obscure.
+    final obscureText = isPassword && !isPasswordVisible && maxLines == 1;
+
     return Container(
-      key: title == 'Gemini API Key' ? _apiKeyInputKey : null,
+      key: isApiKeyField ? _apiKeyInputKey : null,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: context.semanticColors.textPrimary,
-                  fontSize: 13.sp, // Reduced font size
-                  fontWeight: FontWeight.w500,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: context.semanticColors.textPrimary,
+                    fontSize: 13.sp, // Reduced font size
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-              4.sH,
-              Text(
-                subtitle,
-                style: TextStyle(
-                  color: context.semanticColors.textSecondary,
-                  fontSize: 11.sp, // Reduced font size
+                4.sH,
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: context.semanticColors.textSecondary,
+                    fontSize: 11.sp, // Reduced font size
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+          16.sW,
           SizedBox(
-            width: 280.w, // Increased width
+            width: 320.w, // Increased width
             child: TextField(
               controller: controller,
               onChanged: onChanged,
-              obscureText: isPassword && !isPasswordVisible,
+              obscureText: obscureText,
               textAlignVertical: TextAlignVertical.center,
+              maxLines: maxLines,
+              minLines: isApiKeyField ? 3 : 1,
               style: TextStyle(
                 color: context.semanticColors.textPrimary,
                 fontSize: 13.sp,
@@ -1065,7 +1077,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 fillColor: context.semanticColors.sidebarBackground,
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 12.w,
-                  vertical: 6.h,
+                  vertical: 12.h,
                 ),
                 suffixIcon: isPassword
                     ? IconButton(
@@ -1076,7 +1088,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           color: context.semanticColors.textSecondary,
                           size: 20.sp,
                         ),
-                        onPressed: onVisibilityToggle,
+                        // Only allow toggle if it's actually obscurable
+                        onPressed: maxLines == 1 ? onVisibilityToggle : null,
                       )
                     : null,
                 border: OutlineInputBorder(
@@ -1114,6 +1127,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'stash': 'Stash Changes',
       'unstash': 'Pop Stash',
       'closeTab': 'Close Current Tab',
+      'openSettings': 'Open Settings',
     };
 
     return shortcutLabels.entries.map((entry) {
@@ -1209,6 +1223,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'stash': 'Stash Changes',
       'unstash': 'Pop Stash',
       'closeTab': 'Close Current Tab',
+      'openSettings': 'Open Settings',
     };
 
     // Check if a shortcut is already used by another action

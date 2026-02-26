@@ -25,6 +25,7 @@ class SettingsModel {
     'stash': 'Ctrl+Shift+S',
     'unstash': 'Ctrl+Shift+U',
     'closeTab': 'Ctrl+W',
+    'openSettings': 'Ctrl+,',
   };
 
   const SettingsModel({

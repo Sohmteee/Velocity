@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -73,6 +75,7 @@ class VelocityApp extends ConsumerStatefulWidget {
 
 class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  Timer? _resizeDebouncer;
 
   @override
   void initState() {
@@ -93,11 +96,22 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
 
   @override
   void dispose() {
+    _resizeDebouncer?.cancel();
     // Dispose services to prevent memory leaks
     ref.read(usageTrackerServiceProvider).dispose();
     ref.read(authServiceProvider).dispose();
     windowManager.removeListener(this);
     super.dispose();
+  }
+
+  @override
+  void onWindowResize() {
+    if (_resizeDebouncer?.isActive ?? false) _resizeDebouncer!.cancel();
+    _resizeDebouncer = Timer(const Duration(milliseconds: 150), () {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
   @override
@@ -155,12 +169,13 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(settingsProvider);
+    final themeModeStr = ref.watch(settingsProvider.select((s) => s.themeMode));
+    final fontSizeStr = ref.watch(settingsProvider.select((s) => s.fontSize));
     // Watch the onboarding state
     final hasSeenOnboarding = ref.watch(onboardingCompletedProvider);
 
     ThemeMode themeMode;
-    switch (settings.themeMode) {
+    switch (themeModeStr) {
       case 'Light':
         themeMode = ThemeMode.light;
         break;
@@ -174,7 +189,7 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
     }
 
     double textScaleFactor;
-    switch (settings.fontSize) {
+    switch (fontSizeStr) {
       case 'Small':
         textScaleFactor = 0.75;
         break;
