@@ -21,7 +21,7 @@ class AutoCommitService {
 
   AutoCommitService(this._ref, this._gitService, this._geminiService) {
     // Listen for interval changes to update timers
-    _ref.listen<String>(settingsProvider.select((s) => s.autoCommitInterval), (
+    _ref.listen<String>(settingsProvider.select((s) => s.autoPushInterval), (
       previous,
       next,
     ) {
@@ -36,13 +36,13 @@ class AutoCommitService {
       }
     });
 
-    // Listen for autoCommit enable/disable
-    _ref.listen<bool>(settingsProvider.select((s) => s.autoCommit), (
+    // Listen for autoPush enable/disable
+    _ref.listen<bool>(settingsProvider.select((s) => s.autoPush), (
       previous,
       next,
     ) {
       if (previous != next) {
-        debugPrint('AutoCommitService: Auto-commit enabled changed to $next');
+        debugPrint('AutoCommitService: Auto-push enabled changed to $next');
         if (next) {
           // Enabled: Restart timers for all active projects?
           // We don't track "active projects" here easily, but we can restart existing timers if any were paused?
@@ -114,12 +114,12 @@ class AutoCommitService {
   void _startTimer(String path) {
     final settings = _ref.read(settingsProvider);
 
-    if (!settings.autoCommit) {
-      debugPrint('AutoCommitService: Auto-commit is disabled.');
+    if (!settings.autoPush) {
+      debugPrint('AutoCommitService: Auto-push is disabled.');
       return;
     }
 
-    final intervalStr = settings.autoCommitInterval;
+    final intervalStr = settings.autoPushInterval;
 
     debugPrint(
       'AutoCommitService: Attempting to start timer. Interval setting: "$intervalStr"',
@@ -159,7 +159,7 @@ class AutoCommitService {
   Future<void> _handleTimerFired(String path) async {
     final settings = _ref.read(settingsProvider);
 
-    if (settings.notifyBeforeAutoCommit) {
+    if (settings.notifyBeforeAutoPush) {
       await _triggerNotification(path);
     } else {
       debugPrint(
@@ -180,8 +180,8 @@ class AutoCommitService {
 
       final notification = LocalNotification(
         identifier: 'autocommit_$sanitizedPath',
-        title: 'Auto-Commit Ready 🚀',
-        body: 'Changes detected. Ready to auto-commit and push?',
+        title: 'Auto-Push Ready 🚀',
+        body: 'Changes detected. Ready to push?',
         actions: [
           LocalNotificationAction(text: 'Proceed'),
           LocalNotificationAction(text: 'Snooze'),
@@ -237,13 +237,22 @@ class AutoCommitService {
     debugPrint('AutoCommitService: Performing auto-commit for $path');
     final settings = _ref.read(settingsProvider);
 
+    if (!settings.autoCommit) {
+      debugPrint(
+        'AutoCommitService: Auto-commit is disabled. Prompting manual commit dialog.',
+      );
+      _isCommitting[path] = false;
+      _commitRequestController.add(path); // Route manual prompt
+      return;
+    }
+
     if (settings.apiKey.isEmpty) {
       debugPrint('AutoCommitService: API Key missing. Aborting.');
       if (_hasNotifiedMissingKey[path] != true) {
         _showNotification(
           path,
-          'Auto-Commit Failed',
-          'Gemini API Key is missing. Please check settings.',
+          'Auto-Push Failed',
+          'Gemini API Key is missing. Please check settings to use auto commit generation.',
         );
         _hasNotifiedMissingKey[path] = true;
       }

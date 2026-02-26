@@ -7,8 +7,9 @@ class SettingsRepository {
   static const String _themeKey = 'theme_mode';
   static const String _openLastProjectKey = 'open_last_project';
   static const String _autoCommitKey = 'auto_commit';
-  static const String _autoCommitIntervalKey = 'auto_commit_interval';
-  static const String _notifyBeforeAutoCommitKey = 'notify_before_auto_commit';
+  static const String _autoPushKey = 'auto_push';
+  static const String _autoPushIntervalKey = 'auto_push_interval';
+  static const String _notifyBeforeAutoPushKey = 'notify_before_auto_push';
   static const String _diffTruncationLevelKey = 'diff_truncation_level';
   static const String _apiKeyKey = 'api_key';
   static const String _fontSizeKey = 'font_size';
@@ -57,9 +58,9 @@ class SettingsRepository {
       themeMode: prefs.getString(_themeKey) ?? 'System',
       openLastProject: prefs.getBool(_openLastProjectKey) ?? true,
       autoCommit: prefs.getBool(_autoCommitKey) ?? false,
-      autoCommitInterval:
-          prefs.getString(_autoCommitIntervalKey) ?? '15 Minutes',
-      notifyBeforeAutoCommit: prefs.getBool(_notifyBeforeAutoCommitKey) ?? true,
+      autoPush: prefs.getBool(_autoPushKey) ?? false,
+      autoPushInterval: prefs.getString(_autoPushIntervalKey) ?? '15 Minutes',
+      notifyBeforeAutoPush: prefs.getBool(_notifyBeforeAutoPushKey) ?? true,
       diffTruncationLevel: prefs.getString(_diffTruncationLevelKey) ?? 'Medium',
       apiKey: apiKey,
       fontSize: prefs.getString(_fontSizeKey) ?? 'Medium',
@@ -87,10 +88,11 @@ class SettingsRepository {
     await prefs.setString(_themeKey, settings.themeMode);
     await prefs.setBool(_openLastProjectKey, settings.openLastProject);
     await prefs.setBool(_autoCommitKey, settings.autoCommit);
-    await prefs.setString(_autoCommitIntervalKey, settings.autoCommitInterval);
+    await prefs.setBool(_autoPushKey, settings.autoPush);
+    await prefs.setString(_autoPushIntervalKey, settings.autoPushInterval);
     await prefs.setBool(
-      _notifyBeforeAutoCommitKey,
-      settings.notifyBeforeAutoCommit,
+      _notifyBeforeAutoPushKey,
+      settings.notifyBeforeAutoPush,
     );
     await prefs.setString(
       _diffTruncationLevelKey,
@@ -105,7 +107,10 @@ class SettingsRepository {
 
     // Save keyboard shortcuts
     for (final entry in settings.keyboardShortcuts.entries) {
-      await prefs.setString('$_keyboardShortcutsPrefix${entry.key}', entry.value);
+      await prefs.setString(
+        '$_keyboardShortcutsPrefix${entry.key}',
+        entry.value,
+      );
     }
 
     try {

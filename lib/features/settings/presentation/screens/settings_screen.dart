@@ -246,21 +246,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     Divider(color: context.semanticColors.border, height: 32.h),
                     _buildToggleRow(
-                      title: 'Auto-commit and Push',
+                      title: 'Generate AI message & auto commit',
                       subtitle:
-                          'Automatically commit and push changes after a set interval.',
+                          'Changes will be automatically committed with an AI generated message.',
                       value: settings.autoCommit,
                       onChanged: (val) => settingsNotifier.setAutoCommit(val),
                     ),
-                    if (settings.autoCommit) ...[
+                    Divider(color: context.semanticColors.border, height: 32.h),
+                    _buildToggleRow(
+                      title: 'Auto-Push',
+                      subtitle:
+                          'Automatically trigger a push process after a set interval.',
+                      value: settings.autoPush,
+                      onChanged: (val) => settingsNotifier.setAutoPush(val),
+                    ),
+                    if (settings.autoPush) ...[
                       Divider(
                         color: context.semanticColors.border,
                         height: 32.h,
                       ),
                       _buildDropdownRow(
-                        title: 'Auto-Commit Interval',
-                        subtitle: 'How often to automatically commit changes.',
-                        value: settings.autoCommitInterval,
+                        title: 'Auto-Push Interval',
+                        subtitle: 'How often to automatically apply changes.',
+                        value: settings.autoPushInterval,
                         items: [
                           'Off',
                           '1 Minute',
@@ -273,19 +281,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           '1 Hour',
                         ],
                         onChanged: (val) =>
-                            settingsNotifier.setAutoCommitInterval(val!),
+                            settingsNotifier.setAutoPushInterval(val!),
                       ),
                       Divider(
                         color: context.semanticColors.border,
                         height: 32.h,
                       ),
                       _buildToggleRow(
-                        title: 'Notify before auto-commit',
+                        title: 'Notify before auto-pushing',
                         subtitle:
-                            'Ask for confirmation before committing automatically.',
-                        value: settings.notifyBeforeAutoCommit,
+                            'Ask for confirmation before applying changes automatically.',
+                        value: settings.notifyBeforeAutoPush,
                         onChanged: (val) =>
-                            settingsNotifier.setNotifyBeforeAutoCommit(val),
+                            settingsNotifier.setNotifyBeforeAutoPush(val),
                       ),
                     ],
                   ],
