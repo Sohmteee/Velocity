@@ -3,6 +3,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.2] - 2026-02-26
+
+### Added
+
+- **Multi-API Key Support**: Configure up to 5 Gemini API keys. The system seamlessly cycles to the next key if a rate limit or timeout is encountered during commit generation.
+- **Reorderable Sidebar Tabs**: Drag and drop project tabs in the sidebar to freely organize your workspace.
+- **Settings Shortcut**: Added a fully customizable global keyboard shortcut (default `Ctrl + ,`) to instantly access the Settings screen.
+
+### Improved
+
+- **Automation Control**: Decoupled "Auto Commit" (AI generation) from "Auto Push" logic, offering finer control over your background operations. The system now gracefully falls back to a manual prompt when necessary.
+- **UI Performance**: Drastically reduced UI rendering jank and memory footprint by refining background state listeners and enforcing static widget reuse (`const`) across the entire application.
+
 ## [1.1.1] - 2025-12-11
 
 ### Fixed
