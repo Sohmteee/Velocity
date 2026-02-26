@@ -42,6 +42,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   bool _showCommitHistory = false;
   StreamSubscription<({String path, String status})>?
   _autoCommitStatusSubscription;
+  StreamSubscription<String>? _commitRequestSubscription;
   final FocusNode _shortcutsFocusNode = FocusNode(
     debugLabel: 'ProjectScreenShortcuts',
   );
@@ -86,6 +87,17 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
           }
         });
 
+    // Listen for manual commit requests from AutoPush when AutoCommit is disabled
+    _commitRequestSubscription = ref
+        .read(autoCommitServiceProvider)
+        .commitRequestStream
+        .listen((path) {
+          if (path == widget.project.path && mounted) {
+            // Bring up the manual commit dialog
+            _showManualCommitDialog();
+          }
+        });
+
     // Check initial status
     final currentStatus = ref
         .read(autoCommitServiceProvider)
@@ -111,6 +123,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     _pollingTimer?.cancel();
     _fetchTimer?.cancel();
     _autoCommitStatusSubscription?.cancel();
+    _commitRequestSubscription?.cancel();
     _watcherSubscription?.cancel();
     _shortcutsFocusNode.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -261,12 +274,6 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     final settings = ref.read(settingsProvider);
     developer.log('Handle Push: Auto Commit: ${settings.autoCommit}');
 
-    if (settings.apiKey.isEmpty) {
-      developer.log('API Key is empty, showing dialog');
-      await _showMissingApiKeyDialog();
-      return;
-    }
-
     // Check if there are changes to commit
     final statusAsync = ref.read(projectStatusProvider(widget.project.path));
     final status = statusAsync.value ?? [];
@@ -277,6 +284,11 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       await _performPushOnly();
     } else {
       if (settings.autoCommit) {
+        if (settings.apiKey.isEmpty) {
+          developer.log('API Key is empty, showing dialog');
+          await _showMissingApiKeyDialog();
+          return;
+        }
         await _performAutoCommit();
       } else {
         await _showManualCommitDialog();
