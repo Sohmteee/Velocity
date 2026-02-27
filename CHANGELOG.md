@@ -3,17 +3,24 @@
 
 All notable changes to this project will be documented in this file.
 
-## [1.1.2] - 2026-02-26
+## [1.1.2] - 2026-02-27
 
 ### Added
 
 - **Multi-API Key Support**: Configure up to 5 Gemini API keys. The system seamlessly cycles to the next key if a rate limit or timeout is encountered during commit generation.
 - **Reorderable Sidebar Tabs**: Drag and drop project tabs in the sidebar to freely organize your workspace.
 - **Settings Shortcut**: Added a fully customizable global keyboard shortcut (default `Ctrl + ,`) to instantly access the Settings screen.
+- **Tab Navigation Shortcuts**: New fixed keyboard shortcuts to quickly switch between open project tabs.
+  - `Ctrl+Tab` alternates between the last two activated tabs for quick back-and-forth switching.
+  - `Shift+Tab` cycles to the next open tab, wrapping from the last back to the first.
+  - `Shift+1` through `Shift+9` jump directly to the corresponding tab (up to 10 for Pro users with `Shift+0`).
+- **Auto-Retry on Timeout**: Auto-commit now silently retries up to 3 times (with a 5-second delay) when the Gemini API times out, before surfacing an error notification.
 
 ### Improved
 
+- **API Key Input**: The Gemini API key field in Settings is now a dynamic list of individual text fields (up to 5), each with its own visibility toggle and a remove button. The "Add API Key" button is disabled until all existing fields contain a valid key.
 - **Automation Control**: Decoupled "Auto Commit" (AI generation) from "Auto Push" logic, offering finer control over your background operations. The system now gracefully falls back to a manual prompt when necessary.
+- **Tab Ordering**: New tabs now open at the bottom of the sidebar. The internal tab list order now directly matches the visual display order, removing a confusing reversal in the data layer.
 - **UI Performance**: Drastically reduced UI rendering jank and memory footprint by refining background state listeners and enforcing static widget reuse (`const`) across the entire application.
 
 ## [1.1.1] - 2025-12-11

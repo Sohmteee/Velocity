@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:local_notifier/local_notifier.dart';
+import 'package:path/path.dart' as p;
 import 'package:toastification/toastification.dart';
 import 'package:velocity/core/app_colors.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
@@ -39,7 +41,19 @@ void main() async {
 
   // Explicitly set the taskbar icon (fixes blank icon issue with custom frames)
   if (defaultTargetPlatform == TargetPlatform.windows) {
-    await windowManager.setIcon('assets/app_icon.ico');
+    if (kReleaseMode) {
+      final exeDir = p.dirname(Platform.resolvedExecutable);
+      final iconPath = p.join(
+        exeDir,
+        'data',
+        'flutter_assets',
+        'assets',
+        'app_icon.ico',
+      );
+      await windowManager.setIcon(iconPath);
+    } else {
+      await windowManager.setIcon('assets/app_icon.ico');
+    }
   }
 
   // Initialize Local Notifier

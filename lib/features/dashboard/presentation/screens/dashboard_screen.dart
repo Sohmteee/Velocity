@@ -29,6 +29,9 @@ class DashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  /// Tracks the previously active tab path for Ctrl+Tab toggling
+  String? _previousTabPath;
+
   @override
   void initState() {
     super.initState();
@@ -50,6 +53,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ref.listen(addProjectTriggerProvider, (previous, next) {
       if (next > (previous ?? 0)) {
         _pickProjectFolder();
+      }
+    });
+
+    // Track previous tab for Ctrl+Tab toggle — fires for ALL sources of tab switch
+    // (keyboard shortcuts, sidebar clicks, home screen, etc.)
+    ref.listen(activeTabPathProvider, (previous, next) {
+      if (previous != null && previous != next) {
+        setState(() => _previousTabPath = previous);
       }
     });
 
@@ -100,6 +111,41 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         }
       }
 
+      // Shift+1–9 and Shift+0 (tab 10): switch to open project tab by index
+      // Max is 10 (Pro) or 3 (free), but registering all 10 is harmless — no-op if tab doesn't exist.
+      // Data order now matches visual order directly (index 0 = top).
+      const tabDigits = [
+        LogicalKeyboardKey.digit1,
+        LogicalKeyboardKey.digit2,
+        LogicalKeyboardKey.digit3,
+        LogicalKeyboardKey.digit4,
+        LogicalKeyboardKey.digit5,
+        LogicalKeyboardKey.digit6,
+        LogicalKeyboardKey.digit7,
+        LogicalKeyboardKey.digit8,
+        LogicalKeyboardKey.digit9,
+        LogicalKeyboardKey.digit0, // tab 10
+      ];
+      for (var i = 0; i < tabDigits.length; i++) {
+        final index = i; // capture for closure
+        bindings[SingleActivator(tabDigits[index], shift: true)] = () {
+          if (index < tabs.length) {
+            _activateProject(tabs[index]);
+          }
+        };
+      }
+
+      // Shift+Tab: cycle to the next tab in visual order (wraps last → first)
+      bindings[const SingleActivator(
+        LogicalKeyboardKey.tab,
+        shift: true,
+      )] = () {
+        if (tabs.isEmpty) return;
+        final currentIndex = tabs.indexWhere((t) => t.path == activeTabPath);
+        final nextIndex = (currentIndex + 1) % tabs.length;
+        _activateProject(tabs[nextIndex]);
+      };
+
       return bindings;
     }
 
@@ -107,6 +153,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       bindings: buildGlobalShortcuts(),
       child: Focus(
         autofocus: true,
+        // onKeyEvent runs before Flutter's focus traversal, so it can intercept
+        // Ctrl+Tab which CallbackShortcuts misses because Tab keys are consumed
+        // by the FocusTraversalPolicy first.
+        onKeyEvent: (node, event) {
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.tab &&
+              HardwareKeyboard.instance.isControlPressed) {
+            if (_previousTabPath != null) {
+              final prev = tabs.firstWhere(
+                (t) => t.path == _previousTabPath,
+                orElse: () => tabs.first,
+              );
+              _activateProject(prev);
+            }
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
         child: Scaffold(
           backgroundColor: context.semanticColors.background,
           body: Row(

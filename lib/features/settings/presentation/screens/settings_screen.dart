@@ -27,13 +27,12 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // State variables for toggles and inputs
-  final TextEditingController _apiKeyController = TextEditingController();
+  List<TextEditingController> _apiKeysControllers = [];
+  List<bool> _apiKeysVisibility = [];
   final GlobalKey _apiKeyInputKey = GlobalKey(); // Key for targeted scrolling
-  bool _isApiKeyVisible = false;
 
   final ScrollController _scrollController = ScrollController();
   Timer? _debounceTimer;
-  String? _apiKeyError;
 
   final TextEditingController _customPromptController = TextEditingController();
   Timer? _customPromptDebounceTimer;
@@ -43,7 +42,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     super.initState();
     // Initialize controller with current settings
     final settings = ref.read(settingsProvider);
-    _apiKeyController.text = settings.apiKey;
+    _initializeApiKeys(settings.apiKey);
     _customPromptController.text = settings.customCommitPrompt;
 
     // Check if we need to scroll immediately
@@ -73,7 +72,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   void dispose() {
-    _apiKeyController.dispose();
+    for (var controller in _apiKeysControllers) {
+      controller.dispose();
+    }
     _customPromptController.dispose();
     _scrollController.dispose();
     _debounceTimer?.cancel();
@@ -81,20 +82,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     super.dispose();
   }
 
-  void _onApiKeyChanged(String value) {
+  void _initializeApiKeys(String rawKeys) {
+    // Split by comma or newline and remove empty lines
+    List<String> keys = rawKeys
+        .split(RegExp(r'[,\n]'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
+    // Limit to max 5 individually
+    if (keys.length > 5) keys = keys.sublist(0, 5);
+
+    // Ensure there is at least one empty box if the list is empty
+    if (keys.isEmpty) keys = [''];
+
+    _apiKeysControllers = keys
+        .map((k) => TextEditingController(text: k))
+        .toList();
+    _apiKeysVisibility = List.generate(keys.length, (_) => false);
+  }
+
+  void _saveApiKeys() {
     if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
 
-    // Simple validation
-    if (value.isNotEmpty && value.length < 20) {
-      setState(() => _apiKeyError = 'API Key seems too short');
-    } else {
-      setState(() => _apiKeyError = null);
-    }
-
     _debounceTimer = Timer(const Duration(milliseconds: 500), () {
-      if (_apiKeyError == null) {
-        ref.read(settingsProvider.notifier).setApiKey(value);
-      }
+      final validKeys = _apiKeysControllers.map((c) => c.text.trim()).toList();
+      ref.read(settingsProvider.notifier).setApiKey(validKeys.join('\n'));
     });
   }
 
@@ -121,9 +134,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final settingsNotifier = ref.read(settingsProvider.notifier);
 
     ref.listen<SettingsModel>(settingsProvider, (previous, next) {
-      if (next.apiKey != _apiKeyController.text) {
-        _apiKeyController.text = next.apiKey;
+      // Avoid spurious updates back to UI mid-stream by only refreshing if drastically mismatched
+      final currentCombined = _apiKeysControllers
+          .map((c) => c.text.trim())
+          .join('\n');
+
+      final nextNormalized = next.apiKey
+          .split(RegExp(r'[,\n]'))
+          .map((e) => e.trim())
+          .join('\n');
+
+      if (nextNormalized != currentCombined) {
+        setState(() {
+          for (var c in _apiKeysControllers) {
+            c.dispose();
+          }
+          _initializeApiKeys(next.apiKey);
+        });
       }
+
       if (next.customCommitPrompt != _customPromptController.text) {
         _customPromptController.text = next.customCommitPrompt;
       }
@@ -302,22 +331,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildSection(
                   title: 'AI Assistant',
                   children: [
-                    _buildInputRow(
-                      title: 'Gemini API Key',
-                      subtitle:
-                          'Enter Gemini API keys (one per line, up to 5).\nThe system will fallback automatically.',
-                      controller: _apiKeyController,
-                      placeholder: 'AIzaSy...\nAIzaSy...\nAIzaSy...',
-                      isPassword: true,
-                      isPasswordVisible: _isApiKeyVisible,
-                      onVisibilityToggle: () {
-                        setState(() {
-                          _isApiKeyVisible = !_isApiKeyVisible;
-                        });
-                      },
-                      onChanged: _onApiKeyChanged,
-                      errorText: _apiKeyError,
-                    ),
+                    _buildApiKeysEditor(),
                     Divider(color: context.semanticColors.border, height: 32.h),
                     _buildDropdownRow(
                       title: 'Diff Truncation Level',
@@ -373,6 +387,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: 'Keyboard Shortcuts',
                   children: [
                     ..._buildShortcutRows(context, settings, settingsNotifier),
+                    Divider(color: context.semanticColors.border, height: 24.h),
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 8.h),
+                      child: Text(
+                        'Tab Navigation (Fixed)',
+                        style: TextStyle(
+                          color: context.semanticColors.textSecondary,
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ),
+                    ..._buildFixedShortcutRows(context),
                     12.sH,
                     Align(
                       alignment: Alignment.centerRight,
@@ -1015,26 +1043,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildInputRow({
-    required String title,
-    required String subtitle,
-    required TextEditingController controller,
-    String? placeholder,
-    bool isPassword = false,
-    bool isPasswordVisible = false,
-    VoidCallback? onVisibilityToggle,
-    ValueChanged<String>? onChanged,
-    String? errorText,
-  }) {
-    // If it's the API key field, allow multiple lines
-    final isApiKeyField = title == 'Gemini API Key';
-    final maxLines = isApiKeyField ? 5 : 1;
-    // Cannot obscure multi-line text fields in Flutter easily, so if it's multiline, we don't obscure.
-    final obscureText = isPassword && !isPasswordVisible && maxLines == 1;
-
+  Widget _buildApiKeysEditor() {
     return Container(
-      key: isApiKeyField ? _apiKeyInputKey : null,
+      key: _apiKeyInputKey,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
@@ -1042,19 +1055,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  'Gemini API Keys',
                   style: TextStyle(
                     color: context.semanticColors.textPrimary,
-                    fontSize: 13.sp, // Reduced font size
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 4.sH,
                 Text(
-                  subtitle,
+                  'Enter Gemini API keys (up to 5).\nThe system will fallback automatically.',
                   style: TextStyle(
                     color: context.semanticColors.textSecondary,
-                    fontSize: 11.sp, // Reduced font size
+                    fontSize: 11.sp,
                   ),
                 ),
               ],
@@ -1062,58 +1075,141 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           16.sW,
           SizedBox(
-            width: 320.w, // Increased width
-            child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              obscureText: obscureText,
-              textAlignVertical: TextAlignVertical.center,
-              maxLines: maxLines,
-              minLines: isApiKeyField ? 3 : 1,
-              style: TextStyle(
-                color: context.semanticColors.textPrimary,
-                fontSize: 13.sp,
-              ),
-              decoration: InputDecoration(
-                hintText: placeholder,
-                hintStyle: TextStyle(
-                  color: context.semanticColors.textSecondary,
-                  fontSize: 13.sp,
-                ),
-                filled: true,
-                isDense: true,
-                fillColor: context.semanticColors.sidebarBackground,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 12.w,
-                  vertical: 12.h,
-                ),
-                suffixIcon: isPassword
-                    ? IconButton(
-                        icon: Icon(
-                          isPasswordVisible
-                              ? IconlyLight.show
-                              : IconlyLight.hide,
-                          color: context.semanticColors.textSecondary,
-                          size: 20.sp,
+            width: 320.w,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (int i = 0; i < _apiKeysControllers.length; i++)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 8.h),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _apiKeysControllers[i],
+                            onChanged: (_) {
+                              setState(
+                                () {},
+                              ); // Trigger rebuild to update add button state
+                              _saveApiKeys();
+                            },
+                            obscureText: !_apiKeysVisibility[i],
+                            textAlignVertical: TextAlignVertical.center,
+                            style: TextStyle(
+                              color: context.semanticColors.textPrimary,
+                              fontSize: 13.sp,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'AIzaSy...',
+                              hintStyle: TextStyle(
+                                color: context.semanticColors.textSecondary,
+                                fontSize: 13.sp,
+                              ),
+                              filled: true,
+                              isDense: true,
+                              fillColor:
+                                  context.semanticColors.sidebarBackground,
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 12.h,
+                              ),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _apiKeysVisibility[i]
+                                      ? IconlyLight.show
+                                      : IconlyLight.hide,
+                                  color: context.semanticColors.textSecondary,
+                                  size: 20.sp,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _apiKeysVisibility[i] =
+                                        !_apiKeysVisibility[i];
+                                  });
+                                },
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(6.r),
+                                borderSide: BorderSide(
+                                  color: context.semanticColors.border,
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(6.r),
+                                borderSide: BorderSide(
+                                  color: context.semanticColors.border,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(6.r),
+                                borderSide: BorderSide(
+                                  color: context.semanticColors.primary,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                        // Only allow toggle if it's actually obscurable
-                        onPressed: maxLines == 1 ? onVisibilityToggle : null,
-                      )
-                    : null,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6.r),
-                  borderSide: BorderSide(color: context.semanticColors.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6.r),
-                  borderSide: BorderSide(color: context.semanticColors.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6.r),
-                  borderSide: BorderSide(color: context.semanticColors.primary),
-                ),
-                errorText: errorText,
-              ),
+                        if (_apiKeysControllers.length > 1) ...[
+                          8.sW,
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _apiKeysControllers[i].dispose();
+                                _apiKeysControllers.removeAt(i);
+                                _apiKeysVisibility.removeAt(i);
+                                _saveApiKeys();
+                              });
+                            },
+                            icon: Icon(
+                              Icons.delete_outline,
+                              color: Colors.red.withOpacity(0.8),
+                              size: 20.sp,
+                            ),
+                            tooltip: 'Remove Key',
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                if (_apiKeysControllers.length < 5)
+                  Builder(
+                    builder: (context) {
+                      final canAddNew = _apiKeysControllers.every((c) {
+                        final text = c.text.trim();
+                        return text.isNotEmpty && text.length >= 20;
+                      });
+
+                      return TextButton.icon(
+                        onPressed: canAddNew
+                            ? () {
+                                setState(() {
+                                  _apiKeysControllers.add(
+                                    TextEditingController(),
+                                  );
+                                  _apiKeysVisibility.add(false);
+                                });
+                              }
+                            : null,
+                        icon: Icon(Icons.add, size: 16.sp),
+                        label: Text(
+                          'Add API Key',
+                          style: TextStyle(fontSize: 12.sp),
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: context.semanticColors.primary,
+                          disabledForegroundColor: context
+                              .semanticColors
+                              .textSecondary
+                              .withOpacity(0.5),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8.w,
+                            vertical: 4.h,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+              ],
             ),
           ),
         ],
@@ -1197,6 +1293,61 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ],
                   ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }).toList();
+  }
+
+  /// Builds read-only display rows for fixed (non-rebindable) shortcuts
+  List<Widget> _buildFixedShortcutRows(BuildContext context) {
+    final fixedShortcuts = [
+      ('Ctrl+Tab', 'Alternate Last 2 Tabs'),
+      ('Shift+Tab', 'Cycle to Next Tab'),
+      ('Shift+1', 'Switch to Tab 1'),
+      ('Shift+2', 'Switch to Tab 2'),
+      ('Shift+3', 'Switch to Tab 3'),
+      ('Shift+4', 'Switch to Tab 4'),
+      ('Shift+5', 'Switch to Tab 5'),
+      ('Shift+6', 'Switch to Tab 6'),
+      ('Shift+7', 'Switch to Tab 7'),
+      ('Shift+8', 'Switch to Tab 8'),
+      ('Shift+9', 'Switch to Tab 9'),
+      ('Shift+0', 'Switch to Tab 10'),
+    ];
+
+    return fixedShortcuts.map((entry) {
+      final (shortcut, label) = entry;
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: 6.h),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: context.semanticColors.textPrimary,
+                  fontSize: 13.sp,
+                ),
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                color: context.semanticColors.sidebarBackground,
+                borderRadius: BorderRadius.circular(6.r),
+                border: Border.all(color: context.semanticColors.border),
+              ),
+              child: Text(
+                shortcut,
+                style: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 12.sp,
+                  fontFamily: 'monospace',
                 ),
               ),
             ),

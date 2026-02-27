@@ -19,6 +19,9 @@ class AutoCommitService {
   final Map<String, bool> _isCommitting = {};
   final Map<String, String> _currentStatus = {};
 
+  static const int _maxRetries = 3;
+  static const Duration _retryDelay = Duration(seconds: 5);
+
   AutoCommitService(this._ref, this._gitService, this._geminiService) {
     // Listen for interval changes to update timers
     _ref.listen<String>(settingsProvider.select((s) => s.autoPushInterval), (
@@ -279,18 +282,37 @@ class AutoCommitService {
       }
 
       // 2. Generate Message BEFORE staging (so files don't get stuck as staged if this fails)
-      _currentStatus[path] = 'Generating commit message...';
-      _statusController.add((
-        path: path,
-        status: 'Generating commit message...',
-      ));
-      final message = await _geminiService.generateCommitMessage(
-        settings.apiKey,
-        diff.isEmpty ? 'Added new untracked files' : diff,
-        truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
-        style: settings.commitStyle,
-        customPrompt: settings.customCommitPrompt,
-      );
+      // Retry automatically on TimeoutException up to _maxRetries times.
+      String message = '';
+      {
+        int attempt = 0;
+        while (true) {
+          attempt++;
+          try {
+            _currentStatus[path] = attempt == 1
+                ? 'Generating commit message...'
+                : 'Retrying ($attempt/$_maxRetries)...';
+            _statusController.add((path: path, status: _currentStatus[path]!));
+
+            message = await _geminiService.generateCommitMessage(
+              settings.apiKey,
+              diff.isEmpty ? 'Added new untracked files' : diff,
+              truncationLimit: _getTruncationLimit(
+                settings.diffTruncationLevel,
+              ),
+              style: settings.commitStyle,
+              customPrompt: settings.customCommitPrompt,
+            );
+            break; // Success — exit retry loop
+          } on TimeoutException {
+            debugPrint(
+              'AutoCommitService: Timeout on attempt $attempt/$_maxRetries for $path',
+            );
+            if (attempt >= _maxRetries) rethrow;
+            await Future.delayed(_retryDelay);
+          }
+        }
+      }
 
       // 3. Stage all changes NOW (after message generation succeeded)
       _currentStatus[path] = 'Staging changes...';

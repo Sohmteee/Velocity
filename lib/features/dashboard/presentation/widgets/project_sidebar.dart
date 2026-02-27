@@ -30,7 +30,7 @@ class ProjectSidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isCollapsed = ref.watch(sidebarCollapsedProvider);
     final width = isCollapsed ? 72.w : 215.w;
-    final activeProjects = ref.watch(projectTabsProvider).reversed.toList();
+    final activeProjects = ref.watch(projectTabsProvider).toList();
     final activePath = ref.watch(activeTabPathProvider);
 
     return AnimatedContainer(
@@ -95,20 +95,14 @@ class ProjectSidebar extends ConsumerWidget {
                     newIndex -= 1;
                   }
 
-                  // activeProjects here is reversed from the actual state
-                  // e.g. state = [A, B, C], activeProjects = [C, B, A]
-                  // If user drags C (index 0) to A (index 2)
-                  // We need to mutate the underlying list and save it.
-
                   final newActiveProjects = List<Project>.from(activeProjects);
                   final item = newActiveProjects.removeAt(oldIndex);
                   newActiveProjects.insert(newIndex, item);
 
-                  // Reverse back to match the underlying store expectation
-                  // where the right-most tab is structurally the last element
+                  // Data order now matches visual order directly
                   ref
                       .read(projectTabsProvider.notifier)
-                      .setTabs(newActiveProjects.reversed.toList());
+                      .setTabs(newActiveProjects);
                 },
                 itemBuilder: (context, index) {
                   final project = activeProjects[index];

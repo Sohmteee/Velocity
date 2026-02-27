@@ -364,10 +364,8 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
   }
 
   bool addTab(Project project) {
-    // If already exists, just move to end (active) and return true
+    // If already exists, just activate it without moving position
     if (state.any((p) => p.path == project.path)) {
-      state = state.where((p) => p.path != project.path).toList();
-      state = [...state, project];
       _saveTabs();
       return true;
     }
