@@ -3,6 +3,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "resource.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -27,8 +28,36 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
+  // Load icons now while we have easy access to the module handle.
+  HICON icon_big = static_cast<HICON>(
+      LoadImage(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON),
+                IMAGE_ICON,
+                GetSystemMetrics(SM_CXICON),
+                GetSystemMetrics(SM_CYICON),
+                LR_DEFAULTCOLOR));
+  HICON icon_small = static_cast<HICON>(
+      LoadImage(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON),
+                IMAGE_ICON,
+                GetSystemMetrics(SM_CXSMICON),
+                GetSystemMetrics(SM_CYSMICON),
+                LR_DEFAULTCOLOR));
+
+  flutter_controller_->engine()->SetNextFrameCallback([this, icon_big, icon_small]() {
     this->Show();
+
+    // Set the icon AFTER ShowWindow so the taskbar button already exists.
+    // The shell creates the taskbar button when the window first becomes visible;
+    // WM_SETICON before that point is ignored. bitsdojo BDW_CUSTOM_FRAME also
+    // bypasses WNDCLASS.hIcon, so this explicit call is required.
+    HWND hwnd = GetHandle();
+    if (icon_big) {
+      PostMessage(hwnd, WM_SETICON, ICON_BIG,
+                  reinterpret_cast<LPARAM>(icon_big));
+    }
+    if (icon_small) {
+      PostMessage(hwnd, WM_SETICON, ICON_SMALL,
+                  reinterpret_cast<LPARAM>(icon_small));
+    }
   });
 
   // Flutter can complete the first frame before the "show window" callback is
