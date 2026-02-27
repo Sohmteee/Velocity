@@ -35,8 +35,12 @@ void main() async {
 
   await dotenv.load(fileName: ".env");
 
-  // No Firebase SDK initialization needed - using HTTP-based Firestore
   await windowManager.ensureInitialized();
+
+  // Explicitly set the taskbar icon (fixes blank icon issue with custom frames)
+  if (defaultTargetPlatform == TargetPlatform.windows) {
+    await windowManager.setIcon('assets/app_icon.ico');
+  }
 
   // Initialize Local Notifier
   await localNotifier.setup(
