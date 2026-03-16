@@ -94,10 +94,13 @@ final pushCountdownProvider = StreamProvider.family<String?, String>((
     final minutes = remaining.inMinutes;
     final seconds = remaining.inSeconds % 60;
 
+    final minStr = minutes == 1 ? 'min' : 'mins';
+    final secStr = seconds == 1 ? 'sec' : 'secs';
+
     if (minutes > 0) {
-      yield 'Pushing in $minutes mins $seconds secs';
+      yield 'Pushing in $minutes $minStr $seconds $secStr';
     } else {
-      yield 'Pushing in $seconds secs';
+      yield 'Pushing in $seconds $secStr';
     }
 
     await Future.delayed(const Duration(seconds: 1));
