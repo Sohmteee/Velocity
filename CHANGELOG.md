@@ -3,6 +3,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.3] - 2026-03-16
+
+### Fixed
+
+- **Pluralization**: Corrected the push countdown timer to use singular "min" and "sec" when values are exactly 1.
+
 ## [1.1.2] - 2026-02-27
 
 ### Added
