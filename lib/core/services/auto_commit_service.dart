@@ -18,6 +18,7 @@ class AutoCommitService {
   final Map<String, bool> _hasNotifiedMissingKey = {};
   final Map<String, bool> _isCommitting = {};
   final Map<String, String> _currentStatus = {};
+  final Map<String, DateTime> _timerExpirations = {};
 
   static const int _maxRetries = 3;
   static const Duration _retryDelay = Duration(seconds: 5);
@@ -71,6 +72,14 @@ class AutoCommitService {
   Stream<({String path, String status})> get statusStream =>
       _statusController.stream;
 
+  final _timerExpirationsController =
+      StreamController<Map<String, DateTime>>.broadcast();
+  Stream<Map<String, DateTime>> get timerExpirationsStream =>
+      _timerExpirationsController.stream;
+
+  DateTime? getTimerExpiration(String path) => _timerExpirations[path];
+  Map<String, DateTime> get allTimerExpirations => Map.unmodifiable(_timerExpirations);
+
   String? getStatus(String path) => _currentStatus[path];
 
   /// Dispose resources. Call this on app shutdown.
@@ -81,6 +90,7 @@ class AutoCommitService {
     _activeTimers.clear();
     _commitRequestController.close();
     _statusController.close();
+    _timerExpirationsController.close();
   }
 
   void onProjectChange(String path) {
@@ -151,12 +161,19 @@ class AutoCommitService {
       debugPrint('AutoCommitService: Timer Fired for $path');
       _handleTimerFired(path);
       _activeTimers.remove(path);
+      _timerExpirations.remove(path);
+      _timerExpirationsController.add(_timerExpirations);
     });
+
+    _timerExpirations[path] = DateTime.now().add(Duration(minutes: minutes));
+    _timerExpirationsController.add(_timerExpirations);
   }
 
   void _stopTimer(String path) {
     _activeTimers[path]?.cancel();
     _activeTimers.remove(path);
+    _timerExpirations.remove(path);
+    _timerExpirationsController.add(_timerExpirations);
   }
 
   Future<void> _handleTimerFired(String path) async {

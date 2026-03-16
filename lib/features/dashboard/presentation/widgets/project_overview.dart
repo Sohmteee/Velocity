@@ -11,6 +11,7 @@ import 'package:velocity/core/utils/number_formatter.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
+import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 enum ActivityMode { weekly, monthly, yearly }
 
@@ -85,6 +86,13 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         repoOwnerUsernameProvider(widget.project.path),
       );
 
+      final settings = ref.watch(settingsProvider);
+      final autoPushEnabled = settings.autoPush;
+      final countdownAsync = ref.watch(
+        pushCountdownProvider(widget.project.path),
+      );
+      final countdown = countdownAsync.value;
+
       // Combine loading states or handle individually. For simplicity, we'll show loading if any critical data is loading.
       // if (recentCommitsAsync.isLoading || statusAsync.isLoading) {
       //   return Center(
@@ -141,6 +149,8 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               aheadCount,
               behindCount,
               status.isNotEmpty,
+              countdown: countdown,
+              autoPushEnabled: autoPushEnabled,
             ),
             24.sH,
             // Grid Layout
@@ -429,8 +439,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     String currentBranch,
     int aheadCount,
     int behindCount,
-    bool hasChanges,
-  ) {
+    bool hasChanges, {
+    String? countdown,
+    bool autoPushEnabled = false,
+  }) {
     final isPushDisabled = !hasChanges && aheadCount == 0;
 
     return Row(
@@ -524,6 +536,33 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           context.semanticColors.textSecondary,
                           BlendMode.srcIn,
                         ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (autoPushEnabled && countdown != null) ...[
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: context.semanticColors.cardBackground.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(8.r),
+                  border: Border.all(color: context.semanticColors.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.timer_outlined,
+                      size: 16.w,
+                      color: context.semanticColors.primary,
+                    ),
+                    12.sW,
+                    Text(
+                      countdown,
+                      style: TextStyle(
+                        color: context.semanticColors.textPrimary,
+                        fontSize: 13.sp,
                       ),
                     ),
                   ],

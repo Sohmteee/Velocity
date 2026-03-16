@@ -36,13 +36,12 @@ class GitHubAuthService {
   /// -> Web callback page sends code to localhost:4321 -> App receives code
   Future<String?> authenticate() async {
     HttpServer? server;
+    final completer = Completer<String?>();
+    Timer? timeoutTimer;
+
     try {
       // Start a local server to receive the code from the web callback page
-      server = await HttpServer.bind(
-        InternetAddress.loopbackIPv4,
-        4321,
-        shared: true,
-      );
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 4321);
       developer.log('Listening on localhost:${server.port}');
 
       // Construct the authorization URL
@@ -61,42 +60,72 @@ class GitHubAuthService {
         throw 'Could not launch $authUrl';
       }
 
-      // Wait for the redirect from web callback page to localhost
-      await for (final request in server) {
+      // Add a timeout of 5 minutes to prevent infinite loading
+      timeoutTimer = Timer(const Duration(minutes: 5), () {
+        if (!completer.isCompleted) {
+          developer.log('GitHub Auth timed out after 5 minutes');
+          completer.completeError('Authentication timed out');
+        }
+      });
+
+      // Listen for the redirect
+      final subscription = server.listen((HttpRequest request) async {
         final code = request.uri.queryParameters['code'];
         if (code != null) {
           developer.log('Received authorization code from web callback');
 
-          // Exchange the code for an access token
-          final token = await _exchangeCodeForToken(code);
+          try {
+            // Respond to the browser first to allow it to close/show success
+            request.response
+              ..statusCode = HttpStatus.ok
+              ..headers.contentType = ContentType.html
+              ..write(_successHtml);
+            await request.response.close();
 
-          // Respond to the browser
-          request.response
-            ..statusCode = HttpStatus.ok
-            ..headers.contentType = ContentType.html
-            ..write(_successHtml);
-          await request.response.close();
+            // Exchange the code for an access token
+            final token = await _exchangeCodeForToken(code);
 
-          await server.close();
-
-          // Bring the app to the foreground
-          await windowManager.show();
-          await windowManager.focus();
-
-          return token;
+            if (!completer.isCompleted) {
+              completer.complete(token);
+            }
+          } catch (e) {
+            if (!completer.isCompleted) {
+              completer.completeError(e);
+            }
+          }
         } else {
           request.response
             ..statusCode = HttpStatus.badRequest
             ..write('Authorization code not found.');
           await request.response.close();
         }
-      }
+      });
+
+      final result = await completer.future;
+      await subscription.cancel();
+
+      // Bring the app to the foreground after successful auth
+      // Small delay helps on Windows to ensure focus transition
+      Future.delayed(const Duration(milliseconds: 500), () async {
+        try {
+          if (await windowManager.isMinimized()) {
+            await windowManager.restore();
+          }
+          await windowManager.show();
+          await windowManager.focus();
+        } catch (e) {
+          developer.log('Error bringing app to foreground: $e');
+        }
+      });
+
+      return result;
     } catch (e) {
       developer.log('GitHub Auth Error: $e');
-      await server?.close();
       rethrow;
+    } finally {
+      timeoutTimer?.cancel();
+      await server?.close(force: true);
     }
-    return null;
   }
 
   Future<String?> _exchangeCodeForToken(String code) async {

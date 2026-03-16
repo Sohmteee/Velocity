@@ -62,6 +62,48 @@ final autoCommitServiceProvider = Provider<AutoCommitService>((ref) {
   return service;
 });
 
+final pushTimerExpirationsProvider = StreamProvider<Map<String, DateTime>>((
+  ref,
+) {
+  final service = ref.watch(autoCommitServiceProvider);
+  return service.timerExpirationsStream;
+});
+
+final pushCountdownProvider = StreamProvider.family<String?, String>((
+  ref,
+  path,
+) async* {
+  // Re-emit whenever the expiration Changes
+  final expirations = ref.watch(pushTimerExpirationsProvider).value ?? {};
+  final expiration = expirations[path];
+
+  if (expiration == null) {
+    yield null;
+    return;
+  }
+
+  while (true) {
+    final now = DateTime.now();
+    final remaining = expiration.difference(now);
+
+    if (remaining.isNegative) {
+      yield null;
+      break;
+    }
+
+    final minutes = remaining.inMinutes;
+    final seconds = remaining.inSeconds % 60;
+
+    if (minutes > 0) {
+      yield 'Pushing in $minutes mins $seconds secs';
+    } else {
+      yield 'Pushing in $seconds secs';
+    }
+
+    await Future.delayed(const Duration(seconds: 1));
+  }
+});
+
 final recentCommitsProvider =
     FutureProvider.family<List<Map<String, String>>, String>((ref, path) async {
       // Keep alive to avoid re-fetching on every widget rebuild
