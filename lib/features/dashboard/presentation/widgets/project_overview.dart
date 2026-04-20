@@ -185,6 +185,12 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                     child: _buildCard(
                                       title:
                                           'Staged Changes (${staged.length.formatted})',
+                                      headerAction: _buildHeaderActionButton(
+                                        label: 'Unstage All',
+                                        iconPath: 'assets/svg/minus-small.svg',
+                                        color: Colors.orange,
+                                        onTap: _unstageAll,
+                                      ),
                                       child: _buildStatusList(
                                         staged,
                                         diffStatsAsync.value ?? {},
@@ -198,11 +204,15 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                     child: _buildCard(
                                       title:
                                           'Changes (${unstaged.length.formatted})',
-                                      headerAction: const Row(
-                                        children: [
-                                          // Actions...
-                                        ],
-                                      ),
+                                      headerAction: hasUnstaged
+                                          ? _buildHeaderActionButton(
+                                              label: 'Stage All',
+                                              iconPath:
+                                                  'assets/svg/plus-small.svg',
+                                              color: Colors.green,
+                                              onTap: _stageAll,
+                                            )
+                                          : null,
                                       child: isClean
                                           ? _buildCleanState()
                                           : _buildStatusList(
@@ -715,6 +725,63 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
         ],
       ),
     );
+  }
+
+  Widget _buildHeaderActionButton({
+    required String label,
+    required String iconPath,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6.r),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SvgPicture.asset(
+              iconPath,
+              width: 14.sp,
+              height: 14.sp,
+              colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+            ),
+            4.sW,
+            Text(
+              label,
+              style: TextStyle(color: color, fontSize: 12.sp),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _stageAll() async {
+    try {
+      await ref.read(gitServiceProvider).add(widget.project.path);
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(diffStatsProvider(widget.project.path));
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(context, message: 'Stage failed: $e');
+      }
+    }
+  }
+
+  Future<void> _unstageAll() async {
+    try {
+      await ref
+          .read(gitServiceProvider)
+          .runGitCommand(['reset', 'HEAD'], widget.project.path);
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(diffStatsProvider(widget.project.path));
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(context, message: 'Unstage failed: $e');
+      }
+    }
   }
 
   Widget _buildCleanState() {

@@ -283,19 +283,35 @@ class AutoCommitService {
     _hasNotifiedMissingKey[path] = false;
 
     try {
-      // 1. Get diff of worktree (unstaged changes) BEFORE staging
+      // 1. Decide which diff to use: if anything is already staged, commit ONLY
+      // the staged changes. Otherwise fall back to the full worktree diff and
+      // stage everything before committing.
       _currentStatus[path] = 'Calculating diff...';
       _statusController.add((path: path, status: 'Calculating diff...'));
-      // Use regular diff (not --cached) to see unstaged changes
-      final diff = await _gitService.runGitCommand(['diff'], path);
 
-      // Also check for untracked files
-      final status = await _gitService.getStatus(path);
-      final hasUntracked = status.any((s) => s.startsWith('??'));
+      final cachedDiff = await _gitService.runGitCommand([
+        'diff',
+        '--cached',
+      ], path);
+      final hasStaged = cachedDiff.trim().isNotEmpty;
 
-      if (diff.trim().isEmpty && !hasUntracked) {
-        debugPrint('AutoCommitService: No changes to commit.');
-        return;
+      String diff;
+      bool stageAllBeforeCommit;
+      bool hasUntracked = false;
+
+      if (hasStaged) {
+        diff = cachedDiff;
+        stageAllBeforeCommit = false;
+      } else {
+        diff = await _gitService.runGitCommand(['diff'], path);
+        final status = await _gitService.getStatus(path);
+        hasUntracked = status.any((s) => s.startsWith('??'));
+
+        if (diff.trim().isEmpty && !hasUntracked) {
+          debugPrint('AutoCommitService: No changes to commit.');
+          return;
+        }
+        stageAllBeforeCommit = true;
       }
 
       // 2. Generate Message BEFORE staging (so files don't get stuck as staged if this fails)
@@ -331,25 +347,29 @@ class AutoCommitService {
         }
       }
 
-      // 3. Stage all changes NOW (after message generation succeeded)
-      _currentStatus[path] = 'Staging changes...';
-      _statusController.add((path: path, status: 'Staging changes...'));
-      await _gitService.add(path);
+      // 3. Stage all changes NOW (only when we started from an unstaged state).
+      // If the user pre-staged files, we commit exactly those and leave the
+      // worktree alone.
+      if (stageAllBeforeCommit) {
+        _currentStatus[path] = 'Staging changes...';
+        _statusController.add((path: path, status: 'Staging changes...'));
+        await _gitService.add(path);
 
-      // 4. Atomicity Check: Verify staged diff matches what we generated message for
-      final stagedDiff = await _gitService.runGitCommand([
-        'diff',
-        '--cached',
-      ], path);
+        // 4. Atomicity Check: Verify staged diff matches what we generated message for
+        final stagedDiff = await _gitService.runGitCommand([
+          'diff',
+          '--cached',
+        ], path);
 
-      // If new changes were added between diff and staging, abort
-      if (diff.isNotEmpty && stagedDiff != diff && !hasUntracked) {
-        debugPrint(
-          'AutoCommitService: Diff changed during message generation. Aborting.',
-        );
-        // Unstage to avoid leaving files staged
-        await _gitService.runGitCommand(['reset', 'HEAD'], path);
-        return;
+        // If new changes were added between diff and staging, abort
+        if (diff.isNotEmpty && stagedDiff != diff && !hasUntracked) {
+          debugPrint(
+            'AutoCommitService: Diff changed during message generation. Aborting.',
+          );
+          // Unstage to avoid leaving files staged
+          await _gitService.runGitCommand(['reset', 'HEAD'], path);
+          return;
+        }
       }
 
       // 5. Commit
