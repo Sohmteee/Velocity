@@ -1,0 +1,6 @@
+select vdisk file="E:\FlutterDev.vhdx"
+detach vdisk
+expand vdisk maximum=102400
+attach vdisk
+select volume V
+extend

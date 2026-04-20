@@ -47,7 +47,7 @@ bool FlutterWindow::OnCreate() {
 
     // Set the icon AFTER ShowWindow so the taskbar button already exists.
     // The shell creates the taskbar button when the window first becomes visible;
-    // WM_SETICON before that point is ignored. bitsdojo BDW_CUSTOM_FRAME also
+    // WM_SETICON before that point is ignored. Custom frame mode also
     // bypasses WNDCLASS.hIcon, so this explicit call is required.
     HWND hwnd = GetHandle();
     if (icon_big) {

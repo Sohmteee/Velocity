@@ -1,10 +1,10 @@
-import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:window_manager/window_manager.dart';
 
 class WindowTitleBar extends ConsumerWidget {
   const WindowTitleBar({super.key});
@@ -36,7 +36,7 @@ class WindowTitleBar extends ConsumerWidget {
                 ),
               ),
             ),
-            Expanded(child: MoveWindow()),
+            const Expanded(child: DragToMoveArea(child: SizedBox.expand())),
             const WindowButtons(),
           ],
         ),
@@ -50,27 +50,104 @@ class WindowButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final buttonColors = WindowButtonColors(
-      iconNormal: context.semanticColors.textSecondary,
-      mouseOver: context.semanticColors.hoverBackground,
-      mouseDown: context.semanticColors.primaryWithOpacity,
-      iconMouseOver: context.semanticColors.textPrimary,
-      iconMouseDown: context.semanticColors.textPrimary,
-    );
-
-    final closeButtonColors = WindowButtonColors(
-      mouseOver: const Color(0xFFD32F2F),
-      mouseDown: const Color(0xFFB71C1C),
-      iconNormal: context.semanticColors.textSecondary,
-      iconMouseOver: Colors.white,
-    );
-
     return Row(
       children: [
-        MinimizeWindowButton(colors: buttonColors),
-        MaximizeWindowButton(colors: buttonColors),
-        CloseWindowButton(colors: closeButtonColors),
+        _WindowButton(
+          icon: Icons.minimize_rounded,
+          iconSize: 16,
+          hoverColor: context.semanticColors.hoverBackground,
+          hoverIconColor: context.semanticColors.textPrimary,
+          iconColor: context.semanticColors.textSecondary,
+          onPressed: () => windowManager.minimize(),
+        ),
+        _WindowButton(
+          icon: Icons.crop_square_rounded,
+          iconSize: 14,
+          hoverColor: context.semanticColors.hoverBackground,
+          hoverIconColor: context.semanticColors.textPrimary,
+          iconColor: context.semanticColors.textSecondary,
+          onPressed: () async {
+            if (await windowManager.isMaximized()) {
+              windowManager.unmaximize();
+            } else {
+              windowManager.maximize();
+            }
+          },
+        ),
+        _WindowButton(
+          icon: Icons.close_rounded,
+          iconSize: 16,
+          hoverColor: const Color(0xFFD32F2F),
+          pressColor: const Color(0xFFB71C1C),
+          hoverIconColor: Colors.white,
+          iconColor: context.semanticColors.textSecondary,
+          onPressed: () => windowManager.close(),
+        ),
       ],
+    );
+  }
+}
+
+class _WindowButton extends StatefulWidget {
+  final IconData icon;
+  final double iconSize;
+  final Color iconColor;
+  final Color hoverColor;
+  final Color? pressColor;
+  final Color hoverIconColor;
+  final VoidCallback onPressed;
+
+  const _WindowButton({
+    required this.icon,
+    required this.iconSize,
+    required this.iconColor,
+    required this.hoverColor,
+    this.pressColor,
+    required this.hoverIconColor,
+    required this.onPressed,
+  });
+
+  @override
+  State<_WindowButton> createState() => _WindowButtonState();
+}
+
+class _WindowButtonState extends State<_WindowButton> {
+  bool _isHovered = false;
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    Color bgColor = Colors.transparent;
+    Color iconColor = widget.iconColor;
+
+    if (_isPressed) {
+      bgColor = widget.pressColor ?? widget.hoverColor;
+      iconColor = widget.hoverIconColor;
+    } else if (_isHovered) {
+      bgColor = widget.hoverColor;
+      iconColor = widget.hoverIconColor;
+    }
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() {
+        _isHovered = false;
+        _isPressed = false;
+      }),
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _isPressed = true),
+        onTapUp: (_) => setState(() => _isPressed = false),
+        onTapCancel: () => setState(() => _isPressed = false),
+        onTap: widget.onPressed,
+        child: Container(
+          width: 46,
+          height: 38,
+          color: bgColor,
+          child: Center(
+            child: Icon(widget.icon, size: widget.iconSize, color: iconColor),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:bitsdojo_window/bitsdojo_window.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -10,6 +10,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:local_notifier/local_notifier.dart';
 import 'package:path/path.dart' as p;
 import 'package:toastification/toastification.dart';
+
 import 'package:velocity/core/app_colors.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/services/pricing_service.dart';
@@ -38,6 +39,15 @@ void main() async {
   await dotenv.load(fileName: ".env");
 
   await windowManager.ensureInitialized();
+
+  // Configure window options (replaces bitsdojo_window setup)
+  const windowOptions = WindowOptions(
+    size: Size(1024, 740),
+    minimumSize: Size(1024, 740),
+    center: true,
+    titleBarStyle: TitleBarStyle.hidden,
+    title: 'Velocity',
+  );
 
   // Explicitly set the taskbar icon (fixes blank icon issue with custom frames)
   if (defaultTargetPlatform == TargetPlatform.windows) {
@@ -75,12 +85,9 @@ void main() async {
     ),
   );
 
-  doWhenWindowReady(() {
-    const initialSize = Size(1024, 740);
-    appWindow.minSize = initialSize;
-    appWindow.size = initialSize;
-    appWindow.alignment = Alignment.center;
-    appWindow.show();
+  windowManager.waitUntilReadyToShow(windowOptions, () async {
+    await windowManager.show();
+    await windowManager.focus();
   });
 }
 
@@ -238,9 +245,13 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
               child: ToastificationWrapper(child: child!),
             );
           },
-          home: WindowBorder(
-            color: AppColors.border,
-            width: 1,
+          home: Container(
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: AppColors.border,
+                width: 1,
+              ),
+            ),
             child: Column(
               children: [
                 const WindowTitleBar(),

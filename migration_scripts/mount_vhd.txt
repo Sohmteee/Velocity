@@ -1,0 +1,2 @@
+select vdisk file="E:\FlutterDev.vhdx"
+attach vdisk
