@@ -33,8 +33,24 @@ void main() async {
   ensureDllSearchPath();
 
   if (kReleaseMode) {
+    // Only capture debug print, but let errors show on screen
     debugPrint = (String? message, {int? wrapWidth}) {};
   }
+
+  // Override the gray screen of death to show the actual error
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    return Material(
+      color: Colors.red.withAlpha(200),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          'UI CRASH:\n${details.exceptionAsString()}\n\nSTACKTRACE:\n${details.stack?.toString()}',
+          style: const TextStyle(color: Colors.white, fontSize: 14),
+          textDirection: TextDirection.ltr,
+        ),
+      ),
+    );
+  };
 
   await dotenv.load(fileName: ".env");
 
