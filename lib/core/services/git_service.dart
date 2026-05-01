@@ -8,6 +8,20 @@ import 'package:git2dart/git2dart.dart';
 import 'package:velocity/core/utils/dll_init.dart';
 import 'package:velocity/core/utils/mutex.dart';
 
+/// Exception thrown when Git detects a repository ownership mismatch.
+class GitDubiousOwnershipException implements Exception {
+  final String path;
+  final String message;
+  final String suggestedCommand;
+
+  GitDubiousOwnershipException(this.path, this.message)
+      : suggestedCommand =
+            'git config --global --add safe.directory "${path.replaceAll('\\', '/')}"';
+
+  @override
+  String toString() => 'GitDubiousOwnershipException: $message';
+}
+
 /// GitService using libgit2 via FFI for blazingly fast Git operations.
 /// No subprocess spawning - all operations are in-memory.
 class GitService {
@@ -112,6 +126,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, path);
           throw Exception(result.stderr.toString());
         }
 
@@ -160,6 +175,7 @@ class GitService {
 
         if (result.exitCode != 0) {
           final errorText = result.stderr.toString();
+          _checkProcessResult(result, path);
           // Check if it's just "nothing to commit"
           if (errorText.contains('nothing to commit') ||
               result.stdout.toString().contains('nothing to commit')) {
@@ -215,6 +231,7 @@ class GitService {
 
         if (result.exitCode != 0) {
           final errorText = result.stderr.toString();
+          _checkProcessResult(result, path);
 
           // Check if this is a non-fast-forward rejection
           if (errorText.contains('non-fast-forward') ||
@@ -347,6 +364,7 @@ class GitService {
       );
 
       if (result.exitCode != 0) {
+        _checkProcessResult(result, path);
         throw Exception(result.stderr.toString());
       }
 
@@ -572,6 +590,7 @@ class GitService {
       );
 
       if (result.exitCode != 0) {
+        _checkProcessResult(result, path);
         throw Exception(result.stderr.toString());
       }
 
@@ -650,6 +669,7 @@ class GitService {
       );
 
       if (result.exitCode != 0) {
+        _checkProcessResult(result, path);
         stopwatch.stop();
         debugPrint(
           'GitService: getStatus error: ${result.stderr} (${stopwatch.elapsedMilliseconds}ms)',
@@ -698,6 +718,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, path);
           throw Exception(result.stderr.toString());
         }
 
@@ -796,14 +817,57 @@ class GitService {
 
   /// Check if path is a git repository
   Future<bool> isGitRepo(String path) async {
+    // First do a fast check for .git directory
+    final gitDir = Directory('$path/.git');
+    if (!gitDir.existsSync()) {
+      return false;
+    }
+
+    // Then check if git can actually read it (detects dubious ownership early)
+    try {
+      await getStatus(path);
+      return true;
+    } on GitDubiousOwnershipException {
+      rethrow;
+    } catch (_) {
+      return true; // If it fails for other reasons, it might still be a repo
+    }
+  }
+
+  /// Fix "dubious ownership" by adding the path to safe.directory
+  Future<void> fixDubiousOwnership(String path) async {
     final stopwatch = Stopwatch()..start();
-    // Fast check: just look for .git directory
-    final result = await Directory('$path/.git').exists();
-    stopwatch.stop();
-    debugPrint(
-      'GitService: isGitRepo - $result (${stopwatch.elapsedMilliseconds}ms)',
-    );
-    return result;
+    try {
+      debugPrint('GitService: Fixing dubious ownership for $path');
+
+      // Use --global --add safe.directory
+      final result = await Process.run(
+        'git',
+        ['config', '--global', '--add', 'safe.directory', path.replaceAll('\\', '/')],
+        runInShell: false,
+      );
+
+      if (result.exitCode != 0) {
+        throw Exception('Failed to fix ownership: ${result.stderr}');
+      }
+
+      stopwatch.stop();
+      debugPrint(
+        'GitService: Fixed ownership in ${stopwatch.elapsedMilliseconds}ms',
+      );
+    } catch (e) {
+      stopwatch.stop();
+      debugPrint('GitService: fixDubiousOwnership error: $e');
+      rethrow;
+    }
+  }
+
+  /// Helper to check for specific git errors
+  void _checkProcessResult(ProcessResult result, String path) {
+    final stderr = result.stderr.toString();
+    if (stderr.contains('detected dubious ownership')) {
+      throw GitDubiousOwnershipException(path, stderr);
+    }
   }
 
   /// Get total number of commits
@@ -895,6 +959,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, repoPath);
           throw Exception(result.stderr.toString());
         }
 
@@ -925,6 +990,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, repoPath);
           throw Exception(result.stderr.toString());
         }
 
@@ -955,6 +1021,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, repoPath);
           throw Exception(result.stderr.toString());
         }
 
@@ -1006,6 +1073,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, repoPath);
           throw Exception(result.stderr.toString());
         }
 
@@ -1046,6 +1114,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, path);
           throw Exception(result.stderr.toString());
         }
 
@@ -1076,6 +1145,7 @@ class GitService {
       );
 
       if (result.exitCode != 0) {
+        _checkProcessResult(result, path);
         throw Exception(result.stderr.toString());
       }
 
@@ -1155,6 +1225,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, path);
           throw Exception(result.stderr.toString());
         }
 
@@ -1186,6 +1257,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, path);
           throw Exception(result.stderr.toString());
         }
 
@@ -1219,6 +1291,7 @@ class GitService {
       );
 
       if (result.exitCode != 0) {
+        _checkProcessResult(result, path);
         throw Exception(result.stderr.toString());
       }
 
@@ -1273,6 +1346,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, path);
           throw Exception(result.stderr.toString());
         }
 
@@ -1307,6 +1381,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, path);
           throw Exception(result.stderr.toString());
         }
 
@@ -1349,6 +1424,7 @@ class GitService {
               'Merge conflict detected. Please resolve conflicts manually.',
             );
           }
+          _checkProcessResult(result, path);
           throw Exception(stderr);
         }
 
@@ -1392,6 +1468,7 @@ class GitService {
         );
 
         if (result.exitCode != 0) {
+          _checkProcessResult(result, path);
           throw Exception(result.stderr.toString());
         }
 

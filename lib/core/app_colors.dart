@@ -28,6 +28,8 @@ class AppColors {
 
   // Status Colors
   static const Color success = Colors.greenAccent;
+  static const Color error = Color(0xFFEF4444); // Red-500
+  static const Color warning = Color(0xFFF59E0B); // Amber-500
 
   // Icon Colors
   static const Color iconPrimary = Colors.white;

@@ -40,6 +40,16 @@ class OpenSettingsIntent extends Intent {
   const OpenSettingsIntent();
 }
 
+/// Intent to open a new project
+class NewProjectIntent extends Intent {
+  const NewProjectIntent();
+}
+
+/// Intent to close current tab
+class CloseTabIntent extends Intent {
+  const CloseTabIntent();
+}
+
 // ============================================================
 // KEYBOARD SHORTCUTS SERVICE
 // ============================================================
@@ -107,6 +117,8 @@ class KeyboardShortcutsService {
       'stash': const StashIntent(),
       'unstash': const UnstashIntent(),
       'openSettings': const OpenSettingsIntent(),
+      'newProject': const NewProjectIntent(),
+      'closeTab': const CloseTabIntent(),
     };
 
     for (final entry in shortcuts.entries) {

@@ -4,14 +4,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_notifier/local_notifier.dart';
 import 'package:velocity/core/services/gemini_service.dart';
+import 'package:velocity/core/services/openai_service.dart';
 import 'package:velocity/core/services/git_service.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
+import 'package:velocity/features/settings/domain/models/settings_model.dart';
+import 'dart:developer' as developer;
 import 'package:window_manager/window_manager.dart';
+import 'package:velocity/core/services/ai_service.dart';
 
 class AutoCommitService {
   final Ref _ref;
   final GitService _gitService;
   final GeminiService _geminiService;
+  final OpenAIService _openaiService;
   final Map<String, Timer> _activeTimers = {};
   final Map<String, bool> _isSnoozed = {};
   final Map<String, LocalNotification> _activeNotifications = {};
@@ -23,7 +28,12 @@ class AutoCommitService {
   static const int _maxRetries = 3;
   static const Duration _retryDelay = Duration(seconds: 5);
 
-  AutoCommitService(this._ref, this._gitService, this._geminiService) {
+  AutoCommitService(
+    this._ref,
+    this._gitService,
+    this._geminiService,
+    this._openaiService,
+  ) {
     // Listen for interval changes to update timers
     _ref.listen<String>(settingsProvider.select((s) => s.autoPushInterval), (
       previous,
@@ -78,7 +88,8 @@ class AutoCommitService {
       _timerExpirationsController.stream;
 
   DateTime? getTimerExpiration(String path) => _timerExpirations[path];
-  Map<String, DateTime> get allTimerExpirations => Map.unmodifiable(_timerExpirations);
+  Map<String, DateTime> get allTimerExpirations =>
+      Map.unmodifiable(_timerExpirations);
 
   String? getStatus(String path) => _currentStatus[path];
 
@@ -200,8 +211,9 @@ class AutoCommitService {
 
       final notification = LocalNotification(
         identifier: 'autocommit_$sanitizedPath',
-        title: 'Auto-Push Ready 🚀',
-        body: 'Changes detected. Ready to push?',
+        title: 'Ready to Commit? ✨',
+        body:
+            "We've prepared a commit message for your latest changes. Tap to review and push!",
         actions: [
           LocalNotificationAction(text: 'Proceed'),
           LocalNotificationAction(text: 'Snooze'),
@@ -266,20 +278,20 @@ class AutoCommitService {
       return;
     }
 
-    if (settings.apiKey.isEmpty) {
-      debugPrint('AutoCommitService: API Key missing. Aborting.');
+    if (settings.apiConfigs.isEmpty) {
+      debugPrint('AutoCommitService: No API keys configured. Aborting.');
       if (_hasNotifiedMissingKey[path] != true) {
         _showNotification(
           path,
           'Auto-Push Failed',
-          'Gemini API Key is missing. Please check settings to use auto commit generation.',
+          'No AI API keys configured. Please add Gemini or OpenAI keys in settings.',
         );
         _hasNotifiedMissingKey[path] = true;
       }
       _isCommitting[path] = false;
       return;
     }
-    // Reset flag if we have a key (or attempt to proceed)
+    // Reset flag if we have keys
     _hasNotifiedMissingKey[path] = false;
 
     try {
@@ -309,43 +321,22 @@ class AutoCommitService {
 
         if (diff.trim().isEmpty && !hasUntracked) {
           debugPrint('AutoCommitService: No changes to commit.');
+          _isCommitting[path] = false;
           return;
         }
         stageAllBeforeCommit = true;
       }
 
       // 2. Generate Message BEFORE staging (so files don't get stuck as staged if this fails)
-      // Retry automatically on TimeoutException up to _maxRetries times.
-      String message = '';
-      {
-        int attempt = 0;
-        while (true) {
-          attempt++;
-          try {
-            _currentStatus[path] = attempt == 1
-                ? 'Generating commit message...'
-                : 'Retrying ($attempt/$_maxRetries)...';
-            _statusController.add((path: path, status: _currentStatus[path]!));
-
-            message = await _geminiService.generateCommitMessage(
-              settings.apiKey,
-              diff.isEmpty ? 'Added new untracked files' : diff,
-              truncationLimit: _getTruncationLimit(
-                settings.diffTruncationLevel,
-              ),
-              style: settings.commitStyle,
-              customPrompt: settings.customCommitPrompt,
-            );
-            break; // Success — exit retry loop
-          } on TimeoutException {
-            debugPrint(
-              'AutoCommitService: Timeout on attempt $attempt/$_maxRetries for $path',
-            );
-            if (attempt >= _maxRetries) rethrow;
-            await Future.delayed(_retryDelay);
-          }
-        }
-      }
+      // Iterate through configured keys and failover if one fails.
+      final message = await generateMessageWithFailover(
+        diff: diff.isEmpty ? 'Added new untracked files' : diff,
+        settings: settings,
+        onStatusUpdate: (status) {
+          _currentStatus[path] = status;
+          _statusController.add((path: path, status: status));
+        },
+      );
 
       // 3. Stage all changes NOW (only when we started from an unstaged state).
       // If the user pre-staged files, we commit exactly those and leave the
@@ -383,30 +374,108 @@ class AutoCommitService {
       await _gitService.push(path);
 
       // 7. Notify Success
-      /*
-      if (settings.notifyAfterAutoCommit) {
+      if (settings.notifyAfterAutoPush) {
         _showNotification(
           path,
-          'Auto-Commit Success',
-          'Successfully committed and pushed changes.',
+          'Changes Synced! 🚀',
+          'Successfully committed and pushed your latest changes.',
         );
       }
-      */
-    } on QuotaExceededException {
-      debugPrint('AutoCommitService: API quota exceeded during auto-commit');
-      _showNotification(
-        path,
-        'API Quota Exceeded',
-        'Wait 1 minute for rate limits, or until midnight PT for daily limits.',
-      );
     } catch (e) {
       debugPrint('AutoCommitService: Error during auto-commit: $e');
-      _showNotification(path, 'Auto-Commit Error', 'Failed to commit: $e');
+      final (title, message) = _getFriendlyErrorMessage(e);
+      _showNotification(path, title, message);
     } finally {
       _isCommitting[path] = false;
       _currentStatus.remove(path);
       _statusController.add((path: path, status: ''));
     }
+  }
+
+  /// Generates a commit message using configured API keys with failover support.
+  Future<String> generateMessageWithFailover({
+    required String diff,
+    required SettingsModel settings,
+    void Function(String status)? onStatusUpdate,
+  }) async {
+    final configs = settings.apiConfigs;
+    if (configs.isEmpty) {
+      throw Exception('No AI API keys configured.');
+    }
+
+    String message = '';
+    bool success = false;
+    Object? lastError;
+
+    for (int i = 0; i < configs.length; i++) {
+      final config = configs[i];
+      final service = config.provider == AIProvider.google
+          ? _geminiService
+          : _openaiService;
+
+      int attempt = 0;
+      while (attempt < _maxRetries) {
+        attempt++;
+        try {
+          final status = i == 0 && attempt == 1
+              ? 'Generating commit message...'
+              : 'Trying key ${i + 1}/${configs.length} (Attempt $attempt)...';
+          onStatusUpdate?.call(status);
+
+          message = await service.generateCommitMessage(
+            config.key,
+            diff,
+            truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
+            style: settings.commitStyle,
+            customPrompt: settings.customCommitPrompt,
+          );
+          success = true;
+          break; // Success with this key
+        } catch (e) {
+          lastError = e;
+          developer.log(
+            'AutoCommitService: Error with ${config.provider} key at index $i: $e',
+          );
+
+          // Permanent provider/config errors will not improve by retrying
+          // the same key, so move straight to the next configured key.
+          if (e is QuotaExceededException ||
+              e is AiNetworkTimeoutException ||
+              _isPermanentAiConfigError(e) ||
+              attempt >= _maxRetries) {
+            developer.log('AutoCommitService: Failing over to next key...');
+            break; // Break inner retry loop to move to next key
+          }
+
+          // For other errors, wait a bit and retry
+          await Future.delayed(_retryDelay);
+        }
+      }
+
+      if (success) break;
+    }
+
+    if (!success) {
+      if (lastError != null) {
+        throw lastError;
+      }
+      throw Exception('All configured AI keys failed to generate a message.');
+    }
+
+    return message;
+  }
+
+  bool _isPermanentAiConfigError(Object error) {
+    final errorMessage = error.toString().toLowerCase();
+    return errorMessage.contains('api key') ||
+        errorMessage.contains('permission') ||
+        errorMessage.contains('unauthorized') ||
+        errorMessage.contains('401') ||
+        errorMessage.contains('403') ||
+        errorMessage.contains('404') ||
+        errorMessage.contains('model_not_found') ||
+        errorMessage.contains('not found') ||
+        errorMessage.contains('not supported for generatecontent');
   }
 
   int _getTruncationLimit(String level) {
@@ -434,5 +503,41 @@ class AutoCommitService {
       body: body,
     );
     await notification.show();
+  }
+
+  (String title, String message) _getFriendlyErrorMessage(dynamic exception) {
+    if (exception is GitDubiousOwnershipException) {
+      return (
+        'Git Ownership Issue',
+        'Velocity detected a "dubious ownership" error. Please open the project screen to resolve this with one click.',
+      );
+    }
+    final errorStr = exception.toString().toLowerCase();
+
+    if (errorStr.contains('timeout') || errorStr.contains('timed out')) {
+      return (
+        'Taking a while?',
+        'The AI service is taking a bit longer than usual. Please check your connection and try again.',
+      );
+    } else if (errorStr.contains('quota') ||
+        errorStr.contains('rate limit') ||
+        errorStr.contains('429')) {
+      return (
+        'API Break Time',
+        "We've hit a temporary limit with the AI service. A quick break usually fixes this!",
+      );
+    } else if (errorStr.contains('network') ||
+        errorStr.contains('connection') ||
+        errorStr.contains('host')) {
+      return (
+        'Network Hiccup',
+        'Looks like we lost connection. Please check your internet and try again.',
+      );
+    }
+
+    return (
+      'Auto-Commit Error',
+      exception.toString().replaceAll('Exception: ', ''),
+    );
   }
 }

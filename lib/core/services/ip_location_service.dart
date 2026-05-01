@@ -33,7 +33,7 @@ class IpLocationService {
       try {
         final response = await http
             .get(Uri.parse(_backupApiUrl))
-            .timeout(const Duration(seconds: 5));
+            .timeout(const Duration(seconds: 20));
 
         if (response.statusCode == 200) {
           final body = response.body;
@@ -59,7 +59,7 @@ class IpLocationService {
       try {
         final response = await http
             .get(Uri.parse(_primaryApiUrl))
-            .timeout(const Duration(seconds: 5));
+            .timeout(const Duration(seconds: 20));
 
         if (response.statusCode == 200) {
           final countryCode = response.body.trim().toUpperCase();

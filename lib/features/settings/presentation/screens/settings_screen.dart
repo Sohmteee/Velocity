@@ -28,6 +28,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // State variables for toggles and inputs
   List<TextEditingController> _apiKeysControllers = [];
+  List<AIProvider> _apiProviders = [];
   List<bool> _apiKeysVisibility = [];
   final GlobalKey _apiKeyInputKey = GlobalKey(); // Key for targeted scrolling
 
@@ -42,7 +43,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     super.initState();
     // Initialize controller with current settings
     final settings = ref.read(settingsProvider);
-    _initializeApiKeys(settings.apiKey);
+    _initializeApiConfigs(settings.apiConfigs);
     _customPromptController.text = settings.customCommitPrompt;
 
     // Check if we need to scroll immediately
@@ -82,32 +83,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     super.dispose();
   }
 
-  void _initializeApiKeys(String rawKeys) {
-    // Split by comma or newline and remove empty lines
-    List<String> keys = rawKeys
-        .split(RegExp(r'[,\n]'))
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
-
-    // Limit to max 5 individually
-    if (keys.length > 5) keys = keys.sublist(0, 5);
-
+  void _initializeApiConfigs(List<ApiKeyConfig> configs) {
     // Ensure there is at least one empty box if the list is empty
-    if (keys.isEmpty) keys = [''];
+    if (configs.isEmpty) {
+      configs = [const ApiKeyConfig(key: '', provider: AIProvider.google)];
+    }
 
-    _apiKeysControllers = keys
-        .map((k) => TextEditingController(text: k))
+    _apiKeysControllers = configs
+        .map((c) => TextEditingController(text: c.key))
         .toList();
-    _apiKeysVisibility = List.generate(keys.length, (_) => false);
+    _apiProviders = configs.map((c) => c.provider).toList();
+    _apiKeysVisibility = List.generate(configs.length, (_) => false);
   }
 
   void _saveApiKeys() {
     if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
 
     _debounceTimer = Timer(const Duration(milliseconds: 500), () {
-      final validKeys = _apiKeysControllers.map((c) => c.text.trim()).toList();
-      ref.read(settingsProvider.notifier).setApiKey(validKeys.join('\n'));
+      final List<ApiKeyConfig> configs = [];
+      for (int i = 0; i < _apiKeysControllers.length; i++) {
+        final text = _apiKeysControllers[i].text.trim();
+        // We now save empty keys as well to preserve the user's list structure
+        // especially during reordering and adding new slots.
+        configs.add(ApiKeyConfig(key: text, provider: _apiProviders[i]));
+      }
+      ref.read(settingsProvider.notifier).setApiConfigs(configs);
+    });
+  }
+
+  void _onReorder(int oldIndex, int newIndex) {
+    setState(() {
+      if (oldIndex < newIndex) {
+        newIndex -= 1;
+      }
+      final controller = _apiKeysControllers.removeAt(oldIndex);
+      _apiKeysControllers.insert(newIndex, controller);
+
+      final provider = _apiProviders.removeAt(oldIndex);
+      _apiProviders.insert(newIndex, provider);
+
+      final visibility = _apiKeysVisibility.removeAt(oldIndex);
+      _apiKeysVisibility.insert(newIndex, visibility);
+
+      _saveApiKeys();
     });
   }
 
@@ -134,22 +152,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final settingsNotifier = ref.read(settingsProvider.notifier);
 
     ref.listen<SettingsModel>(settingsProvider, (previous, next) {
-      // Avoid spurious updates back to UI mid-stream by only refreshing if drastically mismatched
-      final currentCombined = _apiKeysControllers
-          .map((c) => c.text.trim())
-          .join('\n');
+      // Sync local state if settings changed from outside (e.g. cloud sync)
+      bool needsSync = false;
+      if (next.apiConfigs.length != _apiKeysControllers.length) {
+        needsSync = true;
+      } else {
+        for (int i = 0; i < next.apiConfigs.length; i++) {
+          if (next.apiConfigs[i].key != _apiKeysControllers[i].text ||
+              next.apiConfigs[i].provider != _apiProviders[i]) {
+            needsSync = true;
+            break;
+          }
+        }
+      }
 
-      final nextNormalized = next.apiKey
-          .split(RegExp(r'[,\n]'))
-          .map((e) => e.trim())
-          .join('\n');
-
-      if (nextNormalized != currentCombined) {
+      if (needsSync) {
         setState(() {
           for (var c in _apiKeysControllers) {
             c.dispose();
           }
-          _initializeApiKeys(next.apiKey);
+          _initializeApiConfigs(next.apiConfigs);
         });
       }
 
@@ -233,6 +255,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       value: settings.openLastProject,
                       onChanged: (val) =>
                           settingsNotifier.setOpenLastProject(val),
+                    ),
+                    Divider(color: context.semanticColors.border, height: 32.h),
+                    _buildToggleRow(
+                      title: 'Auto-resolve Git ownership issues',
+                      subtitle:
+                          'Automatically fix "dubious ownership" errors for trusted projects.',
+                      value: settings.autoFixGitOwnership,
+                      onChanged: (val) =>
+                          settingsNotifier.setAutoFixGitOwnership(val),
                     ),
                     Divider(color: context.semanticColors.border, height: 32.h),
                     _buildDropdownRow(
@@ -323,6 +354,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         value: settings.notifyBeforeAutoPush,
                         onChanged: (val) =>
                             settingsNotifier.setNotifyBeforeAutoPush(val),
+                      ),
+                      Divider(
+                        color: context.semanticColors.border,
+                        height: 32.h,
+                      ),
+                      _buildToggleRow(
+                        title: 'Notify after auto-pushing',
+                        subtitle:
+                            'Show a notification when changes are successfully pushed.',
+                        value: settings.notifyAfterAutoPush,
+                        onChanged: (val) =>
+                            settingsNotifier.setNotifyAfterAutoPush(val),
                       ),
                     ],
                   ],
@@ -1055,7 +1098,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Gemini API Keys',
+                  'AI Provider Keys',
                   style: TextStyle(
                     color: context.semanticColors.textPrimary,
                     fontSize: 13.sp,
@@ -1064,7 +1107,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 4.sH,
                 Text(
-                  'Enter Gemini API keys (up to 5).\nThe system will fallback automatically.',
+                  'Manage your AI keys (up to 5).\nSelect a provider and enter its key.',
                   style: TextStyle(
                     color: context.semanticColors.textSecondary,
                     fontSize: 11.sp,
@@ -1075,102 +1118,187 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           16.sW,
           SizedBox(
-            width: 320.w,
+            width: 380.w, // Slightly wider for dropdown
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                for (int i = 0; i < _apiKeysControllers.length; i++)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 8.h),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _apiKeysControllers[i],
-                            onChanged: (_) {
-                              setState(
-                                () {},
-                              ); // Trigger rebuild to update add button state
-                              _saveApiKeys();
-                            },
-                            obscureText: !_apiKeysVisibility[i],
-                            textAlignVertical: TextAlignVertical.center,
-                            style: TextStyle(
-                              color: context.semanticColors.textPrimary,
-                              fontSize: 13.sp,
+                ReorderableListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _apiKeysControllers.length,
+                  onReorder: _onReorder,
+                  buildDefaultDragHandles: false,
+                  proxyDecorator: (child, index, animation) {
+                    return Material(
+                      color: Colors.transparent,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
                             ),
-                            decoration: InputDecoration(
-                              hintText: 'AIzaSy...',
-                              hintStyle: TextStyle(
+                          ],
+                        ),
+                        child: child,
+                      ),
+                    );
+                  },
+                  itemBuilder: (context, i) {
+                    return Padding(
+                      key: ObjectKey(_apiKeysControllers[i]), // Using ObjectKey with the controller is more stable for reordering
+                      padding: EdgeInsets.only(bottom: 8.h),
+                      child: Row(
+                        children: [
+                          ReorderableDragStartListener(
+                            index: i,
+                            child: Padding(
+                              padding: EdgeInsets.only(right: 8.w),
+                              child: Icon(
+                                Icons.drag_indicator,
+                                size: 20.sp,
                                 color: context.semanticColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          // Provider Selection Dropdown
+                          Container(
+                            height: 36.h,
+                            padding: EdgeInsets.symmetric(horizontal: 8.w),
+                            decoration: BoxDecoration(
+                              color: context.semanticColors.sidebarBackground,
+                              borderRadius: BorderRadius.circular(6.r),
+                              border: Border.all(
+                                  color: context.semanticColors.border),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<AIProvider>(
+                                value: _apiProviders[i],
+                                dropdownColor:
+                                    context.semanticColors.background,
+                                icon: Icon(
+                                  Icons.keyboard_arrow_down,
+                                  size: 14.sp,
+                                  color: context.semanticColors.textSecondary,
+                                ),
+                                style: TextStyle(
+                                  color: context.semanticColors.textPrimary,
+                                  fontSize: 12.sp,
+                                ),
+                                onChanged: (AIProvider? value) {
+                                  if (value != null) {
+                                    setState(() {
+                                      _apiProviders[i] = value;
+                                      _saveApiKeys();
+                                    });
+                                  }
+                                },
+                                items: AIProvider.values.map((p) {
+                                  return DropdownMenuItem(
+                                    value: p,
+                                    child: Text(p == AIProvider.google
+                                        ? 'Gemini'
+                                        : 'OpenAI'),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                          ),
+                          8.sW,
+                          Expanded(
+                            child: TextField(
+                              controller: _apiKeysControllers[i],
+                              onChanged: (_) {
+                                setState(
+                                  () {},
+                                ); // Trigger rebuild to update add button state
+                                _saveApiKeys();
+                              },
+                              obscureText: !_apiKeysVisibility[i],
+                              textAlignVertical: TextAlignVertical.center,
+                              style: TextStyle(
+                                color: context.semanticColors.textPrimary,
                                 fontSize: 13.sp,
                               ),
-                              filled: true,
-                              isDense: true,
-                              fillColor:
-                                  context.semanticColors.sidebarBackground,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 12.w,
-                                vertical: 12.h,
-                              ),
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _apiKeysVisibility[i]
-                                      ? IconlyLight.show
-                                      : IconlyLight.hide,
+                              decoration: InputDecoration(
+                                hintText: _apiProviders[i] == AIProvider.google
+                                    ? 'AIzaSy...'
+                                    : 'sk-...',
+                                hintStyle: TextStyle(
                                   color: context.semanticColors.textSecondary,
-                                  size: 20.sp,
+                                  fontSize: 13.sp,
                                 ),
-                                onPressed: () {
-                                  setState(() {
-                                    _apiKeysVisibility[i] =
-                                        !_apiKeysVisibility[i];
-                                  });
-                                },
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(6.r),
-                                borderSide: BorderSide(
-                                  color: context.semanticColors.border,
+                                filled: true,
+                                isDense: true,
+                                fillColor:
+                                    context.semanticColors.sidebarBackground,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 12.w,
+                                  vertical: 12.h,
                                 ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(6.r),
-                                borderSide: BorderSide(
-                                  color: context.semanticColors.border,
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _apiKeysVisibility[i]
+                                        ? IconlyLight.show
+                                        : IconlyLight.hide,
+                                    color: context.semanticColors.textSecondary,
+                                    size: 20.sp,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _apiKeysVisibility[i] =
+                                          !_apiKeysVisibility[i];
+                                    });
+                                  },
                                 ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(6.r),
-                                borderSide: BorderSide(
-                                  color: context.semanticColors.primary,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(6.r),
+                                  borderSide: BorderSide(
+                                    color: context.semanticColors.border,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(6.r),
+                                  borderSide: BorderSide(
+                                    color: context.semanticColors.border,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(6.r),
+                                  borderSide: BorderSide(
+                                    color: context.semanticColors.primary,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        if (_apiKeysControllers.length > 1) ...[
-                          8.sW,
-                          IconButton(
-                            onPressed: () {
-                              setState(() {
-                                _apiKeysControllers[i].dispose();
-                                _apiKeysControllers.removeAt(i);
-                                _apiKeysVisibility.removeAt(i);
-                                _saveApiKeys();
-                              });
-                            },
-                            icon: Icon(
-                              Icons.delete_outline,
-                              color: Colors.red.withOpacity(0.8),
-                              size: 20.sp,
+                          if (_apiKeysControllers.length > 1) ...[
+                            8.sW,
+                            IconButton(
+                              onPressed: () {
+                                setState(() {
+                                  _apiKeysControllers[i].dispose();
+                                  _apiKeysControllers.removeAt(i);
+                                  _apiProviders.removeAt(i);
+                                  _apiKeysVisibility.removeAt(i);
+                                  _saveApiKeys();
+                                });
+                              },
+                              icon: Icon(
+                                Icons.delete_outline,
+                                color: Colors.red.withOpacity(0.8),
+                                size: 20.sp,
+                              ),
+                              tooltip: 'Remove Key',
                             ),
-                            tooltip: 'Remove Key',
-                          ),
+                          ],
                         ],
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  },
+                ),
                 if (_apiKeysControllers.length < 5)
                   Builder(
                     builder: (context) {
@@ -1186,6 +1314,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   _apiKeysControllers.add(
                                     TextEditingController(),
                                   );
+                                  _apiProviders.add(AIProvider.google);
                                   _apiKeysVisibility.add(false);
                                 });
                               }
@@ -1231,6 +1360,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'stash': 'Stash Changes',
       'unstash': 'Pop Stash',
       'closeTab': 'Close Current Tab',
+      'newProject': 'Open New Project',
       'openSettings': 'Open Settings',
     };
 
@@ -1382,6 +1512,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'stash': 'Stash Changes',
       'unstash': 'Pop Stash',
       'closeTab': 'Close Current Tab',
+      'newProject': 'Open New Project',
       'openSettings': 'Open Settings',
     };
 

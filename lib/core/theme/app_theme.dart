@@ -37,6 +37,8 @@ class AppTheme {
           border: Color(0xFFE2E8F0), // Slate-200
           borderDashed: Color(0xFFCBD5E1), // Slate-300
           success: Colors.green,
+          error: Color(0xFFEF4444), // Red-500
+          warning: Color(0xFFF59E0B), // Amber-500
           iconPrimary: Color(0xFF0F172A), // Slate-900
           iconDark: Colors.white, // Inverted
         ),
@@ -76,6 +78,8 @@ class AppTheme {
           border: AppColors.border,
           borderDashed: AppColors.borderDashed,
           success: AppColors.success,
+          error: AppColors.error,
+          warning: AppColors.warning,
           iconPrimary: AppColors.iconPrimary,
           iconDark: AppColors.iconDark,
         ),

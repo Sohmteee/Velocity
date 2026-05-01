@@ -78,7 +78,7 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     state = settings;
     if (!_initCompleter.isCompleted) _initCompleter.complete();
 
-    debugPrint('Settings loaded. API Key length: ${state.apiKey.length}');
+    debugPrint('Settings loaded. API Key configs: ${state.apiConfigs.length}');
 
     // After loading, sync isPro from current auth user (in case auth loaded first)
     _syncProStatusFromAuth();
@@ -138,14 +138,38 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     await _repository.saveSettings(state);
   }
 
+  Future<void> setNotifyAfterAutoPush(bool value) async {
+    state = state.copyWith(notifyAfterAutoPush: value);
+    await _repository.saveSettings(state);
+  }
+
   Future<void> setDiffTruncationLevel(String value) async {
     state = state.copyWith(diffTruncationLevel: value);
     await _repository.saveSettings(state);
   }
 
-  Future<void> setApiKey(String value) async {
-    debugPrint('Setting API Key. Length: ${value.length}');
-    state = state.copyWith(apiKey: value);
+  Future<void> setApiConfigs(List<ApiKeyConfig> configs) async {
+    debugPrint('Updating API Key configs. Count: ${configs.length}');
+    state = state.copyWith(apiConfigs: configs);
+    await _repository.saveSettings(state);
+  }
+
+  Future<void> reorderApiConfigs(int oldIndex, int newIndex) async {
+    if (oldIndex < newIndex) {
+      newIndex -= 1;
+    }
+    final List<ApiKeyConfig> configs = List.from(state.apiConfigs);
+    if (oldIndex >= 0 && oldIndex < configs.length) {
+      final ApiKeyConfig item = configs.removeAt(oldIndex);
+      configs.insert(newIndex, item);
+      state = state.copyWith(apiConfigs: configs);
+      await _repository.saveSettings(state);
+    }
+  }
+
+  Future<void> setAiProvider(AIProvider value) async {
+    debugPrint('Setting AI Provider to: ${value.name}');
+    state = state.copyWith(aiProvider: value);
     await _repository.saveSettings(state);
   }
 
@@ -221,6 +245,11 @@ class SettingsNotifier extends Notifier<SettingsModel> {
 
   Future<void> setCustomCommitPrompt(String value) async {
     state = state.copyWith(customCommitPrompt: value);
+    await _repository.saveSettings(state);
+  }
+
+  Future<void> setAutoFixGitOwnership(bool value) async {
+    state = state.copyWith(autoFixGitOwnership: value);
     await _repository.saveSettings(state);
   }
 

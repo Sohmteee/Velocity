@@ -104,7 +104,9 @@ class HttpFirestoreService implements FirestoreService {
   ) async {
     try {
       final url = '$_baseUrl/$collection/$docId?key=$apiKey';
-      final response = await http.get(Uri.parse(url), headers: _headers);
+      final response = await http
+          .get(Uri.parse(url), headers: _headers)
+          .timeout(const Duration(seconds: 20));
 
       if (response.statusCode == 200) {
         return _parseDocument(jsonDecode(response.body));
@@ -129,10 +131,9 @@ class HttpFirestoreService implements FirestoreService {
     try {
       // First check if document exists
       final checkUrl = '$_baseUrl/$collection/$docId?key=$apiKey';
-      final checkResponse = await http.get(
-        Uri.parse(checkUrl),
-        headers: _headers,
-      );
+      final checkResponse = await http
+          .get(Uri.parse(checkUrl), headers: _headers)
+          .timeout(const Duration(seconds: 20));
       final docExists = checkResponse.statusCode == 200;
 
       if (merge && docExists) {
@@ -141,11 +142,13 @@ class HttpFirestoreService implements FirestoreService {
             .map((k) => 'updateMask.fieldPaths=$k')
             .join('&');
         final patchUrl = '$_baseUrl/$collection/$docId?key=$apiKey&$updateMask';
-        final response = await http.patch(
-          Uri.parse(patchUrl),
-          headers: _headers,
-          body: jsonEncode(_toDocument(data)),
-        );
+        final response = await http
+            .patch(
+              Uri.parse(patchUrl),
+              headers: _headers,
+              body: jsonEncode(_toDocument(data)),
+            )
+            .timeout(const Duration(seconds: 20));
         if (response.statusCode != 200) {
           debugPrint(
             'HttpFirestore merge PATCH error: ${response.statusCode} - ${response.body}',
@@ -154,11 +157,13 @@ class HttpFirestoreService implements FirestoreService {
       } else if (docExists) {
         // Full overwrite of existing doc
         final url = '$_baseUrl/$collection/$docId?key=$apiKey';
-        final response = await http.patch(
-          Uri.parse(url),
-          headers: _headers,
-          body: jsonEncode(_toDocument(data)),
-        );
+        final response = await http
+            .patch(
+              Uri.parse(url),
+              headers: _headers,
+              body: jsonEncode(_toDocument(data)),
+            )
+            .timeout(const Duration(seconds: 20));
         if (response.statusCode != 200) {
           debugPrint(
             'HttpFirestore overwrite PATCH error: ${response.statusCode} - ${response.body}',
@@ -168,11 +173,13 @@ class HttpFirestoreService implements FirestoreService {
         // Document doesn't exist - create it
         // Use POST to collection with documentId parameter
         final createUrl = '$_baseUrl/$collection?documentId=$docId&key=$apiKey';
-        final response = await http.post(
-          Uri.parse(createUrl),
-          headers: _headers,
-          body: jsonEncode(_toDocument(data)),
-        );
+        final response = await http
+            .post(
+              Uri.parse(createUrl),
+              headers: _headers,
+              body: jsonEncode(_toDocument(data)),
+            )
+            .timeout(const Duration(seconds: 20));
         if (response.statusCode != 200) {
           debugPrint(
             'HttpFirestore create POST error: ${response.statusCode} - ${response.body}',
@@ -197,11 +204,13 @@ class HttpFirestoreService implements FirestoreService {
           .map((k) => 'updateMask.fieldPaths=$k')
           .join('&');
       final url = '$_baseUrl/$collection/$docId?key=$apiKey&$updateMask';
-      await http.patch(
-        Uri.parse(url),
-        headers: _headers,
-        body: jsonEncode(_toDocument(data)),
-      );
+      await http
+          .patch(
+            Uri.parse(url),
+            headers: _headers,
+            body: jsonEncode(_toDocument(data)),
+          )
+          .timeout(const Duration(seconds: 20));
     } catch (e) {
       debugPrint('HttpFirestore updateDocument error: $e');
     }
@@ -214,11 +223,13 @@ class HttpFirestoreService implements FirestoreService {
   ) async {
     try {
       final url = '$_baseUrl/$collection?key=$apiKey';
-      final response = await http.post(
-        Uri.parse(url),
-        headers: _headers,
-        body: jsonEncode(_toDocument(data)),
-      );
+      final response = await http
+          .post(
+            Uri.parse(url),
+            headers: _headers,
+            body: jsonEncode(_toDocument(data)),
+          )
+          .timeout(const Duration(seconds: 20));
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
@@ -245,7 +256,9 @@ class HttpFirestoreService implements FirestoreService {
     try {
       final basePath = '$collection/$docId/$subCollection';
       final checkUrl = '$_baseUrl/$basePath/$subDocId?key=$apiKey';
-      final checkResponse = await http.get(Uri.parse(checkUrl), headers: _headers);
+      final checkResponse = await http
+          .get(Uri.parse(checkUrl), headers: _headers)
+          .timeout(const Duration(seconds: 20));
       final docExists = checkResponse.statusCode == 200;
 
       if (merge && docExists) {
@@ -253,26 +266,32 @@ class HttpFirestoreService implements FirestoreService {
             .map((k) => 'updateMask.fieldPaths=$k')
             .join('&');
         final patchUrl = '$_baseUrl/$basePath/$subDocId?key=$apiKey&$updateMask';
-        await http.patch(
-          Uri.parse(patchUrl),
-          headers: _headers,
-          body: jsonEncode(_toDocument(data)),
-        );
+        await http
+            .patch(
+              Uri.parse(patchUrl),
+              headers: _headers,
+              body: jsonEncode(_toDocument(data)),
+            )
+            .timeout(const Duration(seconds: 20));
       } else if (docExists) {
         final url = '$_baseUrl/$basePath/$subDocId?key=$apiKey';
-        await http.patch(
-          Uri.parse(url),
-          headers: _headers,
-          body: jsonEncode(_toDocument(data)),
-        );
+        await http
+            .patch(
+              Uri.parse(url),
+              headers: _headers,
+              body: jsonEncode(_toDocument(data)),
+            )
+            .timeout(const Duration(seconds: 20));
       } else {
         // Document doesn't exist - create it
         final createUrl = '$_baseUrl/$basePath?documentId=$subDocId&key=$apiKey';
-        final response = await http.post(
-          Uri.parse(createUrl),
-          headers: _headers,
-          body: jsonEncode(_toDocument(data)),
-        );
+        final response = await http
+            .post(
+              Uri.parse(createUrl),
+              headers: _headers,
+              body: jsonEncode(_toDocument(data)),
+            )
+            .timeout(const Duration(seconds: 20));
         if (response.statusCode != 200) {
           debugPrint('HttpFirestore setSubDocument create error: ${response.statusCode}');
         }

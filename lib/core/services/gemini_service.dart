@@ -1,54 +1,34 @@
+import 'dart:async';
 import 'dart:developer' as developer;
-
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:velocity/features/settings/domain/models/settings_model.dart';
 
-/// Exception thrown when API quota is exceeded
-class QuotaExceededException implements Exception {
-  final String message;
-  QuotaExceededException([
-    this.message =
-        'API quota exceeded. Wait 1 minute for rate limits, or until midnight PT for daily limits.',
-  ]);
+import 'package:velocity/core/services/ai_service.dart';
+
+class GeminiService implements AiService {
+  static const List<String> _modelFallbacks = [
+    'gemini-2.5-flash',
+    'gemini-flash-latest',
+    'gemini-2.5-flash-lite',
+  ];
 
   @override
-  String toString() => message;
-}
-
-class GeminiService {
-  int _currentKeyIndex = 0;
-
   Future<String> generateCommitMessage(
-    String apiKeysString,
+    String apiKey,
     String diff, {
     int truncationLimit = 5000,
     CommitStyle style = CommitStyle.standard,
     String? customPrompt,
   }) async {
-    if (apiKeysString.isEmpty) {
-      throw Exception('API Key is empty');
+    if (apiKey.isEmpty) {
+      throw Exception('Gemini API Key is empty');
     }
 
-    // Parse keys by splitting on newlines or commas and cleaning up whitespace
-    final availableKeys = apiKeysString
-        .split(RegExp(r'[\n,]'))
-        .map((k) => k.trim())
-        .where((k) => k.isNotEmpty)
-        .toList();
-
-    if (availableKeys.isEmpty) {
-      throw Exception('No valid API keys found');
-    }
-
-    // Truncate diff to avoid hitting token limits and speed up processing
+    // Truncate diff to avoid hitting token limits
     String processedDiff = diff;
-    developer.log('GeminiService: Original diff length: ${diff.length}');
-    developer.log('GeminiService: Truncation limit: $truncationLimit');
-
     if (processedDiff.length > truncationLimit) {
       processedDiff =
           '${processedDiff.substring(0, truncationLimit)}\n... (diff truncated)';
-      developer.log('GeminiService: Diff truncated to $truncationLimit chars');
     }
 
     String styleInstruction;
@@ -110,69 +90,48 @@ $processedDiff
 
     final content = [Content.text(prompt)];
 
-    // Ensure the index is within bounds before looping
-    if (_currentKeyIndex >= availableKeys.length) {
-      _currentKeyIndex = 0;
-    }
-
-    int attempts = 0;
-    final maxAttempts = availableKeys.length;
-
-    while (attempts < maxAttempts) {
-      final activeKey = availableKeys[_currentKeyIndex];
-      final model = GenerativeModel(
-        model: 'gemini-flash-lite-latest',
-        apiKey: activeKey,
-      );
-
+    Object? lastError;
+    for (final modelName in _modelFallbacks) {
       try {
         developer.log(
-          'GeminiService: Sending request to Gemini API (Key Index: $_currentKeyIndex)...',
+          'GeminiService: Sending request to Gemini API with $modelName...',
         );
-
+        final model = GenerativeModel(model: modelName, apiKey: apiKey);
         final response = await model
             .generateContent(content)
-            .timeout(const Duration(seconds: 10));
+            .timeout(const Duration(seconds: 20));
 
         final text = response.text ?? 'Update files';
-        // Strip markdown code block syntax if present
         return text.replaceAll(RegExp(r'^```.*$', multiLine: true), '').trim();
       } catch (e) {
-        developer.log('GeminiService: Error generating content: $e');
+        developer.log('GeminiService: Error with $modelName: $e');
+        lastError = e;
 
-        // Check for rate limit / quota errors
         final errorMessage = e.toString().toLowerCase();
-        final isRateLimit =
-            errorMessage.contains('quota') ||
-            errorMessage.contains('rate limit') ||
-            errorMessage.contains('resource exhausted') ||
-            errorMessage.contains('429');
-
-        if (isRateLimit) {
-          developer.log(
-            'GeminiService: Rate limit hit on key $_currentKeyIndex. Attempting failover...',
-          );
-          attempts++;
-
-          if (attempts >= maxAttempts) {
-            developer.log('GeminiService: All API keys have been exhausted.');
-            throw QuotaExceededException(
-              'All configured API keys have exceeded their quotas.',
-            );
-          }
-
-          // Move to next key and loop
-          _currentKeyIndex = (_currentKeyIndex + 1) % availableKeys.length;
-          continue;
+        if (!_isModelUnavailableError(errorMessage)) {
+          break;
         }
-
-        // If it's a different error, throw immediately (e.g., network error)
-        throw Exception('Failed to generate commit message: $e');
       }
     }
 
-    throw Exception(
-      'Failed to generate commit message after multiple attempts.',
-    );
+    final error = lastError ?? Exception('No Gemini models were attempted.');
+    final errorMessage = error.toString().toLowerCase();
+    if (errorMessage.contains('quota') ||
+        errorMessage.contains('rate limit') ||
+        errorMessage.contains('resource exhausted') ||
+        errorMessage.contains('429')) {
+      throw QuotaExceededException();
+    }
+    if (error is TimeoutException || errorMessage.contains('timeout')) {
+      throw AiNetworkTimeoutException();
+    }
+    throw Exception('Failed to generate commit message: $error');
+  }
+
+  bool _isModelUnavailableError(String errorMessage) {
+    return errorMessage.contains('404') ||
+        errorMessage.contains('not found') ||
+        errorMessage.contains('not supported for generatecontent') ||
+        errorMessage.contains('model_not_found');
   }
 }

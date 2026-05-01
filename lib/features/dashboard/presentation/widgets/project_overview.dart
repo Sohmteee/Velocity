@@ -19,6 +19,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
   final Project project;
   final int? refreshTrigger;
   final VoidCallback? onAddTab;
+  final VoidCallback? onRefresh;
   final VoidCallback? onPush;
   final bool isAutoCommitting;
   final String? loadingText;
@@ -30,6 +31,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
     required this.project,
     this.refreshTrigger,
     this.onAddTab,
+    this.onRefresh,
     this.onPush,
     this.isAutoCommitting = false,
     this.loadingText,
@@ -473,6 +475,17 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     fontSize: 24.sp,
                     fontWeight: FontWeight.bold,
                   ),
+                ),
+                8.sW,
+                IconButton(
+                  onPressed: widget.onRefresh,
+                  icon: Icon(
+                    Icons.refresh,
+                    color: context.semanticColors.textSecondary,
+                    size: 20.sp,
+                  ),
+                  tooltip: 'Refresh project status',
+                  splashRadius: 20.r,
                 ),
               ],
             ),
@@ -1700,9 +1713,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
     } catch (e) {
       debugPrint('Error switching branch: $e');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to switch branch: $e')));
+        SnackbarUtils.showException(context, exception: e, title: 'Branch Error');
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -1762,9 +1773,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
     } catch (e) {
       debugPrint('Error creating branch: $e');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to create branch: $e')));
+        SnackbarUtils.showException(context, exception: e, title: 'Branch Error');
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -2110,9 +2119,7 @@ class _StashButtonState extends ConsumerState<_StashButton> {
     } catch (e) {
       debugPrint('Error stashing: $e');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to stash: $e')));
+        SnackbarUtils.showException(context, exception: e, title: 'Stash Error');
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -2128,9 +2135,7 @@ class _StashButtonState extends ConsumerState<_StashButton> {
     } catch (e) {
       debugPrint('Error popping stash: $e');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to pop stash: $e')));
+        SnackbarUtils.showException(context, exception: e, title: 'Stash Error');
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -2334,9 +2339,7 @@ class _UndoCommitButtonState extends ConsumerState<_UndoCommitButton> {
     } catch (e) {
       debugPrint('Error undoing commit: $e');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to undo commit: $e')));
+        SnackbarUtils.showException(context, exception: e, title: 'Undo Error');
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);

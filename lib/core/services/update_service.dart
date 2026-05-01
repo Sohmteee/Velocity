@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class UpdateService {
@@ -77,20 +77,11 @@ class UpdateService {
     String newVersion,
     String url,
   ) {
-    toastification.show(
-      context: context,
-      type: ToastificationType.info,
-      style: ToastificationStyle.flat,
-      title: Text('Update Available', style: TextStyle(fontSize: 18.sp)),
-      description: Text(
-        'A new version ($newVersion) of Velocity is available. Click to download',
-        style: TextStyle(
-          fontSize: 16.sp,
-          color: context.semanticColors.textPrimary.withOpacity(0.8),
-        ),
-      ),
-      alignment: Alignment.bottomRight,
-      autoCloseDuration: const Duration(seconds: 10),
+    SnackbarUtils.showInfo(
+      context,
+      title: 'Update Available',
+      message:
+          'A new version ($newVersion) of Velocity is available. Click to download!',
       icon: SvgPicture.asset(
         'assets/svg/update.svg',
         width: 24.sp,
@@ -100,14 +91,8 @@ class UpdateService {
           BlendMode.srcIn,
         ),
       ),
-      primaryColor: context.semanticColors.primary,
-      backgroundColor: context.semanticColors.background,
-      foregroundColor: context.semanticColors.textPrimary,
-      callbacks: ToastificationCallbacks(
-        onTap: (toastItem) {
-          _launchUrl(url);
-        },
-      ),
+      onTap: () => _launchUrl(url),
+      duration: const Duration(seconds: 10),
     );
   }
 

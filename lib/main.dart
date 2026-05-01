@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -156,6 +156,16 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
   }
 
   @override
+  void onWindowFocus() {
+    unawaited(HardwareKeyboard.instance.syncKeyboardState());
+  }
+
+  @override
+  void onWindowBlur() {
+    unawaited(HardwareKeyboard.instance.syncKeyboardState());
+  }
+
+  @override
   void onWindowClose() async {
     // Check if user is logged in
     final authService = ref.read(authServiceProvider);
@@ -200,8 +210,15 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
         }
       }
 
-      // Stop the usage tracking session (saves data to cloud)
-      await ref.read(usageTrackerServiceProvider).stopSession();
+      // Stop the usage tracking session (saves data to cloud) with a 3-second limit
+      try {
+        await ref
+            .read(usageTrackerServiceProvider)
+            .stopSession()
+            .timeout(const Duration(seconds: 3));
+      } catch (e) {
+        debugPrint('App closing: stopSession timed out or failed: $e');
+      }
     }
 
     // Destroy the window
@@ -263,10 +280,7 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
           },
           home: Container(
             decoration: BoxDecoration(
-              border: Border.all(
-                color: AppColors.border,
-                width: 1,
-              ),
+              border: Border.all(color: AppColors.border, width: 1),
             ),
             child: Column(
               children: [

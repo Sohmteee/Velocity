@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/firestore_service.dart';
 import 'package:velocity/core/services/flutterwave_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
 import 'package:velocity/features/auth/domain/models/user_model.dart';
 import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
@@ -767,15 +767,11 @@ class ProfileScreen extends ConsumerWidget {
       if (subscriptionId == null || subscriptionId.isEmpty) {
         if (context.mounted) Navigator.pop(context);
         if (context.mounted) {
-          toastification.show(
-            context: context,
-            type: ToastificationType.error,
-            style: ToastificationStyle.flat,
-            title: const Text('Cannot Cancel'),
-            description: const Text(
-              'Subscription ID not found. Please contact support.',
-            ),
-            autoCloseDuration: const Duration(seconds: 5),
+          SnackbarUtils.showError(
+            context,
+            title: 'Hmm, something\'s missing',
+            message:
+                'We couldn\'t find your subscription details. Please reach out to support and we\'ll help you out!',
           );
         }
         return;
@@ -798,15 +794,11 @@ class ProfileScreen extends ConsumerWidget {
         await ref.read(authServiceProvider).refreshProStatusFromFirestore();
 
         if (context.mounted) {
-          toastification.show(
-            context: context,
-            type: ToastificationType.success,
-            style: ToastificationStyle.flat,
-            title: const Text('Subscription Cancelled'),
-            description: const Text(
-              'Your Pro subscription has been cancelled.',
-            ),
-            autoCloseDuration: const Duration(seconds: 4),
+          SnackbarUtils.showSuccess(
+            context,
+            title: 'All Done!',
+            message:
+                'Your Pro subscription has been cancelled. We\'re sad to see you go!',
           );
 
           // Navigate back to home
@@ -814,13 +806,12 @@ class ProfileScreen extends ConsumerWidget {
         }
       } else {
         if (context.mounted) {
-          toastification.show(
-            context: context,
-            type: ToastificationType.error,
-            style: ToastificationStyle.flat,
-            title: const Text('Cancellation Failed'),
-            description: Text(result['message'] ?? 'Please try again later.'),
-            autoCloseDuration: const Duration(seconds: 5),
+          SnackbarUtils.showError(
+            context,
+            title: 'Cancellation Failed',
+            message:
+                result['message'] ??
+                'We couldn\'t process your request right now. Please try again later.',
           );
         }
       }
@@ -829,13 +820,10 @@ class ProfileScreen extends ConsumerWidget {
       if (context.mounted) Navigator.pop(context);
 
       if (context.mounted) {
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          style: ToastificationStyle.flat,
-          title: const Text('Error'),
-          description: Text('Failed to cancel subscription: $e'),
-          autoCloseDuration: const Duration(seconds: 5),
+        SnackbarUtils.showError(
+          context,
+          title: 'Something went wrong',
+          message: 'We ran into a little trouble: $e',
         );
       }
     }

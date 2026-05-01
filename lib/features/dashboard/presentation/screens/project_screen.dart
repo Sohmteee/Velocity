@@ -4,14 +4,15 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
-import 'package:velocity/core/services/gemini_service.dart';
+import 'package:velocity/core/services/ai_service.dart';
 import 'package:velocity/core/services/keyboard_shortcuts_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
+import 'package:velocity/core/services/git_service.dart';
+import 'package:velocity/core/utils/git_error_dialogs.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
@@ -178,6 +179,40 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
           _startListeningToWatcher();
         }
       }
+    } on GitDubiousOwnershipException catch (e) {
+      if (mounted) {
+        final settings = ref.read(settingsProvider);
+        if (settings.autoFixGitOwnership) {
+          try {
+            await ref.read(gitServiceProvider).fixDubiousOwnership(e.path);
+            if (mounted) {
+              SnackbarUtils.showSuccess(
+                context,
+                message: 'Auto-resolved Git ownership issue',
+              );
+              _checkProjectStatus(); // Retry after fixing
+              return;
+            }
+          } catch (fixError) {
+            debugPrint('Failed to auto-fix dubious ownership: $fixError');
+          }
+        }
+
+        setState(() {
+          _isLoading = false;
+          _loadingText = '';
+        });
+
+        await GitErrorDialogs.showDubiousOwnershipDialog(
+          context,
+          e,
+          ref.read(gitServiceProvider),
+          () => _checkProjectStatus(), // Retry after fixing
+          autoFixEnabled: settings.autoFixGitOwnership,
+          onAutoFixChanged: (value) =>
+              ref.read(settingsProvider.notifier).setAutoFixGitOwnership(value),
+        );
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -185,6 +220,52 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
           _loadingText = '';
         });
         // Optionally show error
+      }
+    }
+  }
+
+  Future<void> _handleRefresh() async {
+    setState(() {
+      _isLoading = true;
+      _loadingText = 'Refreshing project...';
+    });
+
+    try {
+      // Invalidate all relevant providers to force a fresh fetch from Git
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(syncStatusProvider(widget.project.path));
+      ref.invalidate(recentCommitsProvider(widget.project.path));
+      ref.invalidate(commitActivityProvider(widget.project.path));
+      ref.invalidate(totalCommitCountProvider(widget.project.path));
+      ref.invalidate(diffStatsProvider(widget.project.path));
+      ref.invalidate(remoteUrlProvider(widget.project.path));
+      ref.invalidate(currentBranchProvider(widget.project.path));
+      ref.invalidate(branchListProvider(widget.project.path));
+      ref.invalidate(stashListProvider(widget.project.path));
+
+      // Re-run the main status check (which sets _isGitRepo, etc.)
+      await _checkProjectStatus();
+
+      // Trigger a manual fetch for remote updates
+      // ignore: unused_result
+      ref.read(fetchRemoteProvider(widget.project.path));
+
+      if (mounted) {
+        setState(() {
+          _dashboardRefreshKey++;
+        });
+        SnackbarUtils.showSuccess(context, message: 'Project refreshed');
+      }
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(context, message: 'Refresh failed: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadingText = '';
+        });
       }
     }
   }
@@ -284,7 +365,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       await _performPushOnly();
     } else {
       if (settings.autoCommit) {
-        if (settings.apiKey.isEmpty) {
+        if (settings.apiConfigs.isEmpty) {
           developer.log('API Key is empty, showing dialog');
           await _showMissingApiKeyDialog();
           return;
@@ -481,7 +562,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
 
   Future<void> _showManualCommitDialog() async {
     final settings = ref.read(settingsProvider);
-    final geminiService = ref.read(geminiServiceProvider);
+    final autoCommitService = ref.read(autoCommitServiceProvider);
+    final statusNotifier = ValueNotifier<String>(
+      "Generating commit message...",
+    );
 
     // Show loading dialog while generating message
     developer.log('Showing loading dialog...');
@@ -509,9 +593,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
           children: [
             const CircularProgressIndicator(),
             16.sH,
-            Text(
-              "Generating commit message...",
-              style: GoogleFonts.lexend(fontSize: 16.sp),
+            ValueListenableBuilder<String>(
+              valueListenable: statusNotifier,
+              builder: (context, status, _) => Text(
+                status,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.lexend(fontSize: 16.sp),
+              ),
             ),
           ],
         ),
@@ -547,13 +635,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         return;
       }
 
-      developer.log('Manual Commit: Generating commit message with Gemini...');
-      initialMessage = await geminiService.generateCommitMessage(
-        settings.apiKey,
-        diff.isEmpty ? 'Added new untracked files' : diff,
-        truncationLimit: _getTruncationLimit(settings.diffTruncationLevel),
-        style: settings.commitStyle,
-        customPrompt: settings.customCommitPrompt,
+      developer.log(
+        'Manual Commit: Generating commit message with failover support...',
+      );
+      initialMessage = await autoCommitService.generateMessageWithFailover(
+        diff: diff.isEmpty ? 'Added new untracked files' : diff,
+        settings: settings,
+        onStatusUpdate: (status) => statusNotifier.value = status,
       );
       developer.log('Manual Commit: Message generated: $initialMessage');
     } on QuotaExceededException catch (e) {
@@ -561,16 +649,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       dialogClosed = true;
       if (mounted) Navigator.pop(context); // Close loading
       if (mounted) {
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          style: ToastificationStyle.fillColored,
-          title: const Text('API Quota Exceeded'),
-          description: const Text(
-            'Your Gemini API key has reached its quota limit. Please try again later or use a different API key.',
-          ),
-          autoCloseDuration: const Duration(seconds: 5),
-        );
+        SnackbarUtils.showException(context, exception: e);
       }
       return;
     } catch (e) {
@@ -578,8 +657,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       final errorStr = e.toString().toLowerCase();
 
       // Check if the error is about empty API key
-      if (errorStr.contains('api key is empty') ||
-          errorStr.contains('apikey is empty')) {
+      if (errorStr.contains('no ai api keys configured') ||
+          errorStr.contains('api key is empty')) {
         dialogClosed = true;
         if (mounted) Navigator.pop(context); // Close loading
         if (mounted) await _showMissingApiKeyDialog();
@@ -593,15 +672,11 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         dialogClosed = true;
         if (mounted) Navigator.pop(context); // Close loading
         if (mounted) {
-          toastification.show(
-            context: context,
-            type: ToastificationType.error,
-            style: ToastificationStyle.fillColored,
-            title: const Text('Invalid API Key'),
-            description: const Text(
-              'Your Gemini API key is not valid. Please check your API key in Settings.',
-            ),
-            autoCloseDuration: const Duration(seconds: 5),
+          SnackbarUtils.showError(
+            context,
+            title: 'Key Check Needed',
+            message:
+                'One or more of your AI API keys are invalid. Please check your keys in Settings.',
           );
         }
         return;
@@ -609,6 +684,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
 
       initialMessage = 'Failed to generate message: $e';
     } finally {
+      statusNotifier.dispose();
       if (!dialogClosed) {
         developer.log('Manual Commit: Closing loading dialog');
         if (mounted) Navigator.pop(context); // Close loading
@@ -750,6 +826,35 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       setState(() {
         _dashboardRefreshKey++;
       });
+    } on GitDubiousOwnershipException catch (e) {
+      if (mounted) {
+        final settings = ref.read(settingsProvider);
+        if (settings.autoFixGitOwnership) {
+          try {
+            await ref.read(gitServiceProvider).fixDubiousOwnership(e.path);
+            if (mounted) {
+              SnackbarUtils.showSuccess(
+                context,
+                message: 'Auto-resolved Git ownership issue',
+              );
+              _performManualCommit(message); // Retry after fixing
+              return;
+            }
+          } catch (fixError) {
+            debugPrint('Failed to auto-fix dubious ownership: $fixError');
+          }
+        }
+
+        await GitErrorDialogs.showDubiousOwnershipDialog(
+          context,
+          e,
+          ref.read(gitServiceProvider),
+          () => _performManualCommit(message),
+          autoFixEnabled: settings.autoFixGitOwnership,
+          onAutoFixChanged: (value) =>
+              ref.read(settingsProvider.notifier).setAutoFixGitOwnership(value),
+        );
+      }
     } catch (e) {
       if (mounted) {
         showDialog(
@@ -799,23 +904,6 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         .replaceAll('Exception: ', '')
         .replaceAll(RegExp(r'^(error|fatal|hint):\s*', multiLine: true), '')
         .trim();
-  }
-
-  int _getTruncationLimit(String level) {
-    switch (level) {
-      case 'Low':
-        return 2500;
-      case 'Medium':
-        return 5000;
-      case 'High':
-        return 10000;
-      case 'Very High':
-        return 20000;
-      case 'Max':
-        return 1000000; // Effectively no limit
-      default:
-        return 5000;
-    }
   }
 
   /// Handle close tab shortcut (Ctrl+W)
@@ -1013,6 +1101,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
           child: ProjectOverview(
             project: widget.project,
             refreshTrigger: _dashboardRefreshKey,
+            onRefresh: _handleRefresh,
             onPush: _handlePush,
             isAutoCommitting: _isAutoCommitting,
             loadingText: _loadingText,

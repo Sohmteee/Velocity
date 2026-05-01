@@ -14,6 +14,8 @@ class SemanticThemeColors extends ThemeExtension<SemanticThemeColors> {
   final Color border;
   final Color borderDashed;
   final Color success;
+  final Color error;
+  final Color warning;
   final Color iconPrimary;
   final Color iconDark;
 
@@ -30,6 +32,8 @@ class SemanticThemeColors extends ThemeExtension<SemanticThemeColors> {
     required this.border,
     required this.borderDashed,
     required this.success,
+    required this.error,
+    required this.warning,
     required this.iconPrimary,
     required this.iconDark,
   });
@@ -48,6 +52,8 @@ class SemanticThemeColors extends ThemeExtension<SemanticThemeColors> {
     Color? border,
     Color? borderDashed,
     Color? success,
+    Color? error,
+    Color? warning,
     Color? iconPrimary,
     Color? iconDark,
   }) {
@@ -64,6 +70,8 @@ class SemanticThemeColors extends ThemeExtension<SemanticThemeColors> {
       border: border ?? this.border,
       borderDashed: borderDashed ?? this.borderDashed,
       success: success ?? this.success,
+      error: error ?? this.error,
+      warning: warning ?? this.warning,
       iconPrimary: iconPrimary ?? this.iconPrimary,
       iconDark: iconDark ?? this.iconDark,
     );
@@ -98,6 +106,8 @@ class SemanticThemeColors extends ThemeExtension<SemanticThemeColors> {
       border: Color.lerp(border, other.border, t)!,
       borderDashed: Color.lerp(borderDashed, other.borderDashed, t)!,
       success: Color.lerp(success, other.success, t)!,
+      error: Color.lerp(error, other.error, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
       iconPrimary: Color.lerp(iconPrimary, other.iconPrimary, t)!,
       iconDark: Color.lerp(iconDark, other.iconDark, t)!,
     );

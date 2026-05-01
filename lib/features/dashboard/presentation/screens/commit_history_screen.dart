@@ -5,6 +5,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/core/utils/snackbar_utils.dart';
 
 /// Screen to browse full commit history with search and diff viewing
 class CommitHistoryScreen extends ConsumerStatefulWidget {
@@ -127,11 +128,10 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
 
   void _copyHash(String hash) {
     Clipboard.setData(ClipboardData(text: hash));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Copied $hash'),
-        duration: const Duration(seconds: 1),
-      ),
+    SnackbarUtils.showSuccess(
+      context,
+      message: 'Copied $hash to clipboard',
+      title: 'Copied',
     );
   }
 

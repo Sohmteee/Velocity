@@ -81,39 +81,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
 
     Map<ShortcutActivator, VoidCallback> buildGlobalShortcuts() {
-      final bindings = <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.keyN, control: true): () {
-          _pickProjectFolder();
-        },
-      };
-
-      // Fallback default if not mapped otherwise
-      bindings[const SingleActivator(
-        LogicalKeyboardKey.comma,
-        control: true,
-      )] = () {
-        ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.settings);
-        ref.read(activeTabPathProvider.notifier).set(null);
-      };
+      final bindings = <ShortcutActivator, VoidCallback>{};
 
       // Apply customize shortcuts
       for (final entry in keyboardShortcuts.entries) {
+        final keySet = KeyboardShortcutsService.parseShortcut(entry.value);
+        if (keySet == null) continue;
+
         if (entry.key == 'openSettings') {
-          final keySet = KeyboardShortcutsService.parseShortcut(entry.value);
-          if (keySet != null) {
-            bindings[keySet] = () {
-              ref
-                  .read(dashboardTabProvider.notifier)
-                  .setTab(DashboardTab.settings);
-              ref.read(activeTabPathProvider.notifier).set(null);
-            };
-          }
+          bindings[keySet] = () {
+            ref
+                .read(dashboardTabProvider.notifier)
+                .setTab(DashboardTab.settings);
+            ref.read(activeTabPathProvider.notifier).set(null);
+          };
+        } else if (entry.key == 'newProject') {
+          bindings[keySet] = () {
+            _pickProjectFolder();
+          };
         }
       }
 
       // Shift+1–9 and Shift+0 (tab 10): switch to open project tab by index
-      // Max is 10 (Pro) or 3 (free), but registering all 10 is harmless — no-op if tab doesn't exist.
-      // Data order now matches visual order directly (index 0 = top).
       const tabDigits = [
         LogicalKeyboardKey.digit1,
         LogicalKeyboardKey.digit2,
@@ -126,6 +115,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         LogicalKeyboardKey.digit9,
         LogicalKeyboardKey.digit0, // tab 10
       ];
+
       for (var i = 0; i < tabDigits.length; i++) {
         final index = i; // capture for closure
         bindings[SingleActivator(tabDigits[index], shift: true)] = () {

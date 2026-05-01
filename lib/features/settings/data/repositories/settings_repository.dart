@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,8 +11,12 @@ class SettingsRepository {
   static const String _autoPushKey = 'auto_push';
   static const String _autoPushIntervalKey = 'auto_push_interval';
   static const String _notifyBeforeAutoPushKey = 'notify_before_auto_push';
+  static const String _notifyAfterAutoPushKey = 'notify_after_auto_push';
   static const String _diffTruncationLevelKey = 'diff_truncation_level';
-  static const String _apiKeyKey = 'api_key';
+  static const String _apiConfigsKey = 'api_configs';
+  static const String _apiKeyKey = 'api_key'; // For migration
+  static const String _openAiApiKeyKey = 'openai_api_key'; // For migration
+  static const String _aiProviderKey = 'ai_provider';
   static const String _fontSizeKey = 'font_size';
   static const String _watcherModeKey = 'watcher_mode';
   static const String _checkForUpdatesKey = 'check_for_updates';
@@ -25,15 +30,51 @@ class SettingsRepository {
 
   Future<SettingsModel> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
-    String apiKey = '';
+    List<ApiKeyConfig> apiConfigs = [];
 
     try {
-      apiKey = await _secureStorage.read(key: _apiKeyKey) ?? '';
+      final configsJson = await _secureStorage.read(key: _apiConfigsKey);
+      if (configsJson != null && configsJson.trim().isNotEmpty) {
+        final decoded = jsonDecode(configsJson);
+        if (decoded is List) {
+          apiConfigs = decoded
+              .whereType<Map>()
+              .map((e) => ApiKeyConfig.fromJson(Map<String, dynamic>.from(e)))
+              .where((config) => config.key.trim().isNotEmpty)
+              .toList();
+        }
+      } else {
+        // Migration logic
+        final oldGeminiKey = await _secureStorage.read(key: _apiKeyKey) ?? '';
+        final oldOpenAiKey =
+            await _secureStorage.read(key: _openAiApiKeyKey) ?? '';
+
+        if (oldGeminiKey.isNotEmpty) {
+          // Handle multi-key string migration if it was stored that way
+          final keys = oldGeminiKey
+              .split(RegExp(r'[,\n]'))
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty);
+          for (final key in keys) {
+            apiConfigs.add(ApiKeyConfig(key: key, provider: AIProvider.google));
+          }
+        }
+        if (oldOpenAiKey.isNotEmpty) {
+          apiConfigs.add(
+            ApiKeyConfig(key: oldOpenAiKey, provider: AIProvider.openai),
+          );
+        }
+      }
     } catch (e) {
-      // Fallback to shared preferences if secure storage fails
       debugPrint('Error reading from secure storage: $e');
-      apiKey = prefs.getString(_apiKeyKey) ?? '';
     }
+
+    // Load AI Provider
+    final aiProviderString = prefs.getString(_aiProviderKey) ?? 'google';
+    final aiProvider = AIProvider.values.firstWhere(
+      (e) => e.name == aiProviderString,
+      orElse: () => AIProvider.google,
+    );
 
     // Load Commit Style
     final commitStyleString = prefs.getString(_commitStyleKey) ?? 'standard';
@@ -42,11 +83,9 @@ class SettingsRepository {
       orElse: () => CommitStyle.standard,
     );
 
-    // Load keyboard shortcuts - merge with defaults to ensure new shortcuts are added
+    // Load keyboard shortcuts
     final keyboardShortcuts = <String, String>{};
-    // Start with defaults
     keyboardShortcuts.addAll(SettingsModel.defaultShortcuts);
-    // Override with saved values (user customizations)
     for (final key in SettingsModel.defaultShortcuts.keys) {
       final savedValue = prefs.getString('$_keyboardShortcutsPrefix$key');
       if (savedValue != null) {
@@ -61,8 +100,10 @@ class SettingsRepository {
       autoPush: prefs.getBool(_autoPushKey) ?? false,
       autoPushInterval: prefs.getString(_autoPushIntervalKey) ?? '15 Minutes',
       notifyBeforeAutoPush: prefs.getBool(_notifyBeforeAutoPushKey) ?? true,
+      notifyAfterAutoPush: prefs.getBool(_notifyAfterAutoPushKey) ?? true,
       diffTruncationLevel: prefs.getString(_diffTruncationLevelKey) ?? 'Medium',
-      apiKey: apiKey,
+      apiConfigs: apiConfigs,
+      aiProvider: aiProvider,
       fontSize: prefs.getString(_fontSizeKey) ?? 'Medium',
       watcherMode: prefs.getString(_watcherModeKey) ?? 'Active Tab Only',
       checkForUpdates: prefs.getBool(_checkForUpdatesKey) ?? true,
@@ -94,6 +135,7 @@ class SettingsRepository {
       _notifyBeforeAutoPushKey,
       settings.notifyBeforeAutoPush,
     );
+    await prefs.setBool(_notifyAfterAutoPushKey, settings.notifyAfterAutoPush);
     await prefs.setString(
       _diffTruncationLevelKey,
       settings.diffTruncationLevel,
@@ -104,6 +146,7 @@ class SettingsRepository {
     await prefs.setBool(_isProKey, settings.isPro);
     await prefs.setString(_commitStyleKey, settings.commitStyle.name);
     await prefs.setString(_customCommitPromptKey, settings.customCommitPrompt);
+    await prefs.setString(_aiProviderKey, settings.aiProvider.name);
 
     // Save keyboard shortcuts
     for (final entry in settings.keyboardShortcuts.entries) {
@@ -114,24 +157,25 @@ class SettingsRepository {
     }
 
     try {
-      await _secureStorage.write(key: _apiKeyKey, value: settings.apiKey);
+      final configsJson = jsonEncode(
+        settings.apiConfigs.map((e) => e.toJson()).toList(),
+      );
+      await _secureStorage.write(key: _apiConfigsKey, value: configsJson);
+
+      // Clean up old keys if they exist
+      await _secureStorage.delete(key: _apiKeyKey);
+      await _secureStorage.delete(key: _openAiApiKeyKey);
     } catch (e) {
-      // Fallback to shared preferences if secure storage fails
       debugPrint('Error writing to secure storage: $e');
-      await prefs.setString(_apiKeyKey, settings.apiKey);
     }
   }
 
   Future<void> clearAllData() async {
     final prefs = await SharedPreferences.getInstance();
-
-    // Preserve onboarding flag
     final hasSeenOnboarding = prefs.getBool(_hasSeenOnboardingKey) ?? false;
 
     await prefs.clear();
     await _secureStorage.deleteAll();
-
-    // Restore onboarding flag
     await prefs.setBool(_hasSeenOnboardingKey, hasSeenOnboarding);
   }
 }

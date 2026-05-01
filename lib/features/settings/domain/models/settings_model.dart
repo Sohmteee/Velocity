@@ -1,5 +1,42 @@
 enum CommitStyle { standard, emoji, conventional, detailed, custom }
 
+enum AIProvider { google, openai }
+
+class ApiKeyConfig {
+  final String key;
+  final AIProvider provider;
+
+  const ApiKeyConfig({
+    required this.key,
+    required this.provider,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'key': key,
+    'provider': provider.name,
+  };
+
+  factory ApiKeyConfig.fromJson(Map<String, dynamic> json) {
+    return ApiKeyConfig(
+      key: json['key'] as String,
+      provider: AIProvider.values.firstWhere(
+        (e) => e.name == json['provider'],
+        orElse: () => AIProvider.google,
+      ),
+    );
+  }
+
+  ApiKeyConfig copyWith({
+    String? key,
+    AIProvider? provider,
+  }) {
+    return ApiKeyConfig(
+      key: key ?? this.key,
+      provider: provider ?? this.provider,
+    );
+  }
+}
+
 class SettingsModel {
   final String themeMode;
   final bool openLastProject;
@@ -7,14 +44,17 @@ class SettingsModel {
   final bool autoPush;
   final String autoPushInterval;
   final bool notifyBeforeAutoPush;
+  final bool notifyAfterAutoPush;
   final String diffTruncationLevel;
-  final String apiKey;
+  final List<ApiKeyConfig> apiConfigs;
+  final AIProvider aiProvider;
   final String fontSize;
   final String watcherMode; // 'Active Tab Only' or 'All Open Tabs'
   final bool checkForUpdates;
   final bool isPro;
   final CommitStyle commitStyle;
   final String customCommitPrompt;
+  final bool autoFixGitOwnership;
   final Map<String, String> keyboardShortcuts;
 
   /// Default keyboard shortcuts
@@ -26,6 +66,7 @@ class SettingsModel {
     'stash': 'Ctrl+Shift+S',
     'unstash': 'Ctrl+Shift+U',
     'closeTab': 'Ctrl+W',
+    'newProject': 'Ctrl+N',
     'openSettings': 'Ctrl+,',
   };
 
@@ -36,14 +77,17 @@ class SettingsModel {
     this.autoPush = false,
     this.autoPushInterval = '15 Minutes',
     this.notifyBeforeAutoPush = true,
+    this.notifyAfterAutoPush = true,
     this.diffTruncationLevel = 'Medium',
-    this.apiKey = '',
+    this.apiConfigs = const [],
+    this.aiProvider = AIProvider.google,
     this.fontSize = 'Medium',
     this.watcherMode = 'Active Tab Only',
     this.checkForUpdates = true,
     this.isPro = false,
     this.commitStyle = CommitStyle.standard,
     this.customCommitPrompt = '',
+    this.autoFixGitOwnership = false,
     this.keyboardShortcuts = defaultShortcuts,
   });
 
@@ -54,14 +98,17 @@ class SettingsModel {
     bool? autoPush,
     String? autoPushInterval,
     bool? notifyBeforeAutoPush,
+    bool? notifyAfterAutoPush,
     String? diffTruncationLevel,
-    String? apiKey,
+    List<ApiKeyConfig>? apiConfigs,
+    AIProvider? aiProvider,
     String? fontSize,
     String? watcherMode,
     bool? checkForUpdates,
     bool? isPro,
     CommitStyle? commitStyle,
     String? customCommitPrompt,
+    bool? autoFixGitOwnership,
     Map<String, String>? keyboardShortcuts,
   }) {
     return SettingsModel(
@@ -71,14 +118,17 @@ class SettingsModel {
       autoPush: autoPush ?? this.autoPush,
       autoPushInterval: autoPushInterval ?? this.autoPushInterval,
       notifyBeforeAutoPush: notifyBeforeAutoPush ?? this.notifyBeforeAutoPush,
+      notifyAfterAutoPush: notifyAfterAutoPush ?? this.notifyAfterAutoPush,
       diffTruncationLevel: diffTruncationLevel ?? this.diffTruncationLevel,
-      apiKey: apiKey ?? this.apiKey,
+      apiConfigs: apiConfigs ?? this.apiConfigs,
+      aiProvider: aiProvider ?? this.aiProvider,
       fontSize: fontSize ?? this.fontSize,
       watcherMode: watcherMode ?? this.watcherMode,
       checkForUpdates: checkForUpdates ?? this.checkForUpdates,
       isPro: isPro ?? this.isPro,
       commitStyle: commitStyle ?? this.commitStyle,
       customCommitPrompt: customCommitPrompt ?? this.customCommitPrompt,
+      autoFixGitOwnership: autoFixGitOwnership ?? this.autoFixGitOwnership,
       keyboardShortcuts: keyboardShortcuts ?? this.keyboardShortcuts,
     );
   }

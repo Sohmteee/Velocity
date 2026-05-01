@@ -6,12 +6,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:velocity/core/services/auto_commit_service.dart';
 import 'package:velocity/core/services/gemini_service.dart';
+import 'package:velocity/core/services/openai_service.dart';
 import 'package:velocity/core/services/git_service.dart';
 import 'package:velocity/core/services/watcher_service.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
+
+Project? _tryDecodeProject(String value) {
+  if (value.trim().isEmpty) return null;
+
+  try {
+    final decoded = jsonDecode(value);
+    if (decoded is Map) {
+      return Project.fromJson(Map<String, dynamic>.from(decoded));
+    }
+  } catch (e) {
+    debugPrint('Skipping invalid saved project entry: $e');
+  }
+
+  return null;
+}
 
 final gitServiceProvider = Provider<GitService>((ref) {
   return GitService();
@@ -21,11 +37,21 @@ final geminiServiceProvider = Provider<GeminiService>((ref) {
   return GeminiService();
 });
 
+final openaiServiceProvider = Provider<OpenAIService>((ref) {
+  return OpenAIService();
+});
+
 final autoCommitServiceProvider = Provider<AutoCommitService>((ref) {
   final gitService = ref.watch(gitServiceProvider);
   final geminiService = ref.watch(geminiServiceProvider);
+  final openaiService = ref.watch(openaiServiceProvider);
 
-  final service = AutoCommitService(ref, gitService, geminiService);
+  final service = AutoCommitService(
+    ref,
+    gitService,
+    geminiService,
+    openaiService,
+  );
 
   // Listen to git commits to stop timer
   final commitSub = gitService.onCommit.listen((path) {
@@ -283,7 +309,7 @@ final sortedProjectsProvider = FutureProvider<List<Project>>((ref) async {
       final commits = await ref
           .watch(recentCommitsProvider(project.path).future)
           .timeout(
-            const Duration(seconds: 2),
+            const Duration(seconds: 10),
             onTimeout: () => <Map<String, String>>[],
           );
       final date = commits.isNotEmpty && commits.first['date'] != null
@@ -315,7 +341,8 @@ class RecentProjectsNotifier extends Notifier<List<Project>> {
     final prefs = await SharedPreferences.getInstance();
     final jsonList = prefs.getStringList(_recentKey) ?? [];
     final projects = jsonList
-        .map((json) => Project.fromJson(jsonDecode(json)))
+        .map(_tryDecodeProject)
+        .whereType<Project>()
         .toList();
 
     // Filter out non-existent paths and non-git repos
@@ -326,7 +353,7 @@ class RecentProjectsNotifier extends Notifier<List<Project>> {
     }).toList();
 
     // If we filtered any out, save the clean list
-    if (state.length != projects.length) {
+    if (state.length != jsonList.length) {
       _saveRecent();
     }
   }
@@ -384,7 +411,8 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
     final prefs = await SharedPreferences.getInstance();
     final tabsJson = prefs.getStringList(_tabsKey) ?? [];
     final projects = tabsJson
-        .map((json) => Project.fromJson(jsonDecode(json)))
+        .map(_tryDecodeProject)
+        .whereType<Project>()
         .toList();
 
     // Filter out non-existent paths and non-git repos
@@ -395,7 +423,7 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
     }).toList();
 
     // If we filtered any out, save the clean list
-    if (state.length != projects.length) {
+    if (state.length != tabsJson.length) {
       _saveTabs();
     }
   }

@@ -23,6 +23,7 @@ dependencies:
   git2dart: ^0.4.0
   google_fonts: ^6.1.0
   google_generative_ai: ^0.4.0
+  dart_openai: ^5.1.0
   http: ^1.6.0
   intl: ^0.20.2
   local_notifier: ^0.1.5
