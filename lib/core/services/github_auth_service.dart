@@ -19,16 +19,35 @@ class GitHubAuthService {
   static const _tokenKey = 'github_access_token';
 
   Future<String?> getAccessToken() async {
-    return await _storage.read(key: _tokenKey);
+    try {
+      return await _storage.read(key: _tokenKey);
+    } catch (e) {
+      developer.log('Error reading access token from secure storage: $e');
+      try {
+        await _storage.deleteAll();
+      } catch (_) {}
+      return null;
+    }
   }
 
   Future<void> signOut() async {
-    await _storage.delete(key: _tokenKey);
+    try {
+      await _storage.delete(key: _tokenKey);
+    } catch (e) {
+      developer.log('Error deleting access token: $e');
+      try {
+        await _storage.deleteAll();
+      } catch (_) {}
+    }
   }
 
   Future<bool> isAuthenticated() async {
-    final token = await getAccessToken();
-    return token != null;
+    try {
+      final token = await getAccessToken();
+      return token != null;
+    } catch (e) {
+      return false;
+    }
   }
 
   /// Authenticate with GitHub OAuth
@@ -144,7 +163,15 @@ class GitHubAuthService {
       final data = jsonDecode(response.body);
       final accessToken = data['access_token'];
       if (accessToken != null) {
-        await _storage.write(key: _tokenKey, value: accessToken);
+        try {
+          await _storage.write(key: _tokenKey, value: accessToken);
+        } catch (e) {
+          developer.log('Error writing token to secure storage: $e');
+          try {
+            await _storage.deleteAll();
+            await _storage.write(key: _tokenKey, value: accessToken);
+          } catch (_) {}
+        }
         return accessToken;
       }
     } else {

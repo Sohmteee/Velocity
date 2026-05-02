@@ -67,6 +67,9 @@ class SettingsRepository {
       }
     } catch (e) {
       debugPrint('Error reading from secure storage: $e');
+      try {
+        await _secureStorage.deleteAll();
+      } catch (_) {}
     }
 
     // Load AI Provider
@@ -156,10 +159,11 @@ class SettingsRepository {
       );
     }
 
+    final configsJson = jsonEncode(
+      settings.apiConfigs.map((e) => e.toJson()).toList(),
+    );
+
     try {
-      final configsJson = jsonEncode(
-        settings.apiConfigs.map((e) => e.toJson()).toList(),
-      );
       await _secureStorage.write(key: _apiConfigsKey, value: configsJson);
 
       // Clean up old keys if they exist
@@ -167,6 +171,10 @@ class SettingsRepository {
       await _secureStorage.delete(key: _openAiApiKeyKey);
     } catch (e) {
       debugPrint('Error writing to secure storage: $e');
+      try {
+        await _secureStorage.deleteAll();
+        await _secureStorage.write(key: _apiConfigsKey, value: configsJson);
+      } catch (_) {}
     }
   }
 

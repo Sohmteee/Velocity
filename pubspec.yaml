@@ -9,7 +9,7 @@ dependencies:
   confetti: ^0.7.0
   cupertino_icons: ^1.0.8
   desktop_drop: ^0.4.4
-  file_picker: ^6.1.1
+  file_picker: ^11.0.2
   ffi: ^2.1.0
   flutter:
     sdk: flutter
