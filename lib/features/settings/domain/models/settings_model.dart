@@ -70,6 +70,12 @@ class SettingsModel {
     'openSettings': 'Ctrl+,',
     'commandPalette': 'F1',
     'fileExplorer': 'Ctrl+B',
+    'repoStats': 'Ctrl+Shift+R',
+    'codeReview': 'Ctrl+Shift+A',
+    'ciCd': 'Ctrl+Shift+I',
+    'pullRequests': 'Ctrl+Shift+O',
+    'conflicts': 'Ctrl+Shift+M',
+    'keyboardShortcuts': 'Ctrl+K',
   };
 
   const SettingsModel({

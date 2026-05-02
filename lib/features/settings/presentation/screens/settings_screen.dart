@@ -26,7 +26,8 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen>
+    with SingleTickerProviderStateMixin {
   // State variables for toggles and inputs
   List<TextEditingController> _apiKeysControllers = [];
   List<AIProvider> _apiProviders = [];
@@ -39,15 +40,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final TextEditingController _customPromptController = TextEditingController();
   Timer? _customPromptDebounceTimer;
 
+  late final TabController _tabController;
+
+  static const _tabLabels = ['General', 'AI', 'Shortcuts', 'About'];
+
   @override
   void initState() {
     super.initState();
+
+    // Read the requested tab index and reset it
+    final initialTab = ref.read(settingsTabProvider);
+    ref.read(settingsTabProvider.notifier).set(0);
+
+    _tabController = TabController(
+      length: _tabLabels.length,
+      vsync: this,
+      initialIndex: initialTab.clamp(0, _tabLabels.length - 1),
+    );
+
     // Initialize controller with current settings
     final settings = ref.read(settingsProvider);
     _initializeApiConfigs(settings.apiConfigs);
     _customPromptController.text = settings.customCommitPrompt;
 
-    // Check if we need to scroll immediately
+    // Check if we need to scroll to API key section
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (ref.read(settingsScrollTriggerProvider)) {
         _handleScrollTrigger();
@@ -58,7 +74,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _handleScrollTrigger() {
     // Reset the trigger
     ref.read(settingsScrollTriggerProvider.notifier).set(false);
-    // Scroll to the API key input specifically
+    // Switch to AI tab and scroll to the API key input
+    _tabController.animateTo(1);
     Future.delayed(const Duration(milliseconds: 300), () {
       final context = _apiKeyInputKey.currentContext;
       if (context != null) {
@@ -74,6 +91,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   void dispose() {
+    _tabController.dispose();
     for (var controller in _apiKeysControllers) {
       controller.dispose();
     }
@@ -187,34 +205,79 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       }
     });
 
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            padding: EdgeInsets.all(32.w), // Reduced padding
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Settings',
-                  style: TextStyle(
-                    color: context.semanticColors.textPrimary,
-                    fontSize: 24.sp, // Reduced font size
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                8.sH,
-                Text(
-                  'Your changes are saved automatically.',
-                  style: TextStyle(
-                    color: context.semanticColors.textSecondary,
-                    fontSize: 14.sp,
-                  ),
-                ),
-                32.sH,
+    // Listen for external tab navigation requests (e.g. Ctrl+K)
+    ref.listen<int>(settingsTabProvider, (previous, next) {
+      if (next != 0 && _tabController.index != next) {
+        _tabController.animateTo(next.clamp(0, _tabLabels.length - 1));
+        ref.read(settingsTabProvider.notifier).set(0);
+      }
+    });
 
-                // Sections
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Header
+        Padding(
+          padding: EdgeInsets.fromLTRB(32.w, 32.w, 32.w, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Settings',
+                style: TextStyle(
+                  color: context.semanticColors.textPrimary,
+                  fontSize: 24.sp,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              8.sH,
+              Text(
+                'Your changes are saved automatically.',
+                style: TextStyle(
+                  color: context.semanticColors.textSecondary,
+                  fontSize: 14.sp,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Tab bar
+        Padding(
+          padding: EdgeInsets.fromLTRB(32.w, 24.h, 32.w, 0),
+          child: TabBar(
+            controller: _tabController,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            labelColor: context.semanticColors.textPrimary,
+            unselectedLabelColor: context.semanticColors.textSecondary,
+            labelStyle: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w600,
+            ),
+            unselectedLabelStyle: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w400,
+            ),
+            indicatorColor: context.semanticColors.primary,
+            indicatorSize: TabBarIndicatorSize.label,
+            dividerColor: context.semanticColors.border,
+            overlayColor: WidgetStateProperty.all(Colors.transparent),
+            padding: EdgeInsets.zero,
+            labelPadding: EdgeInsets.symmetric(horizontal: 16.w),
+            tabs: _tabLabels
+                .map((label) => Tab(height: 36.h, text: label))
+                .toList(),
+          ),
+        ),
+
+        // Tab content
+        Expanded(
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              // ── Tab 0: General ──
+              _buildTabContent([
                 _buildSection(
                   title: 'General',
                   children: [
@@ -225,7 +288,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       items: ['System', 'Light', 'Dark'],
                       onChanged: (val) => settingsNotifier.setTheme(val!),
                     ),
-                    Divider(color: context.semanticColors.border, height: 32.h),
+                    Divider(
+                      color: context.semanticColors.border,
+                      height: 32.h,
+                    ),
                     _buildDropdownRow(
                       title: 'Font Size',
                       subtitle: 'Adjust the application text size.',
@@ -233,8 +299,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       items: ['Small', 'Medium', 'Large'],
                       onChanged: (val) => settingsNotifier.setFontSize(val!),
                     ),
-
-                    Divider(color: context.semanticColors.border, height: 32.h),
+                    Divider(
+                      color: context.semanticColors.border,
+                      height: 32.h,
+                    ),
                     _buildToggleRow(
                       title: 'Check for Updates',
                       subtitle:
@@ -257,7 +325,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onChanged: (val) =>
                           settingsNotifier.setOpenLastProject(val),
                     ),
-                    Divider(color: context.semanticColors.border, height: 32.h),
+                    Divider(
+                      color: context.semanticColors.border,
+                      height: 32.h,
+                    ),
                     _buildToggleRow(
                       title: 'Auto-resolve Git ownership issues',
                       subtitle:
@@ -266,7 +337,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onChanged: (val) =>
                           settingsNotifier.setAutoFixGitOwnership(val),
                     ),
-                    Divider(color: context.semanticColors.border, height: 32.h),
+                    Divider(
+                      color: context.semanticColors.border,
+                      height: 32.h,
+                    ),
                     _buildDropdownRow(
                       title: 'Watcher Mode',
                       subtitle: 'Choose how file changes are monitored.',
@@ -305,7 +379,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         );
                       },
                     ),
-                    Divider(color: context.semanticColors.border, height: 32.h),
+                    Divider(
+                      color: context.semanticColors.border,
+                      height: 32.h,
+                    ),
                     _buildToggleRow(
                       title: 'Generate AI message & auto commit',
                       subtitle:
@@ -313,7 +390,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       value: settings.autoCommit,
                       onChanged: (val) => settingsNotifier.setAutoCommit(val),
                     ),
-                    Divider(color: context.semanticColors.border, height: 32.h),
+                    Divider(
+                      color: context.semanticColors.border,
+                      height: 32.h,
+                    ),
                     _buildToggleRow(
                       title: 'Auto-Push',
                       subtitle:
@@ -371,12 +451,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ],
                   ],
                 ),
-                16.sH,
+              ]),
+
+              // ── Tab 1: AI ──
+              _buildTabContent([
                 _buildSection(
                   title: 'AI Assistant',
                   children: [
                     _buildApiKeysEditor(),
-                    Divider(color: context.semanticColors.border, height: 32.h),
+                    Divider(
+                      color: context.semanticColors.border,
+                      height: 32.h,
+                    ),
                     _buildDropdownRow(
                       title: 'Diff Truncation Level',
                       subtitle:
@@ -418,7 +504,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         );
                       },
                     ),
-                    Divider(color: context.semanticColors.border, height: 32.h),
+                    Divider(
+                      color: context.semanticColors.border,
+                      height: 32.h,
+                    ),
                     _buildCommitStyleSelector(
                       context,
                       settings,
@@ -426,12 +515,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ],
                 ),
-                16.sH,
+              ]),
+
+              // ── Tab 2: Shortcuts ──
+              _buildTabContent([
                 _buildSection(
                   title: 'Keyboard Shortcuts',
                   children: [
                     ..._buildShortcutRows(context, settings, settingsNotifier),
-                    Divider(color: context.semanticColors.border, height: 24.h),
+                    Divider(
+                      color: context.semanticColors.border,
+                      height: 24.h,
+                    ),
                     Padding(
                       padding: EdgeInsets.only(bottom: 8.h),
                       child: Text(
@@ -470,14 +565,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ],
                 ),
-                16.sH,
+              ]),
+
+              // ── Tab 3: About ──
+              _buildTabContent([
                 _buildSection(
                   title: 'Support',
                   children: [
                     _buildActionRow(
                       title: 'Send Feedback',
                       subtitle: 'Report bugs or request new features.',
-                      // icon: IconlyLight.chat,
                       onTap: () {
                         showDialog(
                           context: context,
@@ -497,7 +594,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       decoration: BoxDecoration(
                         color: Colors.red.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8.r),
-                        border: Border.all(color: Colors.red.withOpacity(0.3)),
+                        border: Border.all(
+                          color: Colors.red.withOpacity(0.3),
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -546,12 +645,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ],
                 ),
-                32.sH, // Bottom padding
-              ],
-            ),
+              ]),
+            ],
           ),
         ),
       ],
+    );
+  }
+
+  /// Wraps a list of section widgets in a scrollable padded container
+  Widget _buildTabContent(List<Widget> children) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(32.w, 24.h, 32.w, 32.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
     );
   }
 
@@ -1363,6 +1472,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'closeTab': 'Close Current Tab',
       'newProject': 'Open New Project',
       'openSettings': 'Open Settings',
+      'repoStats': 'Repository Statistics',
+      'codeReview': 'AI Code Review',
+      'ciCd': 'CI/CD Status',
+      'pullRequests': 'Pull Requests',
+      'conflicts': 'Resolve Merge Conflicts',
+      'keyboardShortcuts': 'Keyboard Shortcuts',
     };
 
     return shortcutLabels.entries.map((entry) {
@@ -1518,6 +1633,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'closeTab': 'Close Current Tab',
       'newProject': 'Open New Project',
       'openSettings': 'Open Settings',
+      'repoStats': 'Repository Statistics',
+      'codeReview': 'AI Code Review',
+      'ciCd': 'CI/CD Status',
+      'pullRequests': 'Pull Requests',
+      'conflicts': 'Resolve Merge Conflicts',
+      'keyboardShortcuts': 'Keyboard Shortcuts',
     };
 
     // Check if a shortcut is already used by another action

@@ -29,6 +29,21 @@ final settingsScrollTriggerProvider =
       SettingsScrollTriggerNotifier.new,
     );
 
+/// Which settings tab to open (0=General, 1=AI, 2=Shortcuts, 3=About).
+/// Set before navigating to settings to land on a specific tab.
+class SettingsTabNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void set(int value) {
+    state = value;
+  }
+}
+
+final settingsTabProvider = NotifierProvider<SettingsTabNotifier, int>(
+  SettingsTabNotifier.new,
+);
+
 class SettingsNotifier extends Notifier<SettingsModel> {
   late SettingsRepository _repository;
   final Completer<void> _initCompleter = Completer<void>();

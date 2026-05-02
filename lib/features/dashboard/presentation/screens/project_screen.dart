@@ -1021,6 +1021,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         _showSubScreen(pullRequests: true);
       case 'conflicts':
         _showSubScreen(conflicts: true);
+      case 'keyboardShortcuts':
+        ref.read(settingsTabProvider.notifier).set(2);
+        ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.settings);
+        ref.read(activeTabPathProvider.notifier).set(null);
       default:
         if (action.startsWith('switchBranch:')) {
           final branch = action.substring('switchBranch:'.length);
@@ -1171,6 +1175,30 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
           break;
         case 'closeTab':
           result[activator] = _handleCloseTab;
+          break;
+        case 'repoStats':
+          result[activator] = () => _showSubScreen(repoStats: true);
+          break;
+        case 'codeReview':
+          result[activator] = () => _showSubScreen(codeReview: true);
+          break;
+        case 'ciCd':
+          result[activator] = () => _showSubScreen(ciCd: true);
+          break;
+        case 'pullRequests':
+          result[activator] = () => _showSubScreen(pullRequests: true);
+          break;
+        case 'conflicts':
+          result[activator] = () => _showSubScreen(conflicts: true);
+          break;
+        case 'keyboardShortcuts':
+          result[activator] = () {
+            ref.read(settingsTabProvider.notifier).set(2);
+            ref
+                .read(dashboardTabProvider.notifier)
+                .setTab(DashboardTab.settings);
+            ref.read(activeTabPathProvider.notifier).set(null);
+          };
           break;
       }
     }

@@ -190,6 +190,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         id: 'git.viewStats',
         label: 'View Repository Statistics',
         category: CommandCategory.git,
+        shortcutLabel: shortcuts['repoStats'],
         icon: Iconsax.chart_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state =
@@ -199,6 +200,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         id: 'git.codeReview',
         label: 'AI Code Review',
         category: CommandCategory.git,
+        shortcutLabel: shortcuts['codeReview'],
         icon: Iconsax.code_circle_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state =
@@ -208,6 +210,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         id: 'git.cicd',
         label: 'CI/CD Status',
         category: CommandCategory.git,
+        shortcutLabel: shortcuts['ciCd'],
         icon: Iconsax.status_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state = 'cicd',
@@ -216,6 +219,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         id: 'git.pullRequests',
         label: 'Pull Requests',
         category: CommandCategory.git,
+        shortcutLabel: shortcuts['pullRequests'],
         icon: Iconsax.arrow_swap_horizontal_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state =
@@ -225,6 +229,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         id: 'git.conflicts',
         label: 'Resolve Merge Conflicts',
         category: CommandCategory.git,
+        shortcutLabel: shortcuts['conflicts'],
         icon: Iconsax.warning_2_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state =
@@ -313,6 +318,18 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
           ref.read(commandPaletteActionProvider.notifier).state = 'toggleFileTree';
         },
       ),
+    PaletteCommand(
+      id: 'app.keyboardShortcuts',
+      label: 'Keyboard Shortcuts',
+      category: CommandCategory.app,
+      shortcutLabel: shortcuts['keyboardShortcuts'],
+      icon: Iconsax.keyboard_copy,
+      execute: (ref, _) {
+        ref.read(settingsTabProvider.notifier).set(2);
+        ref.read(commandPaletteActionProvider.notifier).state =
+            'keyboardShortcuts';
+      },
+    ),
     PaletteCommand(
       id: 'app.toggleTheme',
       label: 'Toggle Theme (current: $themeMode)',
