@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_notifier/local_notifier.dart';
 import 'package:path/path.dart' as p;
 import 'package:toastification/toastification.dart';
-
 import 'package:velocity/core/app_colors.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/services/pricing_service.dart';
@@ -111,7 +111,7 @@ void main() async {
   );
 
   // Check Onboarding Status
-  final settingsRepo = SettingsRepository();
+  final settingsRepo = SettingsRepository(const FlutterSecureStorage());
   final hasSeenOnboarding = await settingsRepo.getHasSeenOnboarding();
 
   runApp(

@@ -26,7 +26,9 @@ class SettingsRepository {
   static const String _customCommitPromptKey = 'custom_commit_prompt';
   static const String _keyboardShortcutsPrefix = 'shortcut_';
 
-  final _secureStorage = const FlutterSecureStorage();
+  final FlutterSecureStorage _secureStorage;
+  
+  SettingsRepository(this._secureStorage);
 
   Future<SettingsModel> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
