@@ -15,6 +15,7 @@ import 'package:velocity/features/dashboard/presentation/screens/connect_to_gith
 import 'package:velocity/features/dashboard/presentation/screens/project_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/home_dashboard.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_sidebar.dart';
+import 'package:velocity/features/command_palette/presentation/widgets/command_palette_overlay.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/tab_limit_warning_dialog.dart';
 import 'package:velocity/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:velocity/features/profile/presentation/screens/profile_screen.dart';
@@ -147,17 +148,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         // Ctrl+Tab which CallbackShortcuts misses because Tab keys are consumed
         // by the FocusTraversalPolicy first.
         onKeyEvent: (node, event) {
-          if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.tab &&
-              HardwareKeyboard.instance.isControlPressed) {
-            if (_previousTabPath != null) {
-              final prev = tabs.firstWhere(
-                (t) => t.path == _previousTabPath,
-                orElse: () => tabs.first,
-              );
-              _activateProject(prev);
+          if (event is KeyDownEvent) {
+            // Ctrl+P: Command Palette
+            if (event.logicalKey == LogicalKeyboardKey.keyP &&
+                HardwareKeyboard.instance.isControlPressed) {
+              _showCommandPalette();
+              return KeyEventResult.handled;
             }
-            return KeyEventResult.handled;
+            // Ctrl+Tab: Toggle previous project
+            if (event.logicalKey == LogicalKeyboardKey.tab &&
+                HardwareKeyboard.instance.isControlPressed) {
+              if (_previousTabPath != null) {
+                final prev = tabs.firstWhere(
+                  (t) => t.path == _previousTabPath,
+                  orElse: () => tabs.first,
+                );
+                _activateProject(prev);
+              }
+              return KeyEventResult.handled;
+            }
           }
           return KeyEventResult.ignored;
         },
