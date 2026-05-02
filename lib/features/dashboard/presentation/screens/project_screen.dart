@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/ai_service.dart';
 import 'package:velocity/core/services/keyboard_shortcuts_service.dart';
+import 'package:velocity/features/command_palette/presentation/providers/command_palette_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
@@ -112,9 +113,16 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       });
     }
 
-    // Request focus for keyboard shortcuts after widget is built
+    // Listen for command palette actions
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        ref.listen<String?>(commandPaletteActionProvider, (_, action) {
+          if (action == null || !mounted) return;
+          // Reset immediately so it can be triggered again
+          ref.read(commandPaletteActionProvider.notifier).state = null;
+          _handleCommandPaletteAction(action);
+        });
+        // Request focus for keyboard shortcuts
         _shortcutsFocusNode.requestFocus();
       }
     });
@@ -953,6 +961,146 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
 
     // Now close the tab
     ref.read(projectTabsProvider.notifier).closeTab(projectPath);
+  }
+
+  /// Handle actions dispatched from the command palette
+  Future<void> _handleCommandPaletteAction(String action) async {
+    switch (action) {
+      case 'stageAll':
+        await _handleStageAll();
+      case 'commit':
+        await _showManualCommitDialog();
+      case 'push':
+        await _handlePush();
+      case 'pull':
+        await _handlePull();
+      case 'undoCommit':
+        await _handleUndoCommit();
+      case 'stash':
+        await _handleStash();
+      case 'unstash':
+        await _handleUnstash();
+      case 'refresh':
+        await _handleRefresh();
+      case 'createBranch':
+        await _showCreateBranchDialog();
+      default:
+        if (action.startsWith('switchBranch:')) {
+          final branch = action.substring('switchBranch:'.length);
+          await _switchBranch(branch);
+        }
+    }
+  }
+
+  Future<void> _handlePull() async {
+    if (_isAutoCommitting) return;
+    setState(() {
+      _isAutoCommitting = true;
+      _loadingText = 'Pulling from remote...';
+    });
+    try {
+      await ref.read(gitServiceProvider).pull(widget.project.path);
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(syncStatusProvider(widget.project.path));
+      ref.invalidate(recentCommitsProvider(widget.project.path));
+      if (mounted) {
+        setState(() => _dashboardRefreshKey++);
+        SnackbarUtils.showSuccess(context, message: 'Pulled successfully');
+      }
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(context, message: 'Pull failed: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isAutoCommitting = false;
+          _loadingText = '';
+        });
+      }
+    }
+  }
+
+  Future<void> _switchBranch(String branchName) async {
+    try {
+      await ref
+          .read(gitServiceProvider)
+          .switchBranch(widget.project.path, branchName);
+      ref.invalidate(currentBranchProvider(widget.project.path));
+      ref.invalidate(projectStatusProvider(widget.project.path));
+      ref.invalidate(recentCommitsProvider(widget.project.path));
+      ref.invalidate(syncStatusProvider(widget.project.path));
+      if (mounted) {
+        setState(() => _dashboardRefreshKey++);
+        SnackbarUtils.showSuccess(
+          context,
+          message: 'Switched to $branchName',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(
+          context,
+          message: 'Failed to switch branch: $e',
+        );
+      }
+    }
+  }
+
+  Future<void> _showCreateBranchDialog() async {
+    final controller = TextEditingController();
+    final branchName = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        title: const Text('Create Branch'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Branch name',
+            border: OutlineInputBorder(),
+          ),
+          onSubmitted: (value) => Navigator.of(ctx).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+
+    if (branchName == null || branchName.trim().isEmpty) return;
+
+    try {
+      await ref
+          .read(gitServiceProvider)
+          .createBranch(widget.project.path, branchName.trim());
+      ref.invalidate(currentBranchProvider(widget.project.path));
+      ref.invalidate(branchListProvider(widget.project.path));
+      if (mounted) {
+        SnackbarUtils.showSuccess(
+          context,
+          message: 'Created branch: ${branchName.trim()}',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(
+          context,
+          message: 'Failed to create branch: $e',
+        );
+      }
+    }
   }
 
   /// Build keyboard shortcuts map from settings

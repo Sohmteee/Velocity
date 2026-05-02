@@ -343,4 +343,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ref.read(recentProjectsProvider.notifier).add(project);
     ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
   }
+
+  void _showCommandPalette() {
+    showDialog(
+      context: context,
+      barrierColor: Colors.black54,
+      builder: (_) => const CommandPaletteOverlay(),
+    );
+  }
 }

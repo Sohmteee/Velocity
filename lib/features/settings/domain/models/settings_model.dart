@@ -68,6 +68,7 @@ class SettingsModel {
     'closeTab': 'Ctrl+W',
     'newProject': 'Ctrl+N',
     'openSettings': 'Ctrl+,',
+    'commandPalette': 'Ctrl+P',
   };
 
   const SettingsModel({
