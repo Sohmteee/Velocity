@@ -32,14 +32,23 @@ class DashboardScreen extends ConsumerStatefulWidget {
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   /// Tracks the previously active tab path for Ctrl+Tab toggling
   String? _previousTabPath;
+  late final FocusNode _rootFocusNode;
 
   @override
   void initState() {
     super.initState();
+    _rootFocusNode = FocusNode(debugLabel: 'DashboardRootFocus');
     // Check for updates after the first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       UpdateService().checkForUpdates(context, ref);
+      _rootFocusNode.requestFocus();
     });
+  }
+
+  @override
+  void dispose() {
+    _rootFocusNode.dispose();
+    super.dispose();
   }
 
   @override
@@ -140,38 +149,49 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       return bindings;
     }
 
-    return CallbackShortcuts(
-      bindings: buildGlobalShortcuts(),
-      child: Focus(
-        autofocus: true,
-        // onKeyEvent runs before Flutter's focus traversal, so it can intercept
-        // Ctrl+Tab which CallbackShortcuts misses because Tab keys are consumed
-        // by the FocusTraversalPolicy first.
-        onKeyEvent: (node, event) {
-          if (event is KeyDownEvent) {
-            // F1: Command Palette
-            if (event.logicalKey == LogicalKeyboardKey.f1) {
-              _showCommandPalette();
-              return KeyEventResult.handled;
-            }
-            // Ctrl+Tab: Toggle previous project
-            if (event.logicalKey == LogicalKeyboardKey.tab &&
-                HardwareKeyboard.instance.isControlPressed) {
-              if (_previousTabPath != null) {
-                final prev = tabs.firstWhere(
-                  (t) => t.path == _previousTabPath,
-                  orElse: () => tabs.first,
-                );
-                _activateProject(prev);
-              }
-              return KeyEventResult.handled;
-            }
+    return Focus(
+      focusNode: _rootFocusNode,
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (event is! KeyDownEvent) return KeyEventResult.ignored;
+ 
+        // 1. Handle Hardcoded Shortcuts (F1, Ctrl+Tab)
+        if (event.logicalKey == LogicalKeyboardKey.f1) {
+          _showCommandPalette();
+          return KeyEventResult.handled;
+        }
+ 
+        if (event.logicalKey == LogicalKeyboardKey.tab &&
+            HardwareKeyboard.instance.isControlPressed) {
+          if (_previousTabPath != null) {
+            final prev = tabs.firstWhere(
+              (t) => t.path == _previousTabPath,
+              orElse: () => tabs.first,
+            );
+            _activateProject(prev);
           }
-          return KeyEventResult.ignored;
-        },
-        child: Scaffold(
-          backgroundColor: context.semanticColors.background,
-          body: Row(
+          return KeyEventResult.handled;
+        }
+ 
+        // 2. Handle Dynamic Shortcuts from Settings
+        final globalBindings = buildGlobalShortcuts();
+        for (final entry in globalBindings.entries) {
+          if (entry.key.accepts(event, HardwareKeyboard.instance)) {
+            entry.value();
+            return KeyEventResult.handled;
+          }
+        }
+ 
+        return KeyEventResult.ignored;
+      },
+        child: GestureDetector(
+          onTap: () {
+            // Request focus when clicking on the background to ensure shortcuts work
+            _rootFocusNode.requestFocus();
+          },
+          child: Scaffold(
+            backgroundColor: context.semanticColors.background,
+            body: Row(
             children: [
               // Sidebar
               ProjectSidebar(
