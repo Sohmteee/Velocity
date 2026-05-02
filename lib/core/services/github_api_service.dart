@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -33,6 +34,8 @@ class GitHubApiService {
 
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
+    } else {
+      developer.log('GitHubApiService: Failed to get user profile. Status: ${response.statusCode}, Body: ${response.body}');
     }
     return null;
   }

@@ -42,9 +42,8 @@ class AuthService {
         // Get GitHub Profile
         debugPrint('AuthService: Getting GitHub profile...');
         final profile = await _apiService.getUserProfile();
-        debugPrint('AuthService: Got profile: ${profile != null}');
-
         if (profile != null) {
+          debugPrint('AuthService: Got GitHub profile for ${profile['login']}');
           final uid = profile['id'].toString();
 
           // Check Firestore for existing user data (check both isPro and legacy isPremium)
@@ -133,12 +132,16 @@ class AuthService {
   Future<void> signInWithGithub() async {
     try {
       final token = await _authService.authenticate();
-      if (token != null) {
-        await _checkAuthStatus();
-        if (_currentUser == null) {
-          throw Exception('Failed to retrieve user profile');
+        if (token != null) {
+          debugPrint('AuthService: authenticate() successful, checking auth status...');
+          await _checkAuthStatus();
+          if (_currentUser == null) {
+            debugPrint('AuthService: _currentUser is still null after _checkAuthStatus()');
+            throw Exception('Failed to retrieve user profile after successful authentication');
+          }
+        } else {
+          debugPrint('AuthService: authenticate() returned null token');
         }
-      }
     } catch (e) {
       debugPrint('Sign In Error: $e');
       rethrow;

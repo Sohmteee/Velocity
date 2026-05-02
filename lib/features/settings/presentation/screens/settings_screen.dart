@@ -174,6 +174,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final settings = ref.watch(settingsProvider);
     final settingsNotifier = ref.read(settingsProvider.notifier);
 
+    // Listen for tab change requests from command palette
+    ref.listen<int>(settingsTabProvider, (previous, next) {
+      if (next > 0) {
+        _tabController.animateTo(next.clamp(0, _tabLabels.length - 1));
+        // Reset to 0 after processing the request
+        ref.read(settingsTabProvider.notifier).set(0);
+      }
+    });
+
     ref.listen<SettingsModel>(settingsProvider, (previous, next) {
       // Sync local state if settings changed from outside (e.g. cloud sync)
       bool needsSync = false;

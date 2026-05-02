@@ -10,17 +10,25 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/config/github_config.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'package:velocity/core/services/secure_storage_service.dart';
+
 final gitHubAuthServiceProvider = Provider<GitHubAuthService>((ref) {
-  return GitHubAuthService();
+  final storage = ref.watch(secureStorageProvider);
+  return GitHubAuthService(storage);
 });
 
 class GitHubAuthService {
-  final _storage = const FlutterSecureStorage();
+  final FlutterSecureStorage _storage;
   static const _tokenKey = 'github_access_token';
+  String? _tokenCache;
+
+  GitHubAuthService(this._storage);
 
   Future<String?> getAccessToken() async {
+    if (_tokenCache != null) return _tokenCache;
     try {
-      return await _storage.read(key: _tokenKey);
+      _tokenCache = await _storage.read(key: _tokenKey);
+      return _tokenCache;
     } catch (e) {
       developer.log('Error reading access token from secure storage: $e');
       try {
@@ -31,6 +39,7 @@ class GitHubAuthService {
   }
 
   Future<void> signOut() async {
+    _tokenCache = null;
     try {
       await _storage.delete(key: _tokenKey);
     } catch (e) {
@@ -163,14 +172,14 @@ class GitHubAuthService {
       final data = jsonDecode(response.body);
       final accessToken = data['access_token'];
       if (accessToken != null) {
+        _tokenCache = accessToken;
         try {
           await _storage.write(key: _tokenKey, value: accessToken);
         } catch (e) {
           developer.log('Error writing token to secure storage: $e');
-          try {
-            await _storage.deleteAll();
-            await _storage.write(key: _tokenKey, value: accessToken);
-          } catch (_) {}
+          // We don't try deleteAll here because it often fails with OS Error 32 on Windows
+          // if the read failed earlier. The in-memory cache will keep us authenticated
+          // for this session.
         }
         return accessToken;
       }

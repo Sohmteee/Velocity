@@ -8,7 +8,8 @@ import 'package:velocity/features/settings/data/repositories/settings_repository
 import 'package:velocity/features/settings/domain/models/settings_model.dart';
 
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
-  return SettingsRepository();
+  final storage = ref.watch(secureStorageProvider);
+  return SettingsRepository(storage);
 });
 
 final settingsProvider = NotifierProvider<SettingsNotifier, SettingsModel>(
