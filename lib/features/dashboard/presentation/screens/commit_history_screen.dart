@@ -296,7 +296,7 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
             : TextButton.icon(
                 onPressed: _loadMore,
                 icon: Icon(
-                  Iconsax.arrow_down_1,
+                  Iconsax.arrow_down_1_copy,
                   color: context.semanticColors.primary,
                 ),
                 label: Text(
@@ -348,7 +348,7 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
                 children: [
                   // Expand icon
                   Icon(
-                    isExpanded ? Iconsax.arrow_up_2 : Iconsax.arrow_down_1,
+                    isExpanded ? Iconsax.arrow_up_2 : Iconsax.arrow_down_1_copy,
                     size: 20.sp,
                     color: context.semanticColors.textSecondary,
                   ),

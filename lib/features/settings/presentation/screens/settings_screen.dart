@@ -1041,7 +1041,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               Icon(
-                Iconsax.arrow_down_1,
+                Iconsax.arrow_down_1_copy,
                 color: context.semanticColors.textSecondary,
                 size: 16.sp,
               ),
@@ -1180,7 +1180,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 dropdownColor:
                                     context.semanticColors.background,
                                 icon: Icon(
-                                  Iconsax.arrow_down_1,
+                                  Iconsax.arrow_down_1_copy,
                                   size: 14.sp,
                                   color: context.semanticColors.textSecondary,
                                 ),

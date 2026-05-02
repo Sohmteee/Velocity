@@ -803,9 +803,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
 
   Future<void> _unstageAll() async {
     try {
-      await ref
-          .read(gitServiceProvider)
-          .runGitCommand(['reset', 'HEAD'], widget.project.path);
+      await ref.read(gitServiceProvider).runGitCommand([
+        'reset',
+        'HEAD',
+      ], widget.project.path);
       ref.invalidate(projectStatusProvider(widget.project.path));
       ref.invalidate(diffStatsProvider(widget.project.path));
     } catch (e) {
@@ -1731,7 +1732,11 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
     } catch (e) {
       debugPrint('Error switching branch: $e');
       if (mounted) {
-        SnackbarUtils.showException(context, exception: e, title: 'Branch Error');
+        SnackbarUtils.showException(
+          context,
+          exception: e,
+          title: 'Branch Error',
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -1791,7 +1796,11 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
     } catch (e) {
       debugPrint('Error creating branch: $e');
       if (mounted) {
-        SnackbarUtils.showException(context, exception: e, title: 'Branch Error');
+        SnackbarUtils.showException(
+          context,
+          exception: e,
+          title: 'Branch Error',
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -1939,7 +1948,11 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
                 child: Row(
                   children: [
                     if (branch == widget.currentBranch)
-                      Icon(Iconsax.tick_circle, size: 16.sp, color: Colors.green)
+                      Icon(
+                        Iconsax.tick_circle,
+                        size: 16.sp,
+                        color: Colors.green,
+                      )
                     else
                       SizedBox(width: 16.sp),
                     8.sW,
@@ -2097,7 +2110,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
             ),
             4.sW,
             Icon(
-              Iconsax.arrow_down_1,
+              Iconsax.arrow_down_1_copy,
               size: 16.sp,
               color: context.semanticColors.textSecondary,
             ),
@@ -2137,7 +2150,11 @@ class _StashButtonState extends ConsumerState<_StashButton> {
     } catch (e) {
       debugPrint('Error stashing: $e');
       if (mounted) {
-        SnackbarUtils.showException(context, exception: e, title: 'Stash Error');
+        SnackbarUtils.showException(
+          context,
+          exception: e,
+          title: 'Stash Error',
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -2153,7 +2170,11 @@ class _StashButtonState extends ConsumerState<_StashButton> {
     } catch (e) {
       debugPrint('Error popping stash: $e');
       if (mounted) {
-        SnackbarUtils.showException(context, exception: e, title: 'Stash Error');
+        SnackbarUtils.showException(
+          context,
+          exception: e,
+          title: 'Stash Error',
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
