@@ -157,12 +157,45 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
 
   @override
   void onWindowFocus() {
+    // Work around a Flutter SDK bug: syncKeyboardState() adds keys from the
+    // platform but never removes stale ones. When a native dialog (e.g. file
+    // picker) steals focus, Flutter misses the KeyUp for held modifiers. On
+    // re-focus, the key is stuck in _pressedKeys and every subsequent press
+    // throws an assertion ("physical key is already pressed"), which drops the
+    // event and breaks all shortcuts.
+    //
+    // Fix: synthesize KeyUp events for every key that Flutter still thinks is
+    // held. This clears _pressedKeys through the normal handleKeyEvent path
+    // (assertions pass because the keys ARE in _pressedKeys). Then
+    // syncKeyboardState() re-adds whatever is *actually* pressed right now.
+    _releaseStaleKeys();
     unawaited(HardwareKeyboard.instance.syncKeyboardState());
   }
 
   @override
   void onWindowBlur() {
-    unawaited(HardwareKeyboard.instance.syncKeyboardState());
+    // When the window loses focus, release events for held keys will be eaten
+    // by the OS. Clear them now so that re-focus starts with a clean state.
+    _releaseStaleKeys();
+  }
+
+  /// Synthesizes [KeyUpEvent]s for every key that [HardwareKeyboard] currently
+  /// considers pressed, clearing the internal `_pressedKeys` map.
+  void _releaseStaleKeys() {
+    final keyboard = HardwareKeyboard.instance;
+    final staleKeys = keyboard.physicalKeysPressed.toList();
+    for (final physicalKey in staleKeys) {
+      final logicalKey = keyboard.lookUpLayout(physicalKey);
+      if (logicalKey != null) {
+        keyboard.handleKeyEvent(
+          KeyUpEvent(
+            physicalKey: physicalKey,
+            logicalKey: logicalKey,
+            timeStamp: Duration.zero,
+          ),
+        );
+      }
+    }
   }
 
   @override

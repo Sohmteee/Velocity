@@ -18,6 +18,15 @@ class ConnectToGithubState {
   final String? error;
   final String searchQuery;
 
+  /// Organizations the authenticated user belongs to.
+  final List<GitHubOrg> orgs;
+
+  /// Owner filter: null = all, 'personal' = user-owned, or an org login.
+  final String? selectedOwner;
+
+  /// The authenticated user's GitHub login (used to identify personal repos).
+  final String? userLogin;
+
   ConnectToGithubState({
     this.isLoading = false,
     this.isCheckingAuth = true, // Default to true to show loading initially
@@ -27,6 +36,9 @@ class ConnectToGithubState {
     this.selectedRepo,
     this.error,
     this.searchQuery = '',
+    this.orgs = const [],
+    this.selectedOwner,
+    this.userLogin,
   });
 
   ConnectToGithubState copyWith({
@@ -38,6 +50,10 @@ class ConnectToGithubState {
     GitHubRepo? selectedRepo,
     String? error,
     String? searchQuery,
+    List<GitHubOrg>? orgs,
+    String? selectedOwner,
+    bool clearSelectedOwner = false,
+    String? userLogin,
   }) {
     return ConnectToGithubState(
       isLoading: isLoading ?? this.isLoading,
@@ -48,6 +64,10 @@ class ConnectToGithubState {
       selectedRepo: selectedRepo ?? this.selectedRepo,
       error: error ?? this.error,
       searchQuery: searchQuery ?? this.searchQuery,
+      orgs: orgs ?? this.orgs,
+      selectedOwner:
+          clearSelectedOwner ? null : (selectedOwner ?? this.selectedOwner),
+      userLogin: userLogin ?? this.userLogin,
     );
   }
 
@@ -62,6 +82,9 @@ class ConnectToGithubState {
       selectedRepo: selectedRepo,
       error: null,
       searchQuery: searchQuery,
+      orgs: orgs,
+      selectedOwner: selectedOwner,
+      userLogin: userLogin,
     );
   }
 }
@@ -72,11 +95,44 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
     return ConnectToGithubState();
   }
 
-  void setSearchQuery(String query) {
+  /// Applies both the search query and the owner filter to produce
+  /// [filteredRepos].
+  void _applyFilters() {
+    final query = state.searchQuery.toLowerCase();
+    final owner = state.selectedOwner;
+    final userLogin = state.userLogin;
+
     final filtered = state.repos.where((repo) {
-      return repo.name.toLowerCase().contains(query.toLowerCase());
+      // Owner filter
+      if (owner == 'personal') {
+        if (userLogin != null && repo.ownerLogin != userLogin) return false;
+      } else if (owner != null) {
+        if (repo.ownerLogin != owner) return false;
+      }
+
+      // Search filter
+      if (query.isNotEmpty) {
+        return repo.name.toLowerCase().contains(query) ||
+            repo.fullName.toLowerCase().contains(query);
+      }
+
+      return true;
     }).toList();
-    state = state.copyWith(searchQuery: query, filteredRepos: filtered);
+
+    state = state.copyWith(filteredRepos: filtered);
+  }
+
+  void setSearchQuery(String query) {
+    state = state.copyWith(searchQuery: query);
+    _applyFilters();
+  }
+
+  void setOwnerFilter(String? owner) {
+    state = state.copyWith(
+      selectedOwner: owner,
+      clearSelectedOwner: owner == null,
+    );
+    _applyFilters();
   }
 
   void selectRepo(GitHubRepo? repo) {
@@ -102,18 +158,31 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
         .clearError();
     try {
       final apiService = ref.read(gitHubApiServiceProvider);
-      final repos = await apiService.getRepositories(perPage: 100);
+
+      // Fetch repos, orgs, and user profile in parallel.
+      final results = await Future.wait([
+        apiService.getRepositories(perPage: 100),
+        apiService.getOrganizations(),
+        apiService.getUserProfile(),
+      ]);
+
+      final repos = results[0] as List<GitHubRepo>;
+      final orgs = results[1] as List<GitHubOrg>;
+      final profile = results[2] as Map<String, dynamic>?;
+      final userLogin = profile?['login'] as String?;
+
       state = state.copyWith(
         isLoading: false,
         isCheckingAuth: false,
         loadingText: '',
         repos: repos,
         filteredRepos: repos,
+        orgs: orgs,
+        userLogin: userLogin,
       );
-      // Re-apply filter if query exists
-      if (state.searchQuery.isNotEmpty) {
-        setSearchQuery(state.searchQuery);
-      }
+
+      // Re-apply filters (search + owner).
+      _applyFilters();
     } catch (e) {
       state = state.copyWith(
         isLoading: false,

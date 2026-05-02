@@ -55,83 +55,58 @@ class CloseTabIntent extends Intent {
 // ============================================================
 
 class KeyboardShortcutsService {
-  /// Parses a shortcut string like "Ctrl+Shift+S" into a LogicalKeySet
-  static LogicalKeySet? parseShortcut(String shortcutString) {
+  /// Parses a shortcut string like "Ctrl+Shift+S" into a [SingleActivator].
+  ///
+  /// Returns null if the string is empty, contains an unknown key, or does
+  /// not include a non-modifier trigger key. [SingleActivator] tracks
+  /// modifiers separately from the trigger, so a binding for "Ctrl+N" cannot
+  /// spuriously fire when only Ctrl is pressed (the bug that [LogicalKeySet]
+  /// is prone to and that Flutter's own docs warn against).
+  static SingleActivator? parseShortcut(String shortcutString) {
     if (shortcutString.isEmpty) return null;
 
     final parts = shortcutString.split('+');
-    final keys = <LogicalKeyboardKey>[];
+    bool control = false;
+    bool shift = false;
+    bool alt = false;
+    bool meta = false;
+    LogicalKeyboardKey? trigger;
 
     for (final part in parts) {
       final normalized = part.trim().toLowerCase();
       final key = _keyMap[normalized];
-      if (key != null) {
-        keys.add(key);
-      } else {
+      if (key == null) {
         debugPrint('Unknown key in shortcut: $part');
         return null;
       }
-    }
 
-    if (keys.isEmpty) return null;
-
-    return LogicalKeySet.fromSet(keys.toSet());
-  }
-
-  /// Formats a LogicalKeySet into a human-readable string like "Ctrl+Shift+S"
-  static String formatShortcut(LogicalKeySet keySet) {
-    final parts = <String>[];
-
-    for (final key in keySet.keys) {
-      final name = _reverseKeyMap[key];
-      if (name != null) {
-        parts.add(name);
+      if (key == LogicalKeyboardKey.control) {
+        control = true;
+      } else if (key == LogicalKeyboardKey.shift) {
+        shift = true;
+      } else if (key == LogicalKeyboardKey.alt) {
+        alt = true;
+      } else if (key == LogicalKeyboardKey.meta) {
+        meta = true;
+      } else {
+        if (trigger != null) {
+          // More than one non-modifier key isn't supported by SingleActivator.
+          debugPrint('Shortcut has multiple non-modifier keys: $shortcutString');
+          return null;
+        }
+        trigger = key;
       }
     }
 
-    // Sort to ensure consistent order: modifiers first, then letter
-    parts.sort((a, b) {
-      const order = ['Ctrl', 'Alt', 'Shift', 'Meta'];
-      final aIndex = order.indexOf(a);
-      final bIndex = order.indexOf(b);
-      if (aIndex >= 0 && bIndex >= 0) return aIndex.compareTo(bIndex);
-      if (aIndex >= 0) return -1;
-      if (bIndex >= 0) return 1;
-      return a.compareTo(b);
-    });
+    if (trigger == null) return null;
 
-    return parts.join('+');
-  }
-
-  /// Builds a shortcuts map from settings
-  static Map<ShortcutActivator, Intent> buildShortcutsMap(
-    Map<String, String> shortcuts,
-  ) {
-    final result = <ShortcutActivator, Intent>{};
-
-    final intentMap = <String, Intent>{
-      'stageAll': const StageAllIntent(),
-      'commit': const CommitIntent(),
-      'push': const PushIntent(),
-      'undoCommit': const UndoCommitIntent(),
-      'stash': const StashIntent(),
-      'unstash': const UnstashIntent(),
-      'openSettings': const OpenSettingsIntent(),
-      'newProject': const NewProjectIntent(),
-      'closeTab': const CloseTabIntent(),
-    };
-
-    for (final entry in shortcuts.entries) {
-      final intent = intentMap[entry.key];
-      if (intent == null) continue;
-
-      final keySet = parseShortcut(entry.value);
-      if (keySet != null) {
-        result[keySet] = intent;
-      }
-    }
-
-    return result;
+    return SingleActivator(
+      trigger,
+      control: control,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    );
   }
 
   /// Key mapping from string to LogicalKeyboardKey
@@ -203,27 +178,5 @@ class KeyboardShortcutsService {
     'backspace': LogicalKeyboardKey.backspace,
     'delete': LogicalKeyboardKey.delete,
     ',': LogicalKeyboardKey.comma,
-  };
-
-  /// Reverse mapping for formatting
-  static final Map<LogicalKeyboardKey, String> _reverseKeyMap = {
-    LogicalKeyboardKey.control: 'Ctrl',
-    LogicalKeyboardKey.controlLeft: 'Ctrl',
-    LogicalKeyboardKey.controlRight: 'Ctrl',
-    LogicalKeyboardKey.shift: 'Shift',
-    LogicalKeyboardKey.shiftLeft: 'Shift',
-    LogicalKeyboardKey.shiftRight: 'Shift',
-    LogicalKeyboardKey.alt: 'Alt',
-    LogicalKeyboardKey.altLeft: 'Alt',
-    LogicalKeyboardKey.altRight: 'Alt',
-    LogicalKeyboardKey.meta: 'Meta',
-    LogicalKeyboardKey.metaLeft: 'Meta',
-    LogicalKeyboardKey.metaRight: 'Meta',
-    // Letters
-    for (var i = 0; i < 26; i++)
-      LogicalKeyboardKey(0x00000000041 + i): String.fromCharCode(0x41 + i),
-    // Numbers
-    for (var i = 0; i < 10; i++) LogicalKeyboardKey(0x00000000030 + i): '$i',
-    LogicalKeyboardKey.comma: ',',
   };
 }

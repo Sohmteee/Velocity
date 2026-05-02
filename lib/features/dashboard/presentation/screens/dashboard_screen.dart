@@ -85,18 +85,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
       // Apply customize shortcuts
       for (final entry in keyboardShortcuts.entries) {
-        final keySet = KeyboardShortcutsService.parseShortcut(entry.value);
-        if (keySet == null) continue;
+        final activator = KeyboardShortcutsService.parseShortcut(entry.value);
+        if (activator == null) continue;
 
         if (entry.key == 'openSettings') {
-          bindings[keySet] = () {
+          bindings[activator] = () {
             ref
                 .read(dashboardTabProvider.notifier)
                 .setTab(DashboardTab.settings);
             ref.read(activeTabPathProvider.notifier).set(null);
           };
         } else if (entry.key == 'newProject') {
-          bindings[keySet] = () {
+          bindings[activator] = () {
             _pickProjectFolder();
           };
         }

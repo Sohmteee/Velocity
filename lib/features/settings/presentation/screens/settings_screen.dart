@@ -1435,6 +1435,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// Builds read-only display rows for fixed (non-rebindable) shortcuts
   List<Widget> _buildFixedShortcutRows(BuildContext context) {
     final fixedShortcuts = [
+      ('Ctrl+R', 'Refresh Project Overview'),
       ('Ctrl+Tab', 'Alternate Last 2 Tabs'),
       ('Shift+Tab', 'Cycle to Next Tab'),
       ('Shift+1', 'Switch to Tab 1'),

@@ -300,7 +300,65 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          48.sH,
+                          32.sH,
+
+                          // Owner filter (All / Personal / Orgs)
+                          if (state.orgs.isNotEmpty) ...[
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Filter by owner',
+                                style: GoogleFonts.lexend(
+                                  color: textColor,
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            8.sH,
+                            SizedBox(
+                              height: 36.h,
+                              child: ListView(
+                                scrollDirection: Axis.horizontal,
+                                children: [
+                                  _OwnerChip(
+                                    label: 'All',
+                                    isSelected: state.selectedOwner == null,
+                                    onTap: () => ref
+                                        .read(connectToGithubProvider.notifier)
+                                        .setOwnerFilter(null),
+                                    isDark: isDark,
+                                  ),
+                                  8.sW,
+                                  _OwnerChip(
+                                    label: state.userLogin ?? 'Personal',
+                                    isSelected:
+                                        state.selectedOwner == 'personal',
+                                    onTap: () => ref
+                                        .read(connectToGithubProvider.notifier)
+                                        .setOwnerFilter('personal'),
+                                    isDark: isDark,
+                                    icon: Icons.person_outline,
+                                  ),
+                                  ...state.orgs.map((org) => Padding(
+                                        padding: EdgeInsets.only(left: 8.w),
+                                        child: _OwnerChip(
+                                          label: org.login,
+                                          isSelected:
+                                              state.selectedOwner == org.login,
+                                          onTap: () => ref
+                                              .read(connectToGithubProvider
+                                                  .notifier)
+                                              .setOwnerFilter(org.login),
+                                          isDark: isDark,
+                                          avatarUrl: org.avatarUrl,
+                                        ),
+                                      )),
+                                ],
+                              ),
+                            ),
+                            16.sH,
+                          ],
 
                           // Search
                           Align(
@@ -517,18 +575,43 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
                                                 crossAxisAlignment:
                                                     CrossAxisAlignment.start,
                                                 children: [
-                                                  Text(
-                                                    repo.name,
-                                                    style: GoogleFonts.lexend(
-                                                      color: isSelected
-                                                          ? const Color(
-                                                              0xFF195DE6,
-                                                            )
-                                                          : textColor,
-                                                      fontSize: 14.sp,
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                    ),
+                                                  Row(
+                                                    children: [
+                                                      if (repo.ownerType ==
+                                                              'Organization' &&
+                                                          state.selectedOwner ==
+                                                              null) ...[
+                                                        Text(
+                                                          '${repo.ownerLogin} / ',
+                                                          style:
+                                                              GoogleFonts.lexend(
+                                                            color:
+                                                                secondaryTextColor,
+                                                            fontSize: 14.sp,
+                                                            fontWeight:
+                                                                FontWeight.w400,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                      Flexible(
+                                                        child: Text(
+                                                          repo.name,
+                                                          style:
+                                                              GoogleFonts.lexend(
+                                                            color: isSelected
+                                                                ? const Color(
+                                                                    0xFF195DE6,
+                                                                  )
+                                                                : textColor,
+                                                            fontSize: 14.sp,
+                                                            fontWeight:
+                                                                FontWeight.w500,
+                                                          ),
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ),
                                                   Text(
                                                     'Updated ${timeago.format(repo.updatedAt)}',
@@ -603,6 +686,93 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A selectable chip used in the owner-filter row.
+class _OwnerChip extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final bool isDark;
+  final IconData? icon;
+  final String? avatarUrl;
+
+  const _OwnerChip({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+    required this.isDark,
+    this.icon,
+    this.avatarUrl,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const selectedBg = Color(0xFF195DE6);
+    final unselectedBg =
+        isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+    const selectedFg = Colors.white;
+    final unselectedFg =
+        isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+          decoration: BoxDecoration(
+            color: isSelected ? selectedBg : unselectedBg,
+            borderRadius: BorderRadius.circular(20.r),
+            border: Border.all(
+              color: isSelected
+                  ? selectedBg
+                  : (isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.black.withOpacity(0.1)),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (avatarUrl != null) ...[
+                ClipOval(
+                  child: Image.network(
+                    avatarUrl!,
+                    width: 18.sp,
+                    height: 18.sp,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Icon(
+                      Icons.business,
+                      size: 18.sp,
+                      color: isSelected ? selectedFg : unselectedFg,
+                    ),
+                  ),
+                ),
+                6.sW,
+              ] else if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 16.sp,
+                  color: isSelected ? selectedFg : unselectedFg,
+                ),
+                4.sW,
+              ],
+              Text(
+                label,
+                style: GoogleFonts.lexend(
+                  color: isSelected ? selectedFg : unselectedFg,
+                  fontSize: 13.sp,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -940,33 +941,37 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     final result = <ShortcutActivator, VoidCallback>{};
 
     for (final entry in shortcuts.entries) {
-      final keySet = KeyboardShortcutsService.parseShortcut(entry.value);
-      if (keySet == null) continue;
+      final activator = KeyboardShortcutsService.parseShortcut(entry.value);
+      if (activator == null) continue;
 
       switch (entry.key) {
         case 'stageAll':
-          result[keySet] = _handleStageAll;
+          result[activator] = _handleStageAll;
           break;
         case 'commit':
-          result[keySet] = _showManualCommitDialog;
+          result[activator] = _showManualCommitDialog;
           break;
         case 'push':
-          result[keySet] = _handlePush;
+          result[activator] = _handlePush;
           break;
         case 'undoCommit':
-          result[keySet] = _handleUndoCommit;
+          result[activator] = _handleUndoCommit;
           break;
         case 'stash':
-          result[keySet] = _handleStash;
+          result[activator] = _handleStash;
           break;
         case 'unstash':
-          result[keySet] = _handleUnstash;
+          result[activator] = _handleUnstash;
           break;
         case 'closeTab':
-          result[keySet] = _handleCloseTab;
+          result[activator] = _handleCloseTab;
           break;
       }
     }
+
+    // Fixed (non-rebindable) shortcut: Ctrl+R refreshes the project overview.
+    result[const SingleActivator(LogicalKeyboardKey.keyR, control: true)] =
+        _handleRefresh;
 
     return result;
   }

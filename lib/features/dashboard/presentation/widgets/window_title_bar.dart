@@ -59,6 +59,7 @@ class WindowButtons extends StatelessWidget {
           hoverIconColor: context.semanticColors.textPrimary,
           iconColor: context.semanticColors.textSecondary,
           onPressed: () => windowManager.minimize(),
+          iconOffset: const Offset(0, -4),
         ),
         _WindowButton(
           icon: Icons.crop_square_rounded,
@@ -97,6 +98,10 @@ class _WindowButton extends StatefulWidget {
   final Color hoverIconColor;
   final VoidCallback onPressed;
 
+  /// Optional vertical offset to visually center icons whose glyph
+  /// doesn't sit at the center of its bounding box (e.g. minimize).
+  final Offset iconOffset;
+
   const _WindowButton({
     required this.icon,
     required this.iconSize,
@@ -105,6 +110,7 @@ class _WindowButton extends StatefulWidget {
     this.pressColor,
     required this.hoverIconColor,
     required this.onPressed,
+    this.iconOffset = Offset.zero,
   });
 
   @override
@@ -144,7 +150,10 @@ class _WindowButtonState extends State<_WindowButton> {
           height: 38,
           color: bgColor,
           child: Center(
-            child: Icon(widget.icon, size: widget.iconSize, color: iconColor),
+            child: Transform.translate(
+              offset: widget.iconOffset,
+              child: Icon(widget.icon, size: widget.iconSize, color: iconColor),
+            ),
           ),
         ),
       ),

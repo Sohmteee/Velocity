@@ -15,16 +15,18 @@ class GitHubApiService {
 
   GitHubApiService(this._authService);
 
+  Map<String, String> _authHeaders(String token) => {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/vnd.github.v3+json',
+      };
+
   Future<Map<String, dynamic>?> getUserProfile() async {
     final token = await _authService.getAccessToken();
     if (token == null) return null;
 
     final response = await http.get(
       Uri.https('api.github.com', '/user'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/vnd.github.v3+json',
-      },
+      headers: _authHeaders(token),
     );
 
     if (response.statusCode == 200) {
@@ -33,29 +35,66 @@ class GitHubApiService {
     return null;
   }
 
-  Future<List<GitHubRepo>> getRepositories({
-    int page = 1,
-    int perPage = 30,
-  }) async {
+  /// Fetches all user-accessible repositories across every page.
+  ///
+  /// [perPage] controls how many repos are fetched per HTTP request (max 100).
+  /// Pagination continues until a page returns fewer items than [perPage].
+  Future<List<GitHubRepo>> getRepositories({int perPage = 100}) async {
     final token = await _authService.getAccessToken();
     if (token == null) return [];
 
-    final response = await http.get(
-      Uri.https('api.github.com', '/user/repos', {
-        'page': page.toString(),
-        'per_page': perPage.toString(),
-        'sort': 'updated',
-      }),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/vnd.github.v3+json',
-      },
-    );
+    final allRepos = <GitHubRepo>[];
+    int page = 1;
 
-    if (response.statusCode == 200) {
+    while (true) {
+      final response = await http.get(
+        Uri.https('api.github.com', '/user/repos', {
+          'page': page.toString(),
+          'per_page': perPage.toString(),
+          'sort': 'updated',
+          'affiliation': 'owner,collaborator,organization_member',
+        }),
+        headers: _authHeaders(token),
+      );
+
+      if (response.statusCode != 200) break;
+
       final List<dynamic> data = jsonDecode(response.body);
-      return data.map((json) => GitHubRepo.fromJson(json)).toList();
+      allRepos.addAll(data.map((json) => GitHubRepo.fromJson(json)));
+
+      if (data.length < perPage) break; // last page
+      page++;
     }
-    return [];
+
+    return allRepos;
+  }
+
+  /// Fetches the organizations the authenticated user belongs to.
+  Future<List<GitHubOrg>> getOrganizations() async {
+    final token = await _authService.getAccessToken();
+    if (token == null) return [];
+
+    final allOrgs = <GitHubOrg>[];
+    int page = 1;
+
+    while (true) {
+      final response = await http.get(
+        Uri.https('api.github.com', '/user/orgs', {
+          'page': page.toString(),
+          'per_page': '100',
+        }),
+        headers: _authHeaders(token),
+      );
+
+      if (response.statusCode != 200) break;
+
+      final List<dynamic> data = jsonDecode(response.body);
+      allOrgs.addAll(data.map((json) => GitHubOrg.fromJson(json)));
+
+      if (data.length < 100) break;
+      page++;
+    }
+
+    return allOrgs;
   }
 }
