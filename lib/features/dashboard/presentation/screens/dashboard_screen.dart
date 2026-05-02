@@ -149,9 +149,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         // by the FocusTraversalPolicy first.
         onKeyEvent: (node, event) {
           if (event is KeyDownEvent) {
-            // Ctrl+P: Command Palette
-            if (event.logicalKey == LogicalKeyboardKey.keyP &&
-                HardwareKeyboard.instance.isControlPressed) {
+            // F1: Command Palette
+            if (event.logicalKey == LogicalKeyboardKey.f1) {
               _showCommandPalette();
               return KeyEventResult.handled;
             }

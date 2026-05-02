@@ -128,32 +128,35 @@ class _CommandPaletteOverlayState
       child: GestureDetector(
         onTap: () => Navigator.of(context).pop(),
         behavior: HitTestBehavior.opaque,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: Padding(
-              padding: EdgeInsets.only(top: 80.h),
-              child: GestureDetector(
-                onTap: () {}, // absorb taps inside palette
-                child: Material(
-                  elevation: 8,
-                  borderRadius: BorderRadius.circular(12.r),
-                  color: colors.cardBackground,
-                  child: Container(
-                    width: 520.w,
-                    constraints: BoxConstraints(maxHeight: 420.h),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12.r),
-                      border: Border.all(color: colors.border),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildSearchHeader(colors),
-                        Divider(height: 1, color: colors.border),
-                        _buildCommandList(commands, colors),
-                      ],
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: EdgeInsets.only(top: 80.h),
+            child: GestureDetector(
+              onTap: () {}, // absorb taps inside palette
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12.r),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: Material(
+                    elevation: 8,
+                    borderRadius: BorderRadius.circular(12.r),
+                    color: colors.cardBackground.withOpacity(0.85),
+                    child: Container(
+                      width: 520.w,
+                      constraints: BoxConstraints(maxHeight: 420.h),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildSearchHeader(colors),
+                          Divider(height: 1, color: colors.border),
+                          _buildCommandList(commands, colors),
+                        ],
+                      ),
                     ),
                   ),
                 ),
