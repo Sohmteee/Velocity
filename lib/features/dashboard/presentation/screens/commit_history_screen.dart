@@ -319,7 +319,11 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
     final fullHash = commit['fullHash'] ?? hash;
     final message = commit['message'] ?? '';
     final author = commit['author'] ?? 'Unknown';
-    final username = commit['username'] ?? author;
+    final email = commit['email'] ?? '';
+
+    // Resolve GitHub username via contributor map, then fall back to commit data
+    final ghMap = ref.watch(githubContributorMapProvider(widget.projectPath)).value ?? {};
+    final username = ghMap[author] ?? ghMap[email] ?? commit['username'] ?? author;
     final dateStr = commit['date'];
     final date = dateStr != null ? DateTime.tryParse(dateStr) : null;
     final isExpanded = _expandedCommitHash == fullHash;

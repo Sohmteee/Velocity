@@ -69,6 +69,65 @@ class GitHubApiService {
     return allRepos;
   }
 
+  /// Builds a mapping from git author name/email → GitHub login by fetching
+  /// recent commits from the GitHub API.
+  ///
+  /// Each commit response contains both the git identity (name, email) and the
+  /// GitHub user (login). One API call gives us mappings for all recent authors.
+  ///
+  /// Works without auth for public repos (rate-limited to 60 req/hr).
+  /// With auth, rate limit is 5000 req/hr and private repos are accessible.
+  Future<Map<String, String>> getAuthorLoginMap(
+    String owner,
+    String repo,
+  ) async {
+    final token = await _authService.getAccessToken();
+
+    final headers = token != null
+        ? _authHeaders(token)
+        : <String, String>{'Accept': 'application/vnd.github.v3+json'};
+
+    final Map<String, String> mapping = {};
+
+    try {
+      final response = await http.get(
+        Uri.https('api.github.com', '/repos/$owner/$repo/commits', {
+          'per_page': '100',
+        }),
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        for (final commit in data) {
+          // commit.author is the GitHub user (may be null for non-GitHub users)
+          final ghAuthor = commit['author'];
+          if (ghAuthor == null) continue;
+          final login = ghAuthor['login'] as String?;
+          if (login == null || login.isEmpty) continue;
+
+          // commit.commit.author has the git identity (name + email)
+          final gitAuthor = commit['commit']?['author'];
+          if (gitAuthor == null) continue;
+
+          final name = gitAuthor['name'] as String?;
+          final email = gitAuthor['email'] as String?;
+
+          if (name != null && name.isNotEmpty) {
+            mapping[name] = login;
+          }
+          if (email != null && email.isNotEmpty) {
+            mapping[email] = login;
+          }
+        }
+      }
+    } catch (_) {
+      // Silently fail — caller will fall back to git data
+    }
+
+    return mapping;
+  }
+
   /// Fetches the organizations the authenticated user belongs to.
   Future<List<GitHubOrg>> getOrganizations() async {
     final token = await _authService.getAccessToken();

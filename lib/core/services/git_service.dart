@@ -732,6 +732,82 @@ class GitService {
     }
   }
 
+  /// Get contributor stats: commit count per author.
+  /// Returns a list of maps with 'name', 'email', 'commits' keys, sorted descending.
+  Future<List<Map<String, String>>> getContributorStats(String path) async {
+    try {
+      final result = await Process.run(
+        'git',
+        ['shortlog', '-sne', 'HEAD'],
+        workingDirectory: path,
+        runInShell: false,
+      );
+
+      if (result.exitCode != 0) return [];
+
+      final output = result.stdout.toString();
+      if (output.isEmpty) return [];
+
+      final contributors = <Map<String, String>>[];
+      final regex = RegExp(r'^\s*(\d+)\s+(.+?)\s+<(.+?)>\s*$');
+
+      for (final line in output.split('\n')) {
+        final match = regex.firstMatch(line);
+        if (match != null) {
+          contributors.add({
+            'commits': match.group(1)!,
+            'name': match.group(2)!,
+            'email': match.group(3)!,
+          });
+        }
+      }
+
+      return contributors;
+    } catch (e) {
+      debugPrint('GitService: getContributorStats error: $e');
+      return [];
+    }
+  }
+
+  /// Get the most frequently changed files.
+  /// Uses `git log --name-only` to count how many commits touched each file.
+  Future<List<Map<String, String>>> getMostChangedFiles(
+    String path, {
+    int limit = 15,
+  }) async {
+    try {
+      final result = await Process.run(
+        'git',
+        ['log', '--name-only', '--pretty=format:', '--diff-filter=ACDMR', '-500'],
+        workingDirectory: path,
+        runInShell: false,
+      );
+
+      if (result.exitCode != 0) return [];
+
+      final output = result.stdout.toString();
+      if (output.isEmpty) return [];
+
+      final fileCounts = <String, int>{};
+      for (final line in output.split('\n')) {
+        final trimmed = line.trim();
+        if (trimmed.isEmpty) continue;
+        fileCounts[trimmed] = (fileCounts[trimmed] ?? 0) + 1;
+      }
+
+      final sorted = fileCounts.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+
+      return sorted
+          .take(limit)
+          .map((e) => {'file': e.key, 'changes': e.value.toString()})
+          .toList();
+    } catch (e) {
+      debugPrint('GitService: getMostChangedFiles error: $e');
+      return [];
+    }
+  }
+
   /// Pull changes from remote
   Future<String> pull(String path) async {
     return _lock.protect(() async {

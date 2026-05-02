@@ -186,6 +186,15 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
             ref.read(commandPaletteActionProvider.notifier).state =
                 'createBranch',
       ),
+      PaletteCommand(
+        id: 'git.viewStats',
+        label: 'View Repository Statistics',
+        category: CommandCategory.git,
+        icon: Iconsax.chart_copy,
+        execute: (ref, _) =>
+            ref.read(commandPaletteActionProvider.notifier).state =
+                'viewStats',
+      ),
     ]);
 
     // Push / Pull — only when a remote is configured

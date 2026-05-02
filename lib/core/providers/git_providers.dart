@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:velocity/core/services/auto_commit_service.dart';
 import 'package:velocity/core/services/gemini_service.dart';
+import 'package:velocity/core/services/github_api_service.dart';
 import 'package:velocity/core/services/openai_service.dart';
 import 'package:velocity/core/services/git_service.dart';
 import 'package:velocity/core/services/watcher_service.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
+import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 Project? _tryDecodeProject(String value) {
@@ -177,6 +179,20 @@ final trackedFilesProvider = FutureProvider.family<List<String>, String>((
   return await gitService.getTrackedFiles(path);
 });
 
+final contributorStatsProvider =
+    FutureProvider.family<List<Map<String, String>>, String>((ref, path) async {
+  ref.keepAlive();
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getContributorStats(path);
+});
+
+final mostChangedFilesProvider =
+    FutureProvider.family<List<Map<String, String>>, String>((ref, path) async {
+  ref.keepAlive();
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getMostChangedFiles(path);
+});
+
 final currentBranchProvider = FutureProvider.family<String, String>((
   ref,
   path,
@@ -209,6 +225,91 @@ final repoOwnerUsernameProvider = FutureProvider.family<String?, String>((
     return httpsMatch.group(1);
   }
   return null;
+});
+
+/// Extracts the repo name from the remote URL
+final repoNameProvider = FutureProvider.family<String?, String>((
+  ref,
+  path,
+) async {
+  final remoteUrl = await ref.watch(remoteUrlProvider(path).future);
+  if (remoteUrl == null) return null;
+
+  // Handle formats:
+  // - https://github.com/username/repo.git
+  // - git@github.com:username/repo.git
+  final match = RegExp(r'github\.com[/:]([^/]+)/([^/]+?)(?:\.git)?$')
+      .firstMatch(remoteUrl);
+  if (match != null) {
+    return match.group(2);
+  }
+  return null;
+});
+
+/// Builds a lookup map from git author name/email → GitHub login (username).
+///
+/// Sources (in priority order):
+/// 1. The authenticated user's own profile — guaranteed correct mapping
+/// 2. GitHub commits API — returns git identity + GitHub login for each commit
+/// 3. Noreply email extraction — works without any API call
+///
+/// Returns a map like: {'Sohmtee': 'Sohmteee', 'sohmteecodes@gmail.com': 'Sohmteee'}
+final githubContributorMapProvider =
+    FutureProvider.family<Map<String, String>, String>((ref, path) async {
+  ref.keepAlive();
+
+  final Map<String, String> lookupMap = {};
+
+  // 1. Use the authenticated user's profile — this is always correct
+  final currentUser = ref.watch(currentUserProvider);
+  if (currentUser != null && currentUser.githubProfileUrl != null) {
+    // Extract username from profile URL: "https://github.com/Sohmteee" → "Sohmteee"
+    final profileUrl = currentUser.githubProfileUrl!;
+    final ghUsername = profileUrl.split('/').last;
+    if (ghUsername.isNotEmpty) {
+      // Map the user's display name and email to their GitHub username
+      if (currentUser.displayName != null) {
+        lookupMap[currentUser.displayName!] = ghUsername;
+      }
+      if (currentUser.email != null) {
+        lookupMap[currentUser.email!] = ghUsername;
+      }
+      lookupMap[ghUsername] = ghUsername;
+      lookupMap[ghUsername.toLowerCase()] = ghUsername;
+    }
+  }
+
+  // 2. Try GitHub commits API — gives us direct name/email → login mappings
+  final owner = await ref.watch(repoOwnerUsernameProvider(path).future);
+  final repoName = await ref.watch(repoNameProvider(path).future);
+
+  if (owner != null && repoName != null) {
+    final apiService = ref.watch(gitHubApiServiceProvider);
+    final apiMap = await apiService.getAuthorLoginMap(owner, repoName);
+    // Don't overwrite the authenticated user's mapping
+    for (final entry in apiMap.entries) {
+      lookupMap.putIfAbsent(entry.key, () => entry.value);
+    }
+  }
+
+  // 3. If still missing entries, fall back to noreply email extraction from git
+  final gitService = ref.watch(gitServiceProvider);
+  final localContributors = await gitService.getContributorStats(path);
+
+  for (final local in localContributors) {
+    final email = local['email'] ?? '';
+    final name = local['name'] ?? '';
+
+    if (!lookupMap.containsKey(name) &&
+        email.contains('@users.noreply.github.com')) {
+      final username =
+          email.split('@').first.replaceAll(RegExp(r'^\d+\+'), '');
+      lookupMap[name] = username;
+      lookupMap[email] = username;
+    }
+  }
+
+  return lookupMap;
 });
 
 final repoCreationDateProvider = FutureProvider.family<DateTime?, String>((

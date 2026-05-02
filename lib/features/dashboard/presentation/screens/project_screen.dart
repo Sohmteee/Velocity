@@ -24,6 +24,7 @@ import 'package:velocity/features/dashboard/presentation/screens/connect_repo_sc
 import 'package:velocity/features/dashboard/presentation/screens/initialize_git_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_overview.dart';
 import 'package:velocity/features/file_tree/presentation/widgets/file_tree_panel.dart';
+import 'package:velocity/features/repo_stats/presentation/screens/repo_stats_screen.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class ProjectScreen extends ConsumerStatefulWidget {
@@ -47,6 +48,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   bool _isRefreshing = false;
   bool _showCommitHistory = false;
   bool _showFileTree = false;
+  bool _showRepoStats = false;
   StreamSubscription<({String path, String status})>?
   _autoCommitStatusSubscription;
   StreamSubscription<String>? _commitRequestSubscription;
@@ -982,6 +984,11 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         await _showCreateBranchDialog();
       case 'toggleFileTree':
         setState(() => _showFileTree = !_showFileTree);
+      case 'viewStats':
+        setState(() {
+          _showRepoStats = true;
+          _showCommitHistory = false;
+        });
       default:
         if (action.startsWith('switchBranch:')) {
           final branch = action.substring('switchBranch:'.length);
@@ -1269,6 +1276,15 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       );
     }
 
+    // If showing repo stats, show that screen
+    if (_showRepoStats) {
+      return RepoStatsScreen(
+        projectPath: widget.project.path,
+        projectName: widget.project.name,
+        onBack: () => setState(() => _showRepoStats = false),
+      );
+    }
+
     // Wrap with CallbackShortcuts for keyboard shortcuts
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1300,6 +1316,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
                   onCancelAutoCommit: _cancelAutoCommit,
                   onViewCommitHistory: () =>
                       setState(() => _showCommitHistory = true),
+                  onViewRepoStats: () => setState(() {
+                    _showRepoStats = true;
+                    _showCommitHistory = false;
+                  }),
                   showFileTree: _showFileTree,
                   onToggleFileTree: () =>
                       setState(() => _showFileTree = !_showFileTree),

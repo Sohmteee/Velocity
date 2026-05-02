@@ -29,6 +29,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
   final String? loadingText;
   final VoidCallback? onCancelAutoCommit;
   final VoidCallback? onViewCommitHistory;
+  final VoidCallback? onViewRepoStats;
   final bool showFileTree;
   final VoidCallback? onToggleFileTree;
 
@@ -44,6 +45,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
     this.loadingText,
     this.onCancelAutoCommit,
     this.onViewCommitHistory,
+    this.onViewRepoStats,
     this.showFileTree = false,
     this.onToggleFileTree,
   });
@@ -96,6 +98,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       final repoOwnerAsync = ref.watch(
         repoOwnerUsernameProvider(widget.project.path),
       );
+      final ghUsernameMap = ref.watch(
+        githubContributorMapProvider(widget.project.path),
+      ).value ?? {};
 
       final settings = ref.watch(settingsProvider);
       final autoPushEnabled = settings.autoPush;
@@ -296,6 +301,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                       return _buildCommitItem(
                                         commit,
                                         repoOwner: repoOwnerAsync.value,
+                                        ghUsernameMap: ghUsernameMap,
                                       );
                                     },
                                   ),
@@ -522,6 +528,17 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       size: 20.sp,
                     ),
                     tooltip: 'Toggle File Explorer (Ctrl+B)',
+                    splashRadius: 20.r,
+                  ),
+                if (widget.onViewRepoStats != null)
+                  IconButton(
+                    onPressed: widget.onViewRepoStats,
+                    icon: Icon(
+                      Iconsax.chart_copy,
+                      color: context.semanticColors.textSecondary,
+                      size: 20.sp,
+                    ),
+                    tooltip: 'Repository Statistics',
                     splashRadius: 20.r,
                   ),
               ],
@@ -935,20 +952,27 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
     );
   }
 
-  Widget _buildCommitItem(Map<String, String> commit, {String? repoOwner}) {
+  Widget _buildCommitItem(
+    Map<String, String> commit, {
+    String? repoOwner,
+    Map<String, String> ghUsernameMap = const {},
+  }) {
     final message = commit['message'] ?? '';
     final subject = message.split('\n').first;
     final author = commit['author'] ?? 'Unknown';
-    // Extract username from commit email
-    final extractedUsername = commit['username'] ?? author;
+    final email = commit['email'] ?? '';
 
-    // Determine which username to use for the avatar:
-    // - If repo owner is set and author name matches it (case insensitive), use repo owner
-    // - Otherwise, use the extracted username from the commit email
-    String avatarUsername = extractedUsername;
-    if (repoOwner != null &&
-        author.toLowerCase().contains(repoOwner.toLowerCase())) {
-      avatarUsername = repoOwner;
+    // Resolve GitHub username using the contributor map (most reliable),
+    // then fall back to repo owner match, then to extracted username from email.
+    String? avatarUsername = ghUsernameMap[author] ?? ghUsernameMap[email];
+    if (avatarUsername == null) {
+      final extractedUsername = commit['username'] ?? author;
+      if (repoOwner != null &&
+          author.toLowerCase().contains(repoOwner.toLowerCase())) {
+        avatarUsername = repoOwner;
+      } else {
+        avatarUsername = extractedUsername;
+      }
     }
 
     final date = DateTime.parse(
