@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/command_palette/domain/models/palette_command.dart';
@@ -165,7 +166,7 @@ class _CommandPaletteOverlayState
       child: Row(
         children: [
           Icon(
-            Icons.search,
+            Iconsax.search_normal,
             size: 18.sp,
             color: colors.textSecondary,
           ),

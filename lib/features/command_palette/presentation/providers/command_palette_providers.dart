@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/features/command_palette/domain/models/palette_command.dart';
@@ -25,10 +25,10 @@ final commandPaletteActionProvider = StateProvider<String?>((ref) => null);
 final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
   final activeTabPath = ref.watch(activeTabPathProvider);
   final tabs = ref.watch(projectTabsProvider);
-  final shortcuts =
-      ref.watch(settingsProvider.select((s) => s.keyboardShortcuts));
-  final themeMode =
-      ref.watch(settingsProvider.select((s) => s.themeMode));
+  final shortcuts = ref.watch(
+    settingsProvider.select((s) => s.keyboardShortcuts),
+  );
+  final themeMode = ref.watch(settingsProvider.select((s) => s.themeMode));
 
   final commands = <PaletteCommand>[];
 
@@ -39,7 +39,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'nav.home',
       label: 'Go to Home',
       category: CommandCategory.navigation,
-      icon: Icons.home_outlined,
+      icon: Iconsax.home_1,
       execute: (ref, _) {
         ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
         ref.read(activeTabPathProvider.notifier).set(null);
@@ -49,7 +49,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'nav.allProjects',
       label: 'Go to All Projects',
       category: CommandCategory.navigation,
-      icon: Icons.folder_outlined,
+      icon: Iconsax.folder_2,
       execute: (ref, _) {
         ref
             .read(dashboardTabProvider.notifier)
@@ -62,11 +62,9 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       label: 'Go to Settings',
       category: CommandCategory.navigation,
       shortcutLabel: shortcuts['openSettings'],
-      icon: Icons.settings_outlined,
+      icon: Iconsax.setting_2,
       execute: (ref, _) {
-        ref
-            .read(dashboardTabProvider.notifier)
-            .setTab(DashboardTab.settings);
+        ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.settings);
         ref.read(activeTabPathProvider.notifier).set(null);
       },
     ),
@@ -74,7 +72,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'nav.notifications',
       label: 'Go to Notifications',
       category: CommandCategory.navigation,
-      icon: Icons.notifications_outlined,
+      icon: Iconsax.notification,
       execute: (ref, _) {
         ref
             .read(dashboardTabProvider.notifier)
@@ -86,11 +84,9 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'nav.profile',
       label: 'Go to Profile',
       category: CommandCategory.navigation,
-      icon: Icons.person_outlined,
+      icon: Iconsax.profile_circle,
       execute: (ref, _) {
-        ref
-            .read(dashboardTabProvider.notifier)
-            .setTab(DashboardTab.profile);
+        ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.profile);
         ref.read(activeTabPathProvider.notifier).set(null);
       },
     ),
@@ -102,20 +98,18 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
     final shortcut = i < 9
         ? 'Shift+${i + 1}'
         : i == 9
-            ? 'Shift+0'
-            : null;
+        ? 'Shift+0'
+        : null;
     commands.add(
       PaletteCommand(
         id: 'nav.project.${project.path}',
         label: 'Switch to: ${project.name}',
         category: CommandCategory.navigation,
         shortcutLabel: shortcut,
-        icon: Icons.source_outlined,
+        icon: Iconsax.code_1,
         execute: (ref, _) {
           ref.read(activeTabPathProvider.notifier).set(project.path);
-          ref
-              .read(dashboardTabProvider.notifier)
-              .setTab(DashboardTab.project);
+          ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
         },
       ),
     );
@@ -124,10 +118,8 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
   // -- Git commands (only when a project is active) --------------------------
 
   if (activeTabPath != null) {
-    final remoteUrl =
-        ref.watch(remoteUrlProvider(activeTabPath)).value;
-    final branchMap =
-        ref.watch(branchListProvider(activeTabPath)).value;
+    final remoteUrl = ref.watch(remoteUrlProvider(activeTabPath)).value;
+    final branchMap = ref.watch(branchListProvider(activeTabPath)).value;
 
     commands.addAll([
       PaletteCommand(
@@ -135,27 +127,25 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         label: 'Stage All Changes',
         category: CommandCategory.git,
         shortcutLabel: shortcuts['stageAll'],
-        icon: Icons.add_circle_outline,
+        icon: Iconsax.add_circle,
         execute: (ref, _) =>
-            ref.read(commandPaletteActionProvider.notifier).state =
-                'stageAll',
+            ref.read(commandPaletteActionProvider.notifier).state = 'stageAll',
       ),
       PaletteCommand(
         id: 'git.commit',
         label: 'Commit Changes',
         category: CommandCategory.git,
         shortcutLabel: shortcuts['commit'],
-        icon: Icons.check_circle_outline,
+        icon: Iconsax.tick_circle,
         execute: (ref, _) =>
-            ref.read(commandPaletteActionProvider.notifier).state =
-                'commit',
+            ref.read(commandPaletteActionProvider.notifier).state = 'commit',
       ),
       PaletteCommand(
         id: 'git.undoCommit',
         label: 'Undo Last Commit',
         category: CommandCategory.git,
         shortcutLabel: shortcuts['undoCommit'],
-        icon: Icons.undo,
+        icon: Iconsax.undo,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state =
                 'undoCommit',
@@ -165,7 +155,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         label: 'Stash Changes',
         category: CommandCategory.git,
         shortcutLabel: shortcuts['stash'],
-        icon: Icons.archive_outlined,
+        icon: Iconsax.archive,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state = 'stash',
       ),
@@ -174,26 +164,24 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         label: 'Unstash (Pop Stash)',
         category: CommandCategory.git,
         shortcutLabel: shortcuts['unstash'],
-        icon: Icons.unarchive_outlined,
+        icon: Iconsax.archive_1,
         execute: (ref, _) =>
-            ref.read(commandPaletteActionProvider.notifier).state =
-                'unstash',
+            ref.read(commandPaletteActionProvider.notifier).state = 'unstash',
       ),
       PaletteCommand(
         id: 'git.refresh',
         label: 'Refresh Project',
         category: CommandCategory.git,
         shortcutLabel: 'Ctrl+R',
-        icon: Icons.refresh,
+        icon: Iconsax.refresh,
         execute: (ref, _) =>
-            ref.read(commandPaletteActionProvider.notifier).state =
-                'refresh',
+            ref.read(commandPaletteActionProvider.notifier).state = 'refresh',
       ),
       PaletteCommand(
         id: 'git.createBranch',
         label: 'Create Branch',
         category: CommandCategory.git,
-        icon: Icons.alt_route,
+        icon: Iconsax.hierarchy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state =
                 'createBranch',
@@ -208,7 +196,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
           label: 'Push to Remote',
           category: CommandCategory.git,
           shortcutLabel: shortcuts['push'],
-          icon: Icons.upload_outlined,
+          icon: Iconsax.export_1,
           execute: (ref, _) =>
               ref.read(commandPaletteActionProvider.notifier).state = 'push',
         ),
@@ -216,7 +204,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
           id: 'git.pull',
           label: 'Pull from Remote',
           category: CommandCategory.git,
-          icon: Icons.download_outlined,
+          icon: Iconsax.import_1,
           execute: (ref, _) =>
               ref.read(commandPaletteActionProvider.notifier).state = 'pull',
         ),
@@ -231,7 +219,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
           id: 'git.switchBranch.$branch',
           label: 'Switch Branch: $branch',
           category: CommandCategory.git,
-          icon: Icons.alt_route,
+          icon: Iconsax.hierarchy,
           execute: (ref, _) {
             ref.read(commandPaletteActionProvider.notifier).state =
                 'switchBranch:$branch';
@@ -249,7 +237,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       label: 'New Project',
       category: CommandCategory.app,
       shortcutLabel: shortcuts['newProject'],
-      icon: Icons.create_new_folder_outlined,
+      icon: Iconsax.folder_add,
       execute: (ref, _) =>
           ref.read(addProjectTriggerProvider.notifier).trigger(),
     ),
@@ -257,11 +245,9 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'app.cloneRepo',
       label: 'Clone Repository',
       category: CommandCategory.app,
-      icon: Icons.cloud_download_outlined,
+      icon: Iconsax.cloud_connection,
       execute: (ref, _) {
-        ref
-            .read(dashboardTabProvider.notifier)
-            .setTab(DashboardTab.cloneRepo);
+        ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.cloneRepo);
         ref.read(activeTabPathProvider.notifier).set(null);
       },
     ),
@@ -269,18 +255,16 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'app.toggleSidebar',
       label: 'Toggle Sidebar',
       category: CommandCategory.app,
-      icon: Icons.view_sidebar_outlined,
-      execute: (ref, _) =>
-          ref.read(sidebarCollapsedProvider.notifier).toggle(),
+      icon: Iconsax.menu,
+      execute: (ref, _) => ref.read(sidebarCollapsedProvider.notifier).toggle(),
     ),
     PaletteCommand(
       id: 'app.toggleTheme',
       label: 'Toggle Theme (current: $themeMode)',
       category: CommandCategory.app,
-      icon: Icons.dark_mode_outlined,
+      icon: Iconsax.moon,
       execute: (ref, _) {
-        final current =
-            ref.read(settingsProvider.select((s) => s.themeMode));
+        final current = ref.read(settingsProvider.select((s) => s.themeMode));
         final next = switch (current) {
           'Light' => 'Dark',
           'Dark' => 'System',
