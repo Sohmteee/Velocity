@@ -1,11 +1,18 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
 class PaystackService {
   static const String _baseUrl = 'https://api.paystack.co';
+
+  // Compile-time constants injected via --dart-define-from-file
+  static const String _secretKey =
+      String.fromEnvironment('PAYSTACK_SECRET_KEY');
+  static const String _monthlyPlanCode =
+      String.fromEnvironment('PAYSTACK_MONTHLY_PLAN_CODE');
+  static const String _annualPlanCode =
+      String.fromEnvironment('PAYSTACK_ANNUAL_PLAN_CODE');
 
   /// Initialize a subscription transaction using the Paystack Plan
   Future<Map<String, dynamic>> initializeTransaction({
@@ -13,17 +20,14 @@ class PaystackService {
     required String amount,
     bool isYearly = false,
   }) async {
-    final secretKey = dotenv.env['PAYSTACK_SECRET_KEY'];
-    final planCode = isYearly
-        ? dotenv.env['PAYSTACK_ANNUAL_PLAN_CODE']
-        : dotenv.env['PAYSTACK_MONTHLY_PLAN_CODE'];
+    final planCode = isYearly ? _annualPlanCode : _monthlyPlanCode;
 
-    if (secretKey == null) {
-      throw Exception('Paystack secret key not found in .env');
+    if (_secretKey.isEmpty) {
+      throw Exception('PAYSTACK_SECRET_KEY not configured');
     }
-    if (planCode == null) {
+    if (planCode.isEmpty) {
       throw Exception(
-        'Paystack ${isYearly ? 'annual' : 'monthly'} plan code not found in .env',
+        'Paystack ${isYearly ? 'annual' : 'monthly'} plan code not configured',
       );
     }
 
@@ -35,7 +39,7 @@ class PaystackService {
       final response = await http.post(
         Uri.parse('$_baseUrl/transaction/initialize'),
         headers: {
-          'Authorization': 'Bearer $secretKey',
+          'Authorization': 'Bearer $_secretKey',
           'Content-Type': 'application/json',
         },
         body: jsonEncode({
@@ -64,17 +68,16 @@ class PaystackService {
   Future<bool> verifyTransaction(String reference) async {
     debugPrint('Paystack: Starting verification for reference: $reference');
 
-    final secretKey = dotenv.env['PAYSTACK_SECRET_KEY'];
-    if (secretKey == null) {
-      debugPrint('Paystack: ERROR - Secret key not found!');
-      throw Exception('Paystack secret key not found in .env');
+    if (_secretKey.isEmpty) {
+      debugPrint('Paystack: ERROR - Secret key not configured!');
+      throw Exception('PAYSTACK_SECRET_KEY not configured');
     }
 
     try {
       debugPrint('Paystack: Making verification API call...');
       final response = await http.get(
         Uri.parse('$_baseUrl/transaction/verify/$reference'),
-        headers: {'Authorization': 'Bearer $secretKey'},
+        headers: {'Authorization': 'Bearer $_secretKey'},
       );
 
       debugPrint('Paystack: Response status code: ${response.statusCode}');
@@ -115,10 +118,8 @@ class PaystackService {
     required String subscriptionCode,
     required String emailToken,
   }) async {
-    final secretKey = dotenv.env['PAYSTACK_SECRET_KEY'];
-
-    if (secretKey == null) {
-      throw Exception('Paystack secret key not found in .env');
+    if (_secretKey.isEmpty) {
+      throw Exception('PAYSTACK_SECRET_KEY not configured');
     }
 
     if (subscriptionCode.isEmpty) {
@@ -131,7 +132,7 @@ class PaystackService {
       final response = await http.post(
         Uri.parse('$_baseUrl/subscription/disable'),
         headers: {
-          'Authorization': 'Bearer $secretKey',
+          'Authorization': 'Bearer $_secretKey',
           'Content-Type': 'application/json',
         },
         body: jsonEncode({

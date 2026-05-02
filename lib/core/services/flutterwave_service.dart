@@ -1,11 +1,24 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
 class FlutterwaveService {
   static const String _baseUrl = 'https://api.flutterwave.com/v3';
+
+  // Compile-time constants injected via --dart-define-from-file
+  static const String _secretKey =
+      String.fromEnvironment('FLUTTERWAVE_SECRET_KEY');
+  static const String _publicKey =
+      String.fromEnvironment('FLUTTERWAVE_PUBLIC_KEY');
+  static const String _monthlyNgnPlanId =
+      String.fromEnvironment('FLUTTERWAVE_MONTHLY_NGN_PLAN_ID');
+  static const String _monthlyUsdPlanId =
+      String.fromEnvironment('FLUTTERWAVE_MONTHLY_USD_PLAN_ID');
+  static const String _yearlyNgnPlanId =
+      String.fromEnvironment('FLUTTERWAVE_YEARLY_NGN_PLAN_ID');
+  static const String _yearlyUsdPlanId =
+      String.fromEnvironment('FLUTTERWAVE_YEARLY_USD_PLAN_ID');
 
   /// Initialize a subscription transaction using Flutterwave Payment Plan
   /// Flutterwave uses payment_plan ID instead of plan codes
@@ -17,30 +30,20 @@ class FlutterwaveService {
     bool isYearly = false,
     bool isNigerian = true,
   }) async {
-    final secretKey = dotenv.env['FLUTTERWAVE_SECRET_KEY'];
-    final publicKey = dotenv.env['FLUTTERWAVE_PUBLIC_KEY'];
-
     // Select plan based on billing period and currency
-    String? planId;
-    if (isYearly) {
-      planId = isNigerian
-          ? dotenv.env['FLUTTERWAVE_YEARLY_NGN_PLAN_ID']
-          : dotenv.env['FLUTTERWAVE_YEARLY_USD_PLAN_ID'];
-    } else {
-      planId = isNigerian
-          ? dotenv.env['FLUTTERWAVE_MONTHLY_NGN_PLAN_ID']
-          : dotenv.env['FLUTTERWAVE_MONTHLY_USD_PLAN_ID'];
-    }
+    final planId = isYearly
+        ? (isNigerian ? _yearlyNgnPlanId : _yearlyUsdPlanId)
+        : (isNigerian ? _monthlyNgnPlanId : _monthlyUsdPlanId);
 
-    if (secretKey == null) {
-      throw Exception('Flutterwave secret key not found in .env');
+    if (_secretKey.isEmpty) {
+      throw Exception('FLUTTERWAVE_SECRET_KEY not configured');
     }
-    if (publicKey == null) {
-      throw Exception('Flutterwave public key not found in .env');
+    if (_publicKey.isEmpty) {
+      throw Exception('FLUTTERWAVE_PUBLIC_KEY not configured');
     }
-    if (planId == null) {
+    if (planId.isEmpty) {
       throw Exception(
-        'Flutterwave ${isYearly ? 'yearly' : 'monthly'} ${isNigerian ? 'NGN' : 'USD'} plan ID not found in .env',
+        'Flutterwave ${isYearly ? 'yearly' : 'monthly'} ${isNigerian ? 'NGN' : 'USD'} plan ID not configured',
       );
     }
 
@@ -57,7 +60,7 @@ class FlutterwaveService {
       final response = await http.post(
         Uri.parse('$_baseUrl/payments'),
         headers: {
-          'Authorization': 'Bearer $secretKey',
+          'Authorization': 'Bearer $_secretKey',
           'Content-Type': 'application/json',
         },
         body: jsonEncode({
@@ -74,7 +77,6 @@ class FlutterwaveService {
             'title':
                 'Velocity Pro ${isYearly ? 'Yearly Plan' : 'Monthly Plan'}',
             'description': isYearly ? 'Yearly Pro Plan' : 'Monthly Pro Plan',
-            // 'logo': 'gs://velocity-56d59.firebasestorage.app/icon.png',
           },
         }),
       );
@@ -98,10 +100,9 @@ class FlutterwaveService {
   Future<bool> verifyTransaction(String reference) async {
     debugPrint('Flutterwave: Starting verification for reference: $reference');
 
-    final secretKey = dotenv.env['FLUTTERWAVE_SECRET_KEY'];
-    if (secretKey == null) {
-      debugPrint('Flutterwave: ERROR - Secret key not found!');
-      throw Exception('Flutterwave secret key not found in .env');
+    if (_secretKey.isEmpty) {
+      debugPrint('Flutterwave: ERROR - Secret key not configured!');
+      throw Exception('FLUTTERWAVE_SECRET_KEY not configured');
     }
 
     try {
@@ -112,7 +113,7 @@ class FlutterwaveService {
         Uri.parse(
           '$_baseUrl/transactions/verify_by_reference?tx_ref=$reference',
         ),
-        headers: {'Authorization': 'Bearer $secretKey'},
+        headers: {'Authorization': 'Bearer $_secretKey'},
       );
 
       debugPrint('Flutterwave: Response status code: ${response.statusCode}');
@@ -144,10 +145,8 @@ class FlutterwaveService {
   Future<Map<String, dynamic>> cancelSubscription({
     required String subscriptionId,
   }) async {
-    final secretKey = dotenv.env['FLUTTERWAVE_SECRET_KEY'];
-
-    if (secretKey == null) {
-      throw Exception('Flutterwave secret key not found in .env');
+    if (_secretKey.isEmpty) {
+      throw Exception('FLUTTERWAVE_SECRET_KEY not configured');
     }
 
     if (subscriptionId.isEmpty) {
@@ -160,7 +159,7 @@ class FlutterwaveService {
       final response = await http.put(
         Uri.parse('$_baseUrl/subscriptions/$subscriptionId/cancel'),
         headers: {
-          'Authorization': 'Bearer $secretKey',
+          'Authorization': 'Bearer $_secretKey',
           'Content-Type': 'application/json',
         },
       );
@@ -189,10 +188,8 @@ class FlutterwaveService {
   Future<List<Map<String, dynamic>>> getSubscriptions({
     required String email,
   }) async {
-    final secretKey = dotenv.env['FLUTTERWAVE_SECRET_KEY'];
-
-    if (secretKey == null) {
-      throw Exception('Flutterwave secret key not found in .env');
+    if (_secretKey.isEmpty) {
+      throw Exception('FLUTTERWAVE_SECRET_KEY not configured');
     }
 
     try {
@@ -200,7 +197,7 @@ class FlutterwaveService {
 
       final response = await http.get(
         Uri.parse('$_baseUrl/subscriptions?email=$email'),
-        headers: {'Authorization': 'Bearer $secretKey'},
+        headers: {'Authorization': 'Bearer $_secretKey'},
       );
 
       final data = jsonDecode(response.body);

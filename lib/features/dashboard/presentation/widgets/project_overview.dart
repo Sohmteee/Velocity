@@ -106,9 +106,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
       final repoOwnerAsync = ref.watch(
         repoOwnerUsernameProvider(widget.project.path),
       );
-      final ghUsernameMap = ref.watch(
-        githubContributorMapProvider(widget.project.path),
-      ).value ?? {};
+      final ghUsernameMap =
+          ref.watch(githubContributorMapProvider(widget.project.path)).value ??
+          {};
 
       final settings = ref.watch(settingsProvider);
       final autoPushEnabled = settings.autoPush;
@@ -538,60 +538,146 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     tooltip: 'Toggle File Explorer (Ctrl+B)',
                     splashRadius: 20.r,
                   ),
-                if (widget.onViewRepoStats != null)
-                  IconButton(
-                    onPressed: widget.onViewRepoStats,
+                if (widget.onViewRepoStats != null ||
+                    widget.onCodeReview != null ||
+                    widget.onCiCd != null ||
+                    widget.onPullRequests != null ||
+                    widget.onConflicts != null)
+                  PopupMenuButton<String>(
+                    tooltip: 'More tools',
+                    offset: Offset(0, 40.h),
+                    color: context.semanticColors.background,
+                    surfaceTintColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                      side: BorderSide(color: context.semanticColors.border),
+                    ),
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'repo_stats':
+                          widget.onViewRepoStats?.call();
+                        case 'code_review':
+                          widget.onCodeReview?.call();
+                        case 'ci_cd':
+                          widget.onCiCd?.call();
+                        case 'pull_requests':
+                          widget.onPullRequests?.call();
+                        case 'conflicts':
+                          widget.onConflicts?.call();
+                      }
+                    },
+                    itemBuilder: (ctx) => [
+                      if (widget.onViewRepoStats != null)
+                        PopupMenuItem<String>(
+                          value: 'repo_stats',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Iconsax.chart_copy,
+                                size: 18.sp,
+                                color: ctx.semanticColors.textPrimary,
+                              ),
+                              12.sW,
+                              Text(
+                                'Repository Statistics',
+                                style: TextStyle(
+                                  color: ctx.semanticColors.textPrimary,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (widget.onCodeReview != null)
+                        PopupMenuItem<String>(
+                          value: 'code_review',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Iconsax.code_circle_copy,
+                                size: 18.sp,
+                                color: ctx.semanticColors.textPrimary,
+                              ),
+                              12.sW,
+                              Text(
+                                'AI Code Review',
+                                style: TextStyle(
+                                  color: ctx.semanticColors.textPrimary,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (widget.onCiCd != null)
+                        PopupMenuItem<String>(
+                          value: 'ci_cd',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Iconsax.status_copy,
+                                size: 18.sp,
+                                color: ctx.semanticColors.textPrimary,
+                              ),
+                              12.sW,
+                              Text(
+                                'CI/CD Status',
+                                style: TextStyle(
+                                  color: ctx.semanticColors.textPrimary,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (widget.onPullRequests != null)
+                        PopupMenuItem<String>(
+                          value: 'pull_requests',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Iconsax.arrow_swap_horizontal_copy,
+                                size: 18.sp,
+                                color: ctx.semanticColors.textPrimary,
+                              ),
+                              12.sW,
+                              Text(
+                                'Pull Requests',
+                                style: TextStyle(
+                                  color: ctx.semanticColors.textPrimary,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (widget.onConflicts != null)
+                        PopupMenuItem<String>(
+                          value: 'conflicts',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Iconsax.warning_2_copy,
+                                size: 18.sp,
+                                color: ctx.semanticColors.textPrimary,
+                              ),
+                              12.sW,
+                              Text(
+                                'Conflict Resolution',
+                                style: TextStyle(
+                                  color: ctx.semanticColors.textPrimary,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                     icon: Icon(
-                      Iconsax.chart_copy,
+                      Iconsax.menu_copy,
                       color: context.semanticColors.textSecondary,
                       size: 20.sp,
                     ),
-                    tooltip: 'Repository Statistics',
-                    splashRadius: 20.r,
-                  ),
-                if (widget.onCodeReview != null)
-                  IconButton(
-                    onPressed: widget.onCodeReview,
-                    icon: Icon(
-                      Iconsax.code_circle_copy,
-                      color: context.semanticColors.textSecondary,
-                      size: 20.sp,
-                    ),
-                    tooltip: 'AI Code Review',
-                    splashRadius: 20.r,
-                  ),
-                if (widget.onCiCd != null)
-                  IconButton(
-                    onPressed: widget.onCiCd,
-                    icon: Icon(
-                      Iconsax.status_copy,
-                      color: context.semanticColors.textSecondary,
-                      size: 20.sp,
-                    ),
-                    tooltip: 'CI/CD Status',
-                    splashRadius: 20.r,
-                  ),
-                if (widget.onPullRequests != null)
-                  IconButton(
-                    onPressed: widget.onPullRequests,
-                    icon: Icon(
-                      Iconsax.arrow_swap_horizontal_copy,
-                      color: context.semanticColors.textSecondary,
-                      size: 20.sp,
-                    ),
-                    tooltip: 'Pull Requests',
-                    splashRadius: 20.r,
-                  ),
-                if (widget.onConflicts != null)
-                  IconButton(
-                    onPressed: widget.onConflicts,
-                    icon: Icon(
-                      Iconsax.warning_2_copy,
-                      color: context.semanticColors.textSecondary,
-                      size: 20.sp,
-                    ),
-                    tooltip: 'Conflict Resolution',
-                    splashRadius: 20.r,
                   ),
               ],
             ),

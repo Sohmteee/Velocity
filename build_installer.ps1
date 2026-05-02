@@ -7,7 +7,7 @@ Write-Host "Detected version: $version"
 
 # Build Flutter App
 Write-Host "Building Flutter App..."
-flutter build windows
+flutter build windows --dart-define-from-file=.env
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Flutter build failed. Aborting." -ForegroundColor Red
     exit $LASTEXITCODE
