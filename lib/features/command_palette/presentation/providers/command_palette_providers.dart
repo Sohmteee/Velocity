@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/features/command_palette/domain/models/palette_command.dart';
@@ -125,9 +125,9 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
 
   if (activeTabPath != null) {
     final remoteUrl =
-        ref.watch(remoteUrlProvider(activeTabPath)).valueOrNull;
+        ref.watch(remoteUrlProvider(activeTabPath)).value;
     final branchMap =
-        ref.watch(branchListProvider(activeTabPath)).valueOrNull;
+        ref.watch(branchListProvider(activeTabPath)).value;
 
     commands.addAll([
       PaletteCommand(
@@ -224,8 +224,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
     }
 
     // "Switch Branch: <name>" entries
-    final localBranches =
-        (branchMap?['local'] as List<String>?) ?? <String>[];
+    final localBranches = branchMap?['local'] ?? <String>[];
     for (final branch in localBranches) {
       commands.add(
         PaletteCommand(
@@ -270,7 +269,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'app.toggleSidebar',
       label: 'Toggle Sidebar',
       category: CommandCategory.app,
-      icon: Icons.side_navigation_outlined,
+      icon: Icons.view_sidebar_outlined,
       execute: (ref, _) =>
           ref.read(sidebarCollapsedProvider.notifier).toggle(),
     ),
