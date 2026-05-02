@@ -18,6 +18,21 @@ final commandPaletteQueryProvider = StateProvider<String>((ref) => '');
 /// (e.g. 'commit', 'createBranch'). ProjectScreen listens and resets to null.
 final commandPaletteActionProvider = StateProvider<String?>((ref) => null);
 
+class RecentCommandsNotifier extends StateNotifier<List<String>> {
+  RecentCommandsNotifier() : super([]);
+
+  void addCommand(String id) {
+    state = [
+      id,
+      ...state.where((e) => e != id)
+    ].take(5).toList();
+  }
+}
+
+final recentCommandsProvider = StateNotifierProvider<RecentCommandsNotifier, List<String>>(
+  (ref) => RecentCommandsNotifier(),
+);
+
 // ---------------------------------------------------------------------------
 // Command registry
 // ---------------------------------------------------------------------------
@@ -325,9 +340,9 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       shortcutLabel: shortcuts['keyboardShortcuts'],
       icon: Iconsax.keyboard_copy,
       execute: (ref, _) {
+        ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.settings);
+        ref.read(activeTabPathProvider.notifier).set(null);
         ref.read(settingsTabProvider.notifier).set(2);
-        ref.read(commandPaletteActionProvider.notifier).state =
-            'keyboardShortcuts';
       },
     ),
     PaletteCommand(
@@ -361,10 +376,28 @@ final filteredCommandsProvider = Provider<List<FilteredCommand>>((ref) {
   final commands = ref.watch(commandRegistryProvider);
 
   if (query.isEmpty) {
-    // Show all commands grouped by category (navigation first, then git, then app)
-    return commands
-        .map((c) => (command: c, match: const FuzzyMatchResult(0, [])))
-        .toList();
+    final recentIds = ref.watch(recentCommandsProvider);
+    final results = <FilteredCommand>[];
+
+    for (final id in recentIds) {
+      final cmd = commands.where((c) => c.id == id).firstOrNull;
+      if (cmd != null) {
+        results.add((
+          command: PaletteCommand(
+            id: cmd.id,
+            label: cmd.label,
+            category: CommandCategory.recent,
+            shortcutLabel: cmd.shortcutLabel,
+            icon: cmd.icon,
+            execute: cmd.execute,
+          ),
+          match: const FuzzyMatchResult(0, []),
+        ));
+      }
+    }
+
+    results.addAll(commands.map((c) => (command: c, match: const FuzzyMatchResult(0, []))));
+    return results;
   }
 
   final results = <FilteredCommand>[];

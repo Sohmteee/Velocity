@@ -50,6 +50,7 @@ class _CommandPaletteOverlayState
   void _executeSelected(List<FilteredCommand> commands) {
     if (commands.isEmpty) return;
     final command = commands[_selectedIndex].command;
+    ref.read(recentCommandsProvider.notifier).addCommand(command.id);
     Navigator.of(context).pop();
     command.execute(ref, context);
   }
@@ -330,6 +331,7 @@ class _CommandPaletteOverlayState
     SemanticThemeColors colors,
   ) {
     final label = switch (category) {
+      CommandCategory.recent => 'Recently Used',
       CommandCategory.navigation => 'Navigation',
       CommandCategory.git => 'Git',
       CommandCategory.app => 'App',
