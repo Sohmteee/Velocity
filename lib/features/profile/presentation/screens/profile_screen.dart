@@ -107,6 +107,9 @@ class ProfileScreen extends ConsumerWidget {
             backgroundImage: user.photoURL != null && user.photoURL!.isNotEmpty
                 ? NetworkImage(user.photoURL!)
                 : null,
+            onBackgroundImageError: user.photoURL != null && user.photoURL!.isNotEmpty
+                ? (_, _) {}
+                : null,
             backgroundColor: context.semanticColors.primary.withOpacity(0.1),
             child: user.photoURL == null || user.photoURL!.isEmpty
                 ? Text(

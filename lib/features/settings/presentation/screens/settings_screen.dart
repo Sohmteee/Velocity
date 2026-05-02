@@ -48,9 +48,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   void initState() {
     super.initState();
 
-    // Read the requested tab index and reset it
+    // Read the requested tab index
     final initialTab = ref.read(settingsTabProvider);
-    ref.read(settingsTabProvider.notifier).set(0);
+    
+    // Reset it after the frame builds to avoid "modify provider during build" errors
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(settingsTabProvider.notifier).set(0);
+    });
 
     _tabController = TabController(
       length: _tabLabels.length,

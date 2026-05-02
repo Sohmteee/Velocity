@@ -107,6 +107,9 @@ class UserProfileWidget extends ConsumerWidget {
               backgroundImage: userAvatarUrl.isNotEmpty
                   ? NetworkImage(userAvatarUrl)
                   : null,
+              onBackgroundImageError: userAvatarUrl.isNotEmpty
+                  ? (_, _) {}
+                  : null,
               backgroundColor: context.semanticColors.primary.withOpacity(0.1),
               child: userAvatarUrl.isEmpty
                   ? Text(
