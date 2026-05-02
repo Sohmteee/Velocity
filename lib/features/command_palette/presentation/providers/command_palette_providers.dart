@@ -258,6 +258,17 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       icon: Iconsax.menu_copy,
       execute: (ref, _) => ref.read(sidebarCollapsedProvider.notifier).toggle(),
     ),
+    if (activeTabPath != null)
+      PaletteCommand(
+        id: 'app.toggleFileTree',
+        label: 'Toggle File Explorer',
+        category: CommandCategory.app,
+        shortcutLabel: 'Ctrl+B',
+        icon: Iconsax.folder_2_copy,
+        execute: (ref, _) {
+          ref.read(commandPaletteActionProvider.notifier).state = 'toggleFileTree';
+        },
+      ),
     PaletteCommand(
       id: 'app.toggleTheme',
       label: 'Toggle Theme (current: $themeMode)',

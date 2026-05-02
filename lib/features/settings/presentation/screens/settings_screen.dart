@@ -1437,6 +1437,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   List<Widget> _buildFixedShortcutRows(BuildContext context) {
     final fixedShortcuts = [
       ('F1', 'Command Palette'),
+      ('Ctrl+B', 'Toggle File Explorer'),
       ('Ctrl+R', 'Refresh Project Overview'),
       ('Ctrl+Tab', 'Alternate Last 2 Tabs'),
       ('Shift+Tab', 'Cycle to Next Tab'),

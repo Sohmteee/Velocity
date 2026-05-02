@@ -704,6 +704,34 @@ class GitService {
     }
   }
 
+  /// Get all tracked files in the repository using `git ls-files`.
+  Future<List<String>> getTrackedFiles(String path) async {
+    try {
+      final result = await Process.run(
+        'git',
+        ['ls-files'],
+        workingDirectory: path,
+        runInShell: false,
+      );
+
+      if (result.exitCode != 0) {
+        debugPrint('GitService: getTrackedFiles error: ${result.stderr}');
+        return [];
+      }
+
+      final output = result.stdout.toString();
+      if (output.isEmpty) return [];
+
+      return output
+          .split('\n')
+          .where((line) => line.isNotEmpty)
+          .toList();
+    } catch (e) {
+      debugPrint('GitService: getTrackedFiles error: $e');
+      return [];
+    }
+  }
+
   /// Pull changes from remote
   Future<String> pull(String path) async {
     return _lock.protect(() async {

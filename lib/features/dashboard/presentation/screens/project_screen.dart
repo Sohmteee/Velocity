@@ -23,6 +23,7 @@ import 'package:velocity/features/dashboard/presentation/screens/commit_history_
 import 'package:velocity/features/dashboard/presentation/screens/connect_repo_screen.dart';
 import 'package:velocity/features/dashboard/presentation/screens/initialize_git_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_overview.dart';
+import 'package:velocity/features/file_tree/presentation/widgets/file_tree_panel.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 class ProjectScreen extends ConsumerStatefulWidget {
@@ -45,6 +46,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   bool _isAutoCommitting = false;
   bool _isRefreshing = false;
   bool _showCommitHistory = false;
+  bool _showFileTree = false;
   StreamSubscription<({String path, String status})>?
   _autoCommitStatusSubscription;
   StreamSubscription<String>? _commitRequestSubscription;
@@ -978,6 +980,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         await _handleRefresh();
       case 'createBranch':
         await _showCreateBranchDialog();
+      case 'toggleFileTree':
+        setState(() => _showFileTree = !_showFileTree);
       default:
         if (action.startsWith('switchBranch:')) {
           final branch = action.substring('switchBranch:'.length);
@@ -1136,6 +1140,10 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     result[const SingleActivator(LogicalKeyboardKey.keyR, control: true)] =
         _handleRefresh;
 
+    // Ctrl+B toggles the file tree panel.
+    result[const SingleActivator(LogicalKeyboardKey.keyB, control: true)] =
+        () => setState(() => _showFileTree = !_showFileTree);
+
     return result;
   }
 
@@ -1273,17 +1281,31 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         child: Focus(
           focusNode: _shortcutsFocusNode,
           autofocus: true,
-          child: ProjectOverview(
-            project: widget.project,
-            refreshTrigger: _dashboardRefreshKey,
-            onRefresh: _handleRefresh,
-            onPush: _handlePush,
-            isAutoCommitting: _isAutoCommitting,
-            isRefreshing: _isRefreshing,
-            loadingText: _loadingText,
-            onCancelAutoCommit: _cancelAutoCommit,
-            onViewCommitHistory: () =>
-                setState(() => _showCommitHistory = true),
+          child: Row(
+            children: [
+              if (_showFileTree)
+                FileTreePanel(
+                  projectPath: widget.project.path,
+                  onClose: () => setState(() => _showFileTree = false),
+                ),
+              Expanded(
+                child: ProjectOverview(
+                  project: widget.project,
+                  refreshTrigger: _dashboardRefreshKey,
+                  onRefresh: _handleRefresh,
+                  onPush: _handlePush,
+                  isAutoCommitting: _isAutoCommitting,
+                  isRefreshing: _isRefreshing,
+                  loadingText: _loadingText,
+                  onCancelAutoCommit: _cancelAutoCommit,
+                  onViewCommitHistory: () =>
+                      setState(() => _showCommitHistory = true),
+                  showFileTree: _showFileTree,
+                  onToggleFileTree: () =>
+                      setState(() => _showFileTree = !_showFileTree),
+                ),
+              ),
+            ],
           ),
         ),
       ),

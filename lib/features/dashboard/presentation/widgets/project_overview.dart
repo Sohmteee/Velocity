@@ -29,6 +29,8 @@ class ProjectOverview extends ConsumerStatefulWidget {
   final String? loadingText;
   final VoidCallback? onCancelAutoCommit;
   final VoidCallback? onViewCommitHistory;
+  final bool showFileTree;
+  final VoidCallback? onToggleFileTree;
 
   const ProjectOverview({
     super.key,
@@ -42,6 +44,8 @@ class ProjectOverview extends ConsumerStatefulWidget {
     this.loadingText,
     this.onCancelAutoCommit,
     this.onViewCommitHistory,
+    this.showFileTree = false,
+    this.onToggleFileTree,
   });
 
   @override
@@ -505,6 +509,19 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       size: 20.sp,
                     ),
                     tooltip: 'Refresh project status (Ctrl+R)',
+                    splashRadius: 20.r,
+                  ),
+                if (widget.onToggleFileTree != null)
+                  IconButton(
+                    onPressed: widget.onToggleFileTree,
+                    icon: Icon(
+                      Iconsax.folder_2_copy,
+                      color: widget.showFileTree
+                          ? context.semanticColors.primary
+                          : context.semanticColors.textSecondary,
+                      size: 20.sp,
+                    ),
+                    tooltip: 'Toggle File Explorer (Ctrl+B)',
                     splashRadius: 20.r,
                   ),
               ],

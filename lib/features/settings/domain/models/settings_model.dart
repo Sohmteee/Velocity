@@ -69,6 +69,7 @@ class SettingsModel {
     'newProject': 'Ctrl+N',
     'openSettings': 'Ctrl+,',
     'commandPalette': 'F1',
+    'fileExplorer': 'Ctrl+B',
   };
 
   const SettingsModel({

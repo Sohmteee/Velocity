@@ -169,6 +169,14 @@ final diffStatsProvider = FutureProvider.family<Map<String, dynamic>, String>((
   return await gitService.getDiffStats(path);
 });
 
+final trackedFilesProvider = FutureProvider.family<List<String>, String>((
+  ref,
+  path,
+) async {
+  final gitService = ref.watch(gitServiceProvider);
+  return await gitService.getTrackedFiles(path);
+});
+
 final currentBranchProvider = FutureProvider.family<String, String>((
   ref,
   path,
