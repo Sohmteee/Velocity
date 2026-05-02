@@ -41,6 +41,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   bool _skippedRemoteSetup = false;
   int _dashboardRefreshKey = 0;
   bool _isAutoCommitting = false;
+  bool _isRefreshing = false;
   bool _showCommitHistory = false;
   StreamSubscription<({String path, String status})>?
   _autoCommitStatusSubscription;
@@ -226,10 +227,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   }
 
   Future<void> _handleRefresh() async {
-    setState(() {
-      _isLoading = true;
-      _loadingText = 'Refreshing project...';
-    });
+    if (_isRefreshing) return; // Prevent double-refresh
+
+    setState(() => _isRefreshing = true);
 
     try {
       // Invalidate all relevant providers to force a fresh fetch from Git
@@ -244,17 +244,41 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       ref.invalidate(branchListProvider(widget.project.path));
       ref.invalidate(stashListProvider(widget.project.path));
 
-      // Re-run the main status check (which sets _isGitRepo, etc.)
-      await _checkProjectStatus();
+      // Re-check git status inline (without _checkProjectStatus which
+      // manages _isLoading and replaces the entire UI with a spinner).
+      final isGit = await ref
+          .read(gitServiceProvider)
+          .isGitRepo(widget.project.path);
+      String? remote;
+      if (isGit) {
+        remote = await ref
+            .read(gitServiceProvider)
+            .getRemote(widget.project.path);
+      }
+      if (mounted) {
+        setState(() {
+          _isGitRepo = isGit;
+          _remoteUrl = remote;
+        });
+        if (_isGitRepo) {
+          _startListeningToWatcher();
+        }
+      }
+
+      // Wait for key providers to finish reloading so the spinner stays
+      // visible until fresh data is actually rendered.
+      await Future.wait([
+        ref.read(projectStatusProvider(widget.project.path).future),
+        ref.read(recentCommitsProvider(widget.project.path).future),
+        ref.read(syncStatusProvider(widget.project.path).future),
+      ]);
 
       // Trigger a manual fetch for remote updates
       // ignore: unused_result
       ref.read(fetchRemoteProvider(widget.project.path));
 
       if (mounted) {
-        setState(() {
-          _dashboardRefreshKey++;
-        });
+        setState(() => _dashboardRefreshKey++);
         SnackbarUtils.showSuccess(context, message: 'Project refreshed');
       }
     } catch (e) {
@@ -263,10 +287,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _loadingText = '';
-        });
+        setState(() => _isRefreshing = false);
       }
     }
   }
@@ -1109,6 +1130,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
             onRefresh: _handleRefresh,
             onPush: _handlePush,
             isAutoCommitting: _isAutoCommitting,
+            isRefreshing: _isRefreshing,
             loadingText: _loadingText,
             onCancelAutoCommit: _cancelAutoCommit,
             onViewCommitHistory: () =>

@@ -22,6 +22,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
   final VoidCallback? onRefresh;
   final VoidCallback? onPush;
   final bool isAutoCommitting;
+  final bool isRefreshing;
   final String? loadingText;
   final VoidCallback? onCancelAutoCommit;
   final VoidCallback? onViewCommitHistory;
@@ -34,6 +35,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
     this.onRefresh,
     this.onPush,
     this.isAutoCommitting = false,
+    this.isRefreshing = false,
     this.loadingText,
     this.onCancelAutoCommit,
     this.onViewCommitHistory,
@@ -477,16 +479,31 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   ),
                 ),
                 8.sW,
-                IconButton(
-                  onPressed: widget.onRefresh,
-                  icon: Icon(
-                    Icons.refresh,
-                    color: context.semanticColors.textSecondary,
-                    size: 20.sp,
+                if (widget.isRefreshing)
+                  Padding(
+                    padding: EdgeInsets.all(8.r),
+                    child: SizedBox(
+                      width: 18.sp,
+                      height: 18.sp,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          context.semanticColors.primary,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  IconButton(
+                    onPressed: widget.onRefresh,
+                    icon: Icon(
+                      Icons.refresh,
+                      color: context.semanticColors.textSecondary,
+                      size: 20.sp,
+                    ),
+                    tooltip: 'Refresh project status (Ctrl+R)',
+                    splashRadius: 20.r,
                   ),
-                  tooltip: 'Refresh project status',
-                  splashRadius: 20.r,
-                ),
               ],
             ),
             8.sH,
