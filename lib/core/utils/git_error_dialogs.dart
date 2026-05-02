@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:velocity/core/services/git_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
@@ -141,7 +142,7 @@ class _DubiousOwnershipDialogState extends State<_DubiousOwnershipDialog> {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.security_rounded,
+                      Iconsax.security_safe,
                       color: context.semanticColors.error,
                       size: 24.sp,
                     ),
@@ -202,7 +203,7 @@ class _DubiousOwnershipDialogState extends State<_DubiousOwnershipDialog> {
                       child: Row(
                         children: [
                           Icon(
-                            Icons.error_outline_rounded,
+                            Iconsax.danger,
                             color: context.semanticColors.error,
                             size: 18.sp,
                           ),

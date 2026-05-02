@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
@@ -258,7 +259,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                   ),
                                   SizedBox(width: 4.w),
                                   Icon(
-                                    Icons.arrow_forward,
+                                    Iconsax.arrow_right_3,
                                     size: 14.sp,
                                     color: context.semanticColors.primary,
                                   ),
@@ -497,7 +498,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   IconButton(
                     onPressed: widget.onRefresh,
                     icon: Icon(
-                      Icons.refresh,
+                      Iconsax.refresh,
                       color: context.semanticColors.textSecondary,
                       size: 20.sp,
                     ),
@@ -593,7 +594,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.timer_outlined,
+                      Iconsax.timer_1,
                       size: 16.w,
                       color: context.semanticColors.primary,
                     ),
@@ -1938,7 +1939,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
                 child: Row(
                   children: [
                     if (branch == widget.currentBranch)
-                      Icon(Icons.check, size: 16.sp, color: Colors.green)
+                      Icon(Iconsax.tick_circle, size: 16.sp, color: Colors.green)
                     else
                       SizedBox(width: 16.sp),
                     8.sW,
@@ -1980,7 +1981,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.merge_type,
+                      Iconsax.code_1,
                       size: 16.sp,
                       color: context.semanticColors.primary,
                     ),
@@ -2044,7 +2045,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
             child: Row(
               children: [
                 Icon(
-                  Icons.add,
+                  Iconsax.add,
                   size: 16.sp,
                   color: context.semanticColors.primary,
                 ),
@@ -2082,7 +2083,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
               )
             else
               Icon(
-                Icons.call_split,
+                Iconsax.hierarchy,
                 size: 14.sp,
                 color: context.semanticColors.textSecondary,
               ),
@@ -2096,7 +2097,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
             ),
             4.sW,
             Icon(
-              Icons.arrow_drop_down,
+              Iconsax.arrow_down_1,
               size: 16.sp,
               color: context.semanticColors.textSecondary,
             ),

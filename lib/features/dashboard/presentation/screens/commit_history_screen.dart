@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
@@ -147,7 +148,7 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
             children: [
               IconButton(
                 icon: Icon(
-                  Icons.arrow_back,
+                  Iconsax.arrow_left,
                   color: context.semanticColors.textPrimary,
                 ),
                 onPressed: widget.onBack,
@@ -186,13 +187,13 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
               hintText: 'Search by message, author, or hash...',
               hintStyle: TextStyle(color: context.semanticColors.textSecondary),
               prefixIcon: Icon(
-                Icons.search,
+                Iconsax.search_normal,
                 color: context.semanticColors.textSecondary,
               ),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
                       icon: Icon(
-                        Icons.clear,
+                        Iconsax.close_circle,
                         color: context.semanticColors.textSecondary,
                       ),
                       onPressed: () {
@@ -295,7 +296,7 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
             : TextButton.icon(
                 onPressed: _loadMore,
                 icon: Icon(
-                  Icons.expand_more,
+                  Iconsax.arrow_down_1,
                   color: context.semanticColors.primary,
                 ),
                 label: Text(
@@ -347,7 +348,7 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
                 children: [
                   // Expand icon
                   Icon(
-                    isExpanded ? Icons.expand_less : Icons.expand_more,
+                    isExpanded ? Iconsax.arrow_up_2 : Iconsax.arrow_down_1,
                     size: 20.sp,
                     color: context.semanticColors.textSecondary,
                   ),
@@ -389,7 +390,7 @@ class _CommitHistoryScreenState extends ConsumerState<CommitHistoryScreen> {
                               Padding(
                                 padding: EdgeInsets.only(left: 8.w),
                                 child: Icon(
-                                  Icons.notes,
+                                  Iconsax.document_text,
                                   size: 14.sp,
                                   color: context.semanticColors.textSecondary,
                                 ),

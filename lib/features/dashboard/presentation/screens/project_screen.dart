@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/ai_service.dart';
@@ -756,7 +757,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
             ),
             IconButton(
               icon: Icon(
-                Icons.close,
+                Iconsax.close_circle,
                 color: context.semanticColors.textSecondary,
               ),
               onPressed: () => Navigator.pop(context),
@@ -826,7 +827,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
               ),
               textStyle: GoogleFonts.lexend(fontSize: 16.sp),
             ),
-            icon: const Icon(Icons.upload, size: 16),
+            icon: const Icon(Iconsax.export_1, size: 16),
             label: const Text('Commit & Push'),
           ),
         ],

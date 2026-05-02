@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
@@ -129,7 +130,7 @@ class _AllProjectsScreenState extends ConsumerState<AllProjectsScreen> {
                   16.sW,
                   ElevatedButton.icon(
                     onPressed: widget.onNewProject,
-                    icon: Icon(Icons.add, size: 20.sp),
+                    icon: Icon(Iconsax.add, size: 20.sp),
                     label: const Text('Add New Project'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: context.semanticColors.primary,

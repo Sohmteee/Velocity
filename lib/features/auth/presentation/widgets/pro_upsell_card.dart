@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/auth/presentation/widgets/pro_features_dialog.dart';
@@ -37,7 +38,7 @@ class ProUpsellCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.star_rounded, color: Colors.amber, size: 20.sp),
+              Icon(Iconsax.star_1, color: Colors.amber, size: 20.sp),
               8.sW,
               Expanded(
                 child: Text(

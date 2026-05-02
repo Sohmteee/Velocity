@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/providers/git_providers.dart';
@@ -457,7 +458,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             message: 'Shortcuts reset to defaults',
                           );
                         },
-                        icon: Icon(Icons.restore, size: 14.sp),
+                        icon: Icon(Iconsax.refresh, size: 14.sp),
                         label: Text(
                           'Reset to Defaults',
                           style: TextStyle(fontSize: 12.sp),
@@ -925,7 +926,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 Icon(
-                  Icons.chevron_right,
+                  Iconsax.arrow_right_3,
                   size: 20.sp,
                   color: context.semanticColors.textSecondary,
                 ),
@@ -1040,7 +1041,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               Icon(
-                Icons.keyboard_arrow_down,
+                Iconsax.arrow_down_1,
                 color: context.semanticColors.textSecondary,
                 size: 16.sp,
               ),
@@ -1157,7 +1158,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             child: Padding(
                               padding: EdgeInsets.only(right: 8.w),
                               child: Icon(
-                                Icons.drag_indicator,
+                                Iconsax.menu,
                                 size: 20.sp,
                                 color: context.semanticColors.textSecondary,
                               ),
@@ -1179,7 +1180,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 dropdownColor:
                                     context.semanticColors.background,
                                 icon: Icon(
-                                  Icons.keyboard_arrow_down,
+                                  Iconsax.arrow_down_1,
                                   size: 14.sp,
                                   color: context.semanticColors.textSecondary,
                                 ),
@@ -1287,7 +1288,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 });
                               },
                               icon: Icon(
-                                Icons.delete_outline,
+                                Iconsax.trash,
                                 color: Colors.red.withOpacity(0.8),
                                 size: 20.sp,
                               ),
@@ -1319,7 +1320,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 });
                               }
                             : null,
-                        icon: Icon(Icons.add, size: 16.sp),
+                        icon: Icon(Iconsax.add, size: 16.sp),
                         label: Text(
                           'Add API Key',
                           style: TextStyle(fontSize: 12.sp),
@@ -1677,10 +1678,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       children: [
                         Icon(
                           isRecording
-                              ? Icons.keyboard
+                              ? Iconsax.keyboard
                               : (conflictingAction != null
-                                    ? Icons.warning_amber_rounded
-                                    : Icons.check_circle),
+                                    ? Iconsax.warning_2
+                                    : Iconsax.tick_circle),
                           size: 32.sp,
                           color: isRecording
                               ? context.semanticColors.primary
@@ -1739,7 +1740,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.warning_amber_rounded,
+                                  Iconsax.warning_2,
                                   size: 16.sp,
                                   color: Colors.red,
                                 ),

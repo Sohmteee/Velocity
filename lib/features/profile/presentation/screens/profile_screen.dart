@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
@@ -65,7 +66,7 @@ class ProfileScreen extends ConsumerWidget {
       children: [
         IconButton(
           icon: Icon(
-            Icons.arrow_back,
+            Iconsax.arrow_left,
             color: context.semanticColors.textPrimary,
           ),
           onPressed: () {
@@ -156,7 +157,7 @@ class ProfileScreen extends ConsumerWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.verified,
+                              Iconsax.verify,
                               size: 14.sp,
                               color: Colors.amber,
                             ),
@@ -240,7 +241,7 @@ class ProfileScreen extends ConsumerWidget {
           Row(
             children: [
               Icon(
-                isPro ? Icons.star : Icons.star_border,
+                isPro ? Iconsax.star_1 : Iconsax.star,
                 size: 24.sp,
                 color: isPro
                     ? Colors.amber
@@ -303,7 +304,7 @@ class ProfileScreen extends ConsumerWidget {
                           16.sW,
                           if (user.nextChargeDate != null) ...[
                             Icon(
-                              Icons.calendar_today_outlined,
+                              Iconsax.calendar_1,
                               size: 14.sp,
                               color: context.semanticColors.textSecondary,
                             ),
@@ -414,7 +415,7 @@ class ProfileScreen extends ConsumerWidget {
                     launchUrl(Uri.parse(user.githubProfileUrl!));
                   },
                   icon: Icon(
-                    Icons.open_in_new,
+                    Iconsax.export_3,
                     size: 16.sp,
                     color: context.semanticColors.primary,
                   ),
@@ -436,7 +437,7 @@ class ProfileScreen extends ConsumerWidget {
                   context,
                   'Public Repos',
                   user.publicRepos?.toString() ?? '0',
-                  Icons.folder_outlined,
+                  Iconsax.folder_2,
                 ),
               ),
               24.sW,
@@ -445,7 +446,7 @@ class ProfileScreen extends ConsumerWidget {
                   context,
                   'Followers',
                   user.followers?.toString() ?? '0',
-                  Icons.people_outlined,
+                  Iconsax.people,
                 ),
               ),
               24.sW,
@@ -454,7 +455,7 @@ class ProfileScreen extends ConsumerWidget {
                   context,
                   'Following',
                   user.following?.toString() ?? '0',
-                  Icons.person_add_outlined,
+                  Iconsax.user_add,
                 ),
               ),
             ],
@@ -615,7 +616,7 @@ class ProfileScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   Icon(
-                    Icons.warning_amber_rounded,
+                    Iconsax.warning_2,
                     color: Colors.red,
                     size: 20.sp,
                   ),

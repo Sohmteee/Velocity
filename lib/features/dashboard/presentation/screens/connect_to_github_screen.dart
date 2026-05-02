@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/providers/git_providers.dart';
@@ -338,7 +339,7 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
                                         .read(connectToGithubProvider.notifier)
                                         .setOwnerFilter('personal'),
                                     isDark: isDark,
-                                    icon: Icons.person_outline,
+                                    icon: Iconsax.user,
                                   ),
                                   ...state.orgs.map((org) => Padding(
                                         padding: EdgeInsets.only(left: 8.w),
@@ -466,7 +467,7 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
                                       horizontal: 16.w,
                                     ),
                                   ),
-                                  icon: Icon(Icons.add, size: 18.sp),
+                                  icon: Icon(Iconsax.add, size: 18.sp),
                                   label: Text(
                                     'New',
                                     style: GoogleFonts.lexend(
@@ -675,7 +676,7 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
                                         : 'Select Destination Folder',
                                   ),
                                   8.sW,
-                                  Icon(Icons.arrow_forward, size: 20.sp),
+                                  Icon(Iconsax.arrow_right_3, size: 20.sp),
                                 ],
                               ),
                             ),
@@ -747,7 +748,7 @@ class _OwnerChip extends StatelessWidget {
                     height: 18.sp,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Icon(
-                      Icons.business,
+                      Iconsax.building,
                       size: 18.sp,
                       color: isSelected ? selectedFg : unselectedFg,
                     ),

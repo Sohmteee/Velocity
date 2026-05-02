@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/providers/notification_provider.dart';
@@ -75,7 +76,7 @@ class NotificationsScreen extends ConsumerWidget {
       children: [
         IconButton(
           icon: Icon(
-            Icons.arrow_back,
+            Iconsax.arrow_left,
             color: context.semanticColors.textPrimary,
           ),
           onPressed: () {
@@ -97,7 +98,7 @@ class NotificationsScreen extends ConsumerWidget {
           TextButton.icon(
             onPressed: () => service.markAllAsRead(),
             icon: Icon(
-              Icons.done_all,
+              Iconsax.tick_square,
               size: 18.sp,
               color: context.semanticColors.primary,
             ),
@@ -308,7 +309,7 @@ class NotificationsScreen extends ConsumerWidget {
                   ),
                   IconButton(
                     icon: Icon(
-                      Icons.close,
+                      Iconsax.close_circle,
                       color: context.semanticColors.textSecondary,
                     ),
                     onPressed: () => Navigator.pop(context),

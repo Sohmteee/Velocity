@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -191,7 +192,7 @@ class _FeedbackDialogState extends ConsumerState<FeedbackDialog> {
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
             icon: Icon(
-              Icons.close,
+              Iconsax.close_circle,
               color: context.semanticColors.textSecondary,
             ),
           ),
@@ -358,7 +359,7 @@ class _FeedbackDialogState extends ConsumerState<FeedbackDialog> {
                   IconButton(
                     onPressed: () => setState(() => _screenshotPath = null),
                     icon: Icon(
-                      Icons.close,
+                      Iconsax.close_circle,
                       size: 20.sp,
                       color: context.semanticColors.textSecondary,
                     ),

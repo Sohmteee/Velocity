@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:velocity/core/providers/ui_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
@@ -53,7 +54,7 @@ class WindowButtons extends StatelessWidget {
     return Row(
       children: [
         _WindowButton(
-          icon: Icons.minimize_rounded,
+          icon: Iconsax.minus,
           iconSize: 16,
           hoverColor: context.semanticColors.hoverBackground,
           hoverIconColor: context.semanticColors.textPrimary,
@@ -62,7 +63,7 @@ class WindowButtons extends StatelessWidget {
           iconOffset: const Offset(0, -4),
         ),
         _WindowButton(
-          icon: Icons.crop_square_rounded,
+          icon: Iconsax.maximize_4,
           iconSize: 14,
           hoverColor: context.semanticColors.hoverBackground,
           hoverIconColor: context.semanticColors.textPrimary,
@@ -76,7 +77,7 @@ class WindowButtons extends StatelessWidget {
           },
         ),
         _WindowButton(
-          icon: Icons.close_rounded,
+          icon: Iconsax.close_square,
           iconSize: 16,
           hoverColor: const Color(0xFFD32F2F),
           pressColor: const Color(0xFFB71C1C),

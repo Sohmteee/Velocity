@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
@@ -140,7 +141,7 @@ class UserProfileWidget extends ConsumerWidget {
                       ),
                       if (isPro) ...[
                         4.sW,
-                        Icon(Icons.verified, size: 12.sp, color: Colors.amber),
+                        Icon(Iconsax.verify, size: 12.sp, color: Colors.amber),
                       ],
                     ],
                   ),

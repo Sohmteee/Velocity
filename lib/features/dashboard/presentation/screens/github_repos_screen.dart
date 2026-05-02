@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:path/path.dart' as p;
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/github_api_service.dart';
@@ -365,7 +366,7 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
                       child: Row(
                         children: [
                           Icon(
-                            repo.isPrivate ? Icons.lock_outline : Icons.public,
+                            repo.isPrivate ? Iconsax.lock : Iconsax.global,
                             color: context.semanticColors.textSecondary,
                             size: 20.sp,
                           ),

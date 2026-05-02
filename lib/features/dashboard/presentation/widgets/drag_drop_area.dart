@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 
@@ -29,7 +30,7 @@ class DragDropArea extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.cloud_upload_outlined,
+                Iconsax.cloud_add,
                 size: 48.sp,
                 color: context.semanticColors.primary,
               ),

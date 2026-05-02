@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 
@@ -34,7 +35,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
               child: IconButton(
                 onPressed: widget.onCancel,
                 icon: Icon(
-                  Icons.arrow_back,
+                  Iconsax.arrow_left,
                   color: context.semanticColors.textSecondary,
                   size: 24.sp,
                 ),
