@@ -144,9 +144,6 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
   void initState() {
     super.initState();
     windowManager.addListener(this);
-    windowManager.setPreventClose(
-      true,
-    ); // Prevent default close to handle it asynchronously
     // Initialize Usage Tracker
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(usageTrackerServiceProvider).init();
@@ -188,61 +185,6 @@ class _VelocityAppState extends ConsumerState<VelocityApp> with WindowListener {
 
   @override
   void onWindowClose() async {
-    // Check if user is logged in
-    final authService = ref.read(authServiceProvider);
-    final isLoggedIn = authService.currentUser != null;
-
-    // Only show dialog and save if user is logged in
-    if (isLoggedIn) {
-      // Show a closing dialog to prevent user from thinking app is lagging
-      if (mounted) {
-        final context = _navigatorKey.currentContext;
-        if (context != null && context.mounted) {
-          showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (context) => PopScope(
-              canPop: false,
-              child: AlertDialog(
-                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                content: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    const SizedBox(width: 16),
-                    Text(
-                      'Saving changes...',
-                      style: TextStyle(
-                        color: Theme.of(context).textTheme.bodyMedium?.color,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
-      }
-
-      // Stop the usage tracking session (saves data to cloud) with a 3-second limit
-      try {
-        await ref
-            .read(usageTrackerServiceProvider)
-            .stopSession()
-            .timeout(const Duration(seconds: 3));
-      } catch (e) {
-        debugPrint('App closing: stopSession timed out or failed: $e');
-      }
-    }
-
-    // Destroy the window
     await windowManager.destroy();
   }
 

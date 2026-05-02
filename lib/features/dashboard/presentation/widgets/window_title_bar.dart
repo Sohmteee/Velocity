@@ -46,8 +46,50 @@ class WindowTitleBar extends ConsumerWidget {
   }
 }
 
-class WindowButtons extends StatelessWidget {
+class WindowButtons extends StatefulWidget {
   const WindowButtons({super.key});
+
+  @override
+  State<WindowButtons> createState() => _WindowButtonsState();
+}
+
+class _WindowButtonsState extends State<WindowButtons> with WindowListener {
+  bool _isMaximized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    windowManager.addListener(this);
+    _checkMaximizedState();
+  }
+
+  @override
+  void dispose() {
+    windowManager.removeListener(this);
+    super.dispose();
+  }
+
+  Future<void> _checkMaximizedState() async {
+    final isMax = await windowManager.isMaximized();
+    if (mounted) {
+      setState(() => _isMaximized = isMax);
+    }
+  }
+
+  @override
+  void onWindowMaximize() {
+    setState(() => _isMaximized = true);
+  }
+
+  @override
+  void onWindowUnmaximize() {
+    setState(() => _isMaximized = false);
+  }
+
+  @override
+  void onWindowRestore() {
+    setState(() => _isMaximized = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,17 +105,18 @@ class WindowButtons extends StatelessWidget {
           iconOffset: const Offset(0, -4),
         ),
         _WindowButton(
-          icon: Iconsax.maximize_4_copy,
+          icon: _isMaximized ? Iconsax.copy_copy : Iconsax.maximize_4_copy,
           iconSize: 14,
           hoverColor: context.semanticColors.hoverBackground,
           hoverIconColor: context.semanticColors.textPrimary,
           iconColor: context.semanticColors.textSecondary,
           onPressed: () async {
-            if (await windowManager.isMaximized()) {
-              windowManager.unmaximize();
+            if (_isMaximized) {
+              await windowManager.unmaximize();
             } else {
-              windowManager.maximize();
+              await windowManager.maximize();
             }
+            // State will be updated via listener
           },
         ),
         _WindowButton(
