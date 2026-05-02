@@ -24,6 +24,7 @@ import 'package:velocity/features/dashboard/presentation/screens/connect_repo_sc
 import 'package:velocity/features/dashboard/presentation/screens/initialize_git_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_overview.dart';
 import 'package:velocity/features/file_tree/presentation/widgets/file_tree_panel.dart';
+import 'package:velocity/features/ci_cd/presentation/widgets/ci_cd_panel.dart';
 import 'package:velocity/features/code_review/presentation/widgets/code_review_panel.dart';
 import 'package:velocity/features/repo_stats/presentation/screens/repo_stats_screen.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
@@ -51,6 +52,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   bool _showFileTree = false;
   bool _showRepoStats = false;
   bool _showCodeReview = false;
+  bool _showCiCd = false;
   StreamSubscription<({String path, String status})>?
   _autoCommitStatusSubscription;
   StreamSubscription<String>? _commitRequestSubscription;
@@ -991,10 +993,19 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
           _showRepoStats = true;
           _showCommitHistory = false;
           _showCodeReview = false;
+          _showCiCd = false;
         });
       case 'codeReview':
         setState(() {
           _showCodeReview = true;
+          _showRepoStats = false;
+          _showCommitHistory = false;
+          _showCiCd = false;
+        });
+      case 'cicd':
+        setState(() {
+          _showCiCd = true;
+          _showCodeReview = false;
           _showRepoStats = false;
           _showCommitHistory = false;
         });
@@ -1303,6 +1314,15 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       );
     }
 
+    // If showing CI/CD status, show that panel
+    if (_showCiCd) {
+      return CiCdPanel(
+        projectPath: widget.project.path,
+        projectName: widget.project.name,
+        onBack: () => setState(() => _showCiCd = false),
+      );
+    }
+
     // Wrap with CallbackShortcuts for keyboard shortcuts
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1341,6 +1361,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
                   }),
                   onCodeReview: () => setState(() {
                     _showCodeReview = true;
+                    _showRepoStats = false;
+                    _showCommitHistory = false;
+                    _showCiCd = false;
+                  }),
+                  onCiCd: () => setState(() {
+                    _showCiCd = true;
+                    _showCodeReview = false;
                     _showRepoStats = false;
                     _showCommitHistory = false;
                   }),

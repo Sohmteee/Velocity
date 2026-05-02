@@ -204,6 +204,14 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
             ref.read(commandPaletteActionProvider.notifier).state =
                 'codeReview',
       ),
+      PaletteCommand(
+        id: 'git.cicd',
+        label: 'CI/CD Status',
+        category: CommandCategory.git,
+        icon: Iconsax.status_copy,
+        execute: (ref, _) =>
+            ref.read(commandPaletteActionProvider.notifier).state = 'cicd',
+      ),
     ]);
 
     // Push / Pull — only when a remote is configured

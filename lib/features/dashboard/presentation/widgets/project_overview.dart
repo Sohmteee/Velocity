@@ -31,6 +31,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
   final VoidCallback? onViewCommitHistory;
   final VoidCallback? onViewRepoStats;
   final VoidCallback? onCodeReview;
+  final VoidCallback? onCiCd;
   final bool showFileTree;
   final VoidCallback? onToggleFileTree;
 
@@ -48,6 +49,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
     this.onViewCommitHistory,
     this.onViewRepoStats,
     this.onCodeReview,
+    this.onCiCd,
     this.showFileTree = false,
     this.onToggleFileTree,
   });
@@ -552,6 +554,17 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       size: 20.sp,
                     ),
                     tooltip: 'AI Code Review',
+                    splashRadius: 20.r,
+                  ),
+                if (widget.onCiCd != null)
+                  IconButton(
+                    onPressed: widget.onCiCd,
+                    icon: Icon(
+                      Iconsax.status_copy,
+                      color: context.semanticColors.textSecondary,
+                      size: 20.sp,
+                    ),
+                    tooltip: 'CI/CD Status',
                     splashRadius: 20.r,
                   ),
               ],

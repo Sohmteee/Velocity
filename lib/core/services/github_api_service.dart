@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:velocity/core/services/github_auth_service.dart';
+import 'package:velocity/features/ci_cd/domain/models/workflow_run.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 
 final gitHubApiServiceProvider = Provider<GitHubApiService>((ref) {
@@ -126,6 +127,43 @@ class GitHubApiService {
     }
 
     return mapping;
+  }
+
+  /// Fetches recent GitHub Actions workflow runs for a repository.
+  ///
+  /// Returns up to [perPage] runs (default 20). Works without auth for
+  /// public repos but needs a token for private repos.
+  Future<List<WorkflowRun>> getWorkflowRuns(
+    String owner,
+    String repo, {
+    int perPage = 20,
+  }) async {
+    final token = await _authService.getAccessToken();
+
+    final headers = token != null
+        ? _authHeaders(token)
+        : <String, String>{'Accept': 'application/vnd.github.v3+json'};
+
+    try {
+      final response = await http.get(
+        Uri.https('api.github.com', '/repos/$owner/$repo/actions/runs', {
+          'per_page': perPage.toString(),
+        }),
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final runs = data['workflow_runs'] as List<dynamic>? ?? [];
+        return runs
+            .map((r) => WorkflowRun.fromJson(r as Map<String, dynamic>))
+            .toList();
+      }
+    } catch (_) {
+      // Silently fail — caller shows empty state
+    }
+
+    return [];
   }
 
   /// Fetches the organizations the authenticated user belongs to.
