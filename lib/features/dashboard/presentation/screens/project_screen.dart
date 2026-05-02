@@ -25,7 +25,9 @@ import 'package:velocity/features/dashboard/presentation/screens/initialize_git_
 import 'package:velocity/features/dashboard/presentation/widgets/project_overview.dart';
 import 'package:velocity/features/file_tree/presentation/widgets/file_tree_panel.dart';
 import 'package:velocity/features/ci_cd/presentation/widgets/ci_cd_panel.dart';
+import 'package:velocity/features/conflicts/presentation/widgets/conflict_resolution_panel.dart';
 import 'package:velocity/features/code_review/presentation/widgets/code_review_panel.dart';
+import 'package:velocity/features/pull_requests/presentation/widgets/pull_requests_panel.dart';
 import 'package:velocity/features/repo_stats/presentation/screens/repo_stats_screen.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
@@ -53,6 +55,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   bool _showRepoStats = false;
   bool _showCodeReview = false;
   bool _showCiCd = false;
+  bool _showPullRequests = false;
+  bool _showConflicts = false;
   StreamSubscription<({String path, String status})>?
   _autoCommitStatusSubscription;
   StreamSubscription<String>? _commitRequestSubscription;
@@ -965,6 +969,25 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     ref.read(projectTabsProvider.notifier).closeTab(projectPath);
   }
 
+  /// Switches to a sub-screen, clearing all other sub-screen flags.
+  void _showSubScreen({
+    bool commitHistory = false,
+    bool repoStats = false,
+    bool codeReview = false,
+    bool ciCd = false,
+    bool pullRequests = false,
+    bool conflicts = false,
+  }) {
+    setState(() {
+      _showCommitHistory = commitHistory;
+      _showRepoStats = repoStats;
+      _showCodeReview = codeReview;
+      _showCiCd = ciCd;
+      _showPullRequests = pullRequests;
+      _showConflicts = conflicts;
+    });
+  }
+
   /// Handle actions dispatched from the command palette
   Future<void> _handleCommandPaletteAction(String action) async {
     switch (action) {
@@ -989,26 +1012,15 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       case 'toggleFileTree':
         setState(() => _showFileTree = !_showFileTree);
       case 'viewStats':
-        setState(() {
-          _showRepoStats = true;
-          _showCommitHistory = false;
-          _showCodeReview = false;
-          _showCiCd = false;
-        });
+        _showSubScreen(repoStats: true);
       case 'codeReview':
-        setState(() {
-          _showCodeReview = true;
-          _showRepoStats = false;
-          _showCommitHistory = false;
-          _showCiCd = false;
-        });
+        _showSubScreen(codeReview: true);
       case 'cicd':
-        setState(() {
-          _showCiCd = true;
-          _showCodeReview = false;
-          _showRepoStats = false;
-          _showCommitHistory = false;
-        });
+        _showSubScreen(ciCd: true);
+      case 'pullRequests':
+        _showSubScreen(pullRequests: true);
+      case 'conflicts':
+        _showSubScreen(conflicts: true);
       default:
         if (action.startsWith('switchBranch:')) {
           final branch = action.substring('switchBranch:'.length);
@@ -1323,6 +1335,24 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       );
     }
 
+    // If showing pull requests, show that panel
+    if (_showPullRequests) {
+      return PullRequestsPanel(
+        projectPath: widget.project.path,
+        projectName: widget.project.name,
+        onBack: () => setState(() => _showPullRequests = false),
+      );
+    }
+
+    // If showing conflict resolution, show that panel
+    if (_showConflicts) {
+      return ConflictResolutionPanel(
+        projectPath: widget.project.path,
+        projectName: widget.project.name,
+        onBack: () => setState(() => _showConflicts = false),
+      );
+    }
+
     // Wrap with CallbackShortcuts for keyboard shortcuts
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1354,23 +1384,11 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
                   onCancelAutoCommit: _cancelAutoCommit,
                   onViewCommitHistory: () =>
                       setState(() => _showCommitHistory = true),
-                  onViewRepoStats: () => setState(() {
-                    _showRepoStats = true;
-                    _showCommitHistory = false;
-                    _showCodeReview = false;
-                  }),
-                  onCodeReview: () => setState(() {
-                    _showCodeReview = true;
-                    _showRepoStats = false;
-                    _showCommitHistory = false;
-                    _showCiCd = false;
-                  }),
-                  onCiCd: () => setState(() {
-                    _showCiCd = true;
-                    _showCodeReview = false;
-                    _showRepoStats = false;
-                    _showCommitHistory = false;
-                  }),
+                  onViewRepoStats: () => _showSubScreen(repoStats: true),
+                  onCodeReview: () => _showSubScreen(codeReview: true),
+                  onCiCd: () => _showSubScreen(ciCd: true),
+                  onPullRequests: () => _showSubScreen(pullRequests: true),
+                  onConflicts: () => _showSubScreen(conflicts: true),
                   showFileTree: _showFileTree,
                   onToggleFileTree: () =>
                       setState(() => _showFileTree = !_showFileTree),

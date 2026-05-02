@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/features/ci_cd/domain/models/workflow_run.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
+import 'package:velocity/features/pull_requests/domain/models/pull_request_model.dart';
 
 final gitHubApiServiceProvider = Provider<GitHubApiService>((ref) {
   final authService = ref.watch(gitHubAuthServiceProvider);
@@ -157,6 +158,47 @@ class GitHubApiService {
         final runs = data['workflow_runs'] as List<dynamic>? ?? [];
         return runs
             .map((r) => WorkflowRun.fromJson(r as Map<String, dynamic>))
+            .toList();
+      }
+    } catch (_) {
+      // Silently fail — caller shows empty state
+    }
+
+    return [];
+  }
+
+  /// Fetches pull requests for a repository.
+  ///
+  /// [state] can be 'open', 'closed', or 'all' (default 'all').
+  /// Returns up to [perPage] PRs (default 30).
+  Future<List<PullRequestModel>> getPullRequests(
+    String owner,
+    String repo, {
+    String state = 'all',
+    int perPage = 30,
+  }) async {
+    final token = await _authService.getAccessToken();
+
+    final headers = token != null
+        ? _authHeaders(token)
+        : <String, String>{'Accept': 'application/vnd.github.v3+json'};
+
+    try {
+      final response = await http.get(
+        Uri.https('api.github.com', '/repos/$owner/$repo/pulls', {
+          'state': state,
+          'per_page': perPage.toString(),
+          'sort': 'updated',
+          'direction': 'desc',
+        }),
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        return data
+            .map((pr) =>
+                PullRequestModel.fromJson(pr as Map<String, dynamic>))
             .toList();
       }
     } catch (_) {

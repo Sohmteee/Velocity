@@ -32,6 +32,8 @@ class ProjectOverview extends ConsumerStatefulWidget {
   final VoidCallback? onViewRepoStats;
   final VoidCallback? onCodeReview;
   final VoidCallback? onCiCd;
+  final VoidCallback? onPullRequests;
+  final VoidCallback? onConflicts;
   final bool showFileTree;
   final VoidCallback? onToggleFileTree;
 
@@ -50,6 +52,8 @@ class ProjectOverview extends ConsumerStatefulWidget {
     this.onViewRepoStats,
     this.onCodeReview,
     this.onCiCd,
+    this.onPullRequests,
+    this.onConflicts,
     this.showFileTree = false,
     this.onToggleFileTree,
   });
@@ -565,6 +569,28 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       size: 20.sp,
                     ),
                     tooltip: 'CI/CD Status',
+                    splashRadius: 20.r,
+                  ),
+                if (widget.onPullRequests != null)
+                  IconButton(
+                    onPressed: widget.onPullRequests,
+                    icon: Icon(
+                      Iconsax.arrow_swap_horizontal_copy,
+                      color: context.semanticColors.textSecondary,
+                      size: 20.sp,
+                    ),
+                    tooltip: 'Pull Requests',
+                    splashRadius: 20.r,
+                  ),
+                if (widget.onConflicts != null)
+                  IconButton(
+                    onPressed: widget.onConflicts,
+                    icon: Icon(
+                      Iconsax.warning_2_copy,
+                      color: context.semanticColors.textSecondary,
+                      size: 20.sp,
+                    ),
+                    tooltip: 'Conflict Resolution',
                     splashRadius: 20.r,
                   ),
               ],

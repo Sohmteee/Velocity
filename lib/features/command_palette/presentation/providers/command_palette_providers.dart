@@ -212,6 +212,24 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state = 'cicd',
       ),
+      PaletteCommand(
+        id: 'git.pullRequests',
+        label: 'Pull Requests',
+        category: CommandCategory.git,
+        icon: Iconsax.arrow_swap_horizontal_copy,
+        execute: (ref, _) =>
+            ref.read(commandPaletteActionProvider.notifier).state =
+                'pullRequests',
+      ),
+      PaletteCommand(
+        id: 'git.conflicts',
+        label: 'Resolve Merge Conflicts',
+        category: CommandCategory.git,
+        icon: Iconsax.warning_2_copy,
+        execute: (ref, _) =>
+            ref.read(commandPaletteActionProvider.notifier).state =
+                'conflicts',
+      ),
     ]);
 
     // Push / Pull — only when a remote is configured

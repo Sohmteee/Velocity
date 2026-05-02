@@ -1656,4 +1656,115 @@ class GitService {
       }
     });
   }
+
+  // -------------------------------------------------------------------------
+  // Conflict resolution helpers
+  // -------------------------------------------------------------------------
+
+  /// Returns the list of files currently in a merge conflict state.
+  ///
+  /// Uses `git diff --name-only --diff-filter=U` which lists unmerged paths.
+  Future<List<String>> getConflictedFiles(String path) async {
+    try {
+      final result = await Process.run(
+        'git',
+        ['diff', '--name-only', '--diff-filter=U'],
+        workingDirectory: path,
+        runInShell: false,
+      );
+      if (result.exitCode != 0) return [];
+      final output = result.stdout.toString().trim();
+      if (output.isEmpty) return [];
+      return output.split('\n').where((f) => f.trim().isNotEmpty).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Reads the raw content of a conflicted file (with conflict markers).
+  Future<String> readConflictedFile(String repoPath, String filePath) async {
+    final file = File('$repoPath/$filePath');
+    if (await file.exists()) {
+      return file.readAsString();
+    }
+    return '';
+  }
+
+  /// Accept "ours" version for a specific file.
+  Future<void> acceptOurs(String repoPath, String filePath) async {
+    return _lock.protect(() async {
+      final result = await Process.run(
+        'git',
+        ['checkout', '--ours', filePath],
+        workingDirectory: repoPath,
+        runInShell: false,
+      );
+      if (result.exitCode != 0) {
+        throw Exception(result.stderr.toString());
+      }
+      // Stage the resolved file
+      await Process.run(
+        'git',
+        ['add', filePath],
+        workingDirectory: repoPath,
+        runInShell: false,
+      );
+    });
+  }
+
+  /// Accept "theirs" version for a specific file.
+  Future<void> acceptTheirs(String repoPath, String filePath) async {
+    return _lock.protect(() async {
+      final result = await Process.run(
+        'git',
+        ['checkout', '--theirs', filePath],
+        workingDirectory: repoPath,
+        runInShell: false,
+      );
+      if (result.exitCode != 0) {
+        throw Exception(result.stderr.toString());
+      }
+      // Stage the resolved file
+      await Process.run(
+        'git',
+        ['add', filePath],
+        workingDirectory: repoPath,
+        runInShell: false,
+      );
+    });
+  }
+
+  /// Write manually resolved content to a file and stage it.
+  Future<void> saveResolvedFile(
+    String repoPath,
+    String filePath,
+    String content,
+  ) async {
+    return _lock.protect(() async {
+      final file = File('$repoPath/$filePath');
+      await file.writeAsString(content);
+      await Process.run(
+        'git',
+        ['add', filePath],
+        workingDirectory: repoPath,
+        runInShell: false,
+      );
+    });
+  }
+
+  /// Abort an in-progress merge.
+  Future<void> abortMerge(String path) async {
+    return _lock.protect(() async {
+      final result = await Process.run(
+        'git',
+        ['merge', '--abort'],
+        workingDirectory: path,
+        runInShell: false,
+      );
+      if (result.exitCode != 0) {
+        throw Exception(result.stderr.toString());
+      }
+      closeRepo(path);
+    });
+  }
 }
