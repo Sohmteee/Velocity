@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
@@ -79,24 +80,26 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
 
     final isLoading = pricingAsync.isLoading;
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
-      child: Container(
-        width: 800.w,
-        constraints: BoxConstraints(maxHeight: 700.h),
-        decoration: BoxDecoration(
-          color: context.semanticColors.background,
-          borderRadius: BorderRadius.circular(24.r),
-          border: Border.all(color: context.semanticColors.border),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.2),
-              blurRadius: 32,
-              offset: const Offset(0, 16),
-            ),
-          ],
-        ),
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
+        child: Container(
+          width: 800.w,
+          constraints: BoxConstraints(maxHeight: 700.h),
+          decoration: BoxDecoration(
+            color: context.semanticColors.background,
+            borderRadius: BorderRadius.circular(24.r),
+            border: Border.all(color: context.semanticColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 32,
+                offset: const Offset(0, 16),
+              ),
+            ],
+          ),
         child: Column(
           children: [
             // Header with Toggle
@@ -284,6 +287,7 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
           ],
         ),
       ),
+    ),
     );
   }
 

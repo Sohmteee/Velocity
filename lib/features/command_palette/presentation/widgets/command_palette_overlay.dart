@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -126,30 +128,33 @@ class _CommandPaletteOverlayState
       child: GestureDetector(
         onTap: () => Navigator.of(context).pop(),
         behavior: HitTestBehavior.opaque,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: EdgeInsets.only(top: 80.h),
-            child: GestureDetector(
-              onTap: () {}, // absorb taps inside palette
-              child: Material(
-                elevation: 8,
-                borderRadius: BorderRadius.circular(12.r),
-                color: colors.cardBackground,
-                child: Container(
-                  width: 520.w,
-                  constraints: BoxConstraints(maxHeight: 420.h),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildSearchHeader(colors),
-                      Divider(height: 1, color: colors.border),
-                      _buildCommandList(commands, colors),
-                    ],
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: EdgeInsets.only(top: 80.h),
+              child: GestureDetector(
+                onTap: () {}, // absorb taps inside palette
+                child: Material(
+                  elevation: 8,
+                  borderRadius: BorderRadius.circular(12.r),
+                  color: colors.cardBackground,
+                  child: Container(
+                    width: 520.w,
+                    constraints: BoxConstraints(maxHeight: 420.h),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildSearchHeader(colors),
+                        Divider(height: 1, color: colors.border),
+                        _buildCommandList(commands, colors),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -166,7 +171,7 @@ class _CommandPaletteOverlayState
       child: Row(
         children: [
           Icon(
-            Iconsax.search_normal,
+            Iconsax.search_normal_copy,
             size: 18.sp,
             color: colors.textSecondary,
           ),

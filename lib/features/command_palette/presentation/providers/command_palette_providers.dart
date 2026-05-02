@@ -39,7 +39,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'nav.home',
       label: 'Go to Home',
       category: CommandCategory.navigation,
-      icon: Iconsax.home_1,
+      icon: Iconsax.home_1_copy,
       execute: (ref, _) {
         ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.home);
         ref.read(activeTabPathProvider.notifier).set(null);
@@ -49,7 +49,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'nav.allProjects',
       label: 'Go to All Projects',
       category: CommandCategory.navigation,
-      icon: Iconsax.folder_2,
+      icon: Iconsax.folder_2_copy,
       execute: (ref, _) {
         ref
             .read(dashboardTabProvider.notifier)
@@ -62,7 +62,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       label: 'Go to Settings',
       category: CommandCategory.navigation,
       shortcutLabel: shortcuts['openSettings'],
-      icon: Iconsax.setting_2,
+      icon: Iconsax.setting_2_copy,
       execute: (ref, _) {
         ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.settings);
         ref.read(activeTabPathProvider.notifier).set(null);
@@ -72,7 +72,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'nav.notifications',
       label: 'Go to Notifications',
       category: CommandCategory.navigation,
-      icon: Iconsax.notification,
+      icon: Iconsax.notification_copy,
       execute: (ref, _) {
         ref
             .read(dashboardTabProvider.notifier)
@@ -84,7 +84,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'nav.profile',
       label: 'Go to Profile',
       category: CommandCategory.navigation,
-      icon: Iconsax.profile_circle,
+      icon: Iconsax.profile_circle_copy,
       execute: (ref, _) {
         ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.profile);
         ref.read(activeTabPathProvider.notifier).set(null);
@@ -106,7 +106,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         label: 'Switch to: ${project.name}',
         category: CommandCategory.navigation,
         shortcutLabel: shortcut,
-        icon: Iconsax.code_1,
+        icon: Iconsax.code_1_copy,
         execute: (ref, _) {
           ref.read(activeTabPathProvider.notifier).set(project.path);
           ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.project);
@@ -127,7 +127,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         label: 'Stage All Changes',
         category: CommandCategory.git,
         shortcutLabel: shortcuts['stageAll'],
-        icon: Iconsax.add_circle,
+        icon: Iconsax.add_circle_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state = 'stageAll',
       ),
@@ -136,7 +136,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         label: 'Commit Changes',
         category: CommandCategory.git,
         shortcutLabel: shortcuts['commit'],
-        icon: Iconsax.tick_circle,
+        icon: Iconsax.tick_circle_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state = 'commit',
       ),
@@ -145,7 +145,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         label: 'Undo Last Commit',
         category: CommandCategory.git,
         shortcutLabel: shortcuts['undoCommit'],
-        icon: Iconsax.undo,
+        icon: Iconsax.undo_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state =
                 'undoCommit',
@@ -155,7 +155,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         label: 'Stash Changes',
         category: CommandCategory.git,
         shortcutLabel: shortcuts['stash'],
-        icon: Iconsax.archive,
+        icon: Iconsax.archive_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state = 'stash',
       ),
@@ -164,7 +164,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         label: 'Unstash (Pop Stash)',
         category: CommandCategory.git,
         shortcutLabel: shortcuts['unstash'],
-        icon: Iconsax.archive_1,
+        icon: Iconsax.archive_1_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state = 'unstash',
       ),
@@ -173,7 +173,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         label: 'Refresh Project',
         category: CommandCategory.git,
         shortcutLabel: 'Ctrl+R',
-        icon: Iconsax.refresh,
+        icon: Iconsax.refresh_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state = 'refresh',
       ),
@@ -181,7 +181,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
         id: 'git.createBranch',
         label: 'Create Branch',
         category: CommandCategory.git,
-        icon: Iconsax.hierarchy,
+        icon: Iconsax.hierarchy_copy,
         execute: (ref, _) =>
             ref.read(commandPaletteActionProvider.notifier).state =
                 'createBranch',
@@ -196,7 +196,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
           label: 'Push to Remote',
           category: CommandCategory.git,
           shortcutLabel: shortcuts['push'],
-          icon: Iconsax.export_1,
+          icon: Iconsax.export_1_copy,
           execute: (ref, _) =>
               ref.read(commandPaletteActionProvider.notifier).state = 'push',
         ),
@@ -204,7 +204,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
           id: 'git.pull',
           label: 'Pull from Remote',
           category: CommandCategory.git,
-          icon: Iconsax.import_1,
+          icon: Iconsax.import_1_copy,
           execute: (ref, _) =>
               ref.read(commandPaletteActionProvider.notifier).state = 'pull',
         ),
@@ -219,7 +219,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
           id: 'git.switchBranch.$branch',
           label: 'Switch Branch: $branch',
           category: CommandCategory.git,
-          icon: Iconsax.hierarchy,
+          icon: Iconsax.hierarchy_copy,
           execute: (ref, _) {
             ref.read(commandPaletteActionProvider.notifier).state =
                 'switchBranch:$branch';
@@ -237,7 +237,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       label: 'New Project',
       category: CommandCategory.app,
       shortcutLabel: shortcuts['newProject'],
-      icon: Iconsax.folder_add,
+      icon: Iconsax.folder_add_copy,
       execute: (ref, _) =>
           ref.read(addProjectTriggerProvider.notifier).trigger(),
     ),
@@ -245,7 +245,7 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'app.cloneRepo',
       label: 'Clone Repository',
       category: CommandCategory.app,
-      icon: Iconsax.cloud_connection,
+      icon: Iconsax.cloud_connection_copy,
       execute: (ref, _) {
         ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.cloneRepo);
         ref.read(activeTabPathProvider.notifier).set(null);
@@ -255,14 +255,14 @@ final commandRegistryProvider = Provider<List<PaletteCommand>>((ref) {
       id: 'app.toggleSidebar',
       label: 'Toggle Sidebar',
       category: CommandCategory.app,
-      icon: Iconsax.menu,
+      icon: Iconsax.menu_copy,
       execute: (ref, _) => ref.read(sidebarCollapsedProvider.notifier).toggle(),
     ),
     PaletteCommand(
       id: 'app.toggleTheme',
       label: 'Toggle Theme (current: $themeMode)',
       category: CommandCategory.app,
-      icon: Iconsax.moon,
+      icon: Iconsax.moon_copy,
       execute: (ref, _) {
         final current = ref.read(settingsProvider.select((s) => s.themeMode));
         final next = switch (current) {

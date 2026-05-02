@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -98,25 +99,27 @@ class _FeedbackDialogState extends ConsumerState<FeedbackDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
-      child: Container(
-        width: 600.w,
-        constraints: BoxConstraints(maxHeight: 700.h),
-        decoration: BoxDecoration(
-          color: context.semanticColors.background,
-          borderRadius: BorderRadius.circular(24.r),
-          border: Border.all(color: context.semanticColors.border),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.2),
-              blurRadius: 32,
-              offset: const Offset(0, 16),
-            ),
-          ],
-        ),
-        child: Column(
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
+        child: Container(
+          width: 600.w,
+          constraints: BoxConstraints(maxHeight: 700.h),
+          decoration: BoxDecoration(
+            color: context.semanticColors.background,
+            borderRadius: BorderRadius.circular(24.r),
+            border: Border.all(color: context.semanticColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 32,
+                offset: const Offset(0, 16),
+              ),
+            ],
+          ),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildHeader(),
@@ -154,6 +157,7 @@ class _FeedbackDialogState extends ConsumerState<FeedbackDialog> {
           ],
         ),
       ),
+    ),
     );
   }
 

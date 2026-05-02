@@ -114,16 +114,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       });
     }
 
-    // Listen for command palette actions
+    // Request focus for keyboard shortcuts
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        ref.listen<String?>(commandPaletteActionProvider, (_, action) {
-          if (action == null || !mounted) return;
-          // Reset immediately so it can be triggered again
-          ref.read(commandPaletteActionProvider.notifier).state = null;
-          _handleCommandPaletteAction(action);
-        });
-        // Request focus for keyboard shortcuts
         _shortcutsFocusNode.requestFocus();
       }
     });
@@ -1148,6 +1141,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Listen for command palette actions (must be in build, not initState)
+    ref.listen<String?>(commandPaletteActionProvider, (_, action) {
+      if (action == null || !mounted) return;
+      ref.read(commandPaletteActionProvider.notifier).state = null;
+      _handleCommandPaletteAction(action);
+    });
+
     if (_isLoading) {
       return Container(
         color: context.semanticColors.background,
