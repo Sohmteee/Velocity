@@ -30,7 +30,7 @@ class DragDropArea extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Iconsax.cloud_add,
+                Iconsax.cloud_add_copy,
                 size: 48.sp,
                 color: context.semanticColors.primary,
               ),

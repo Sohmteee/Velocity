@@ -130,7 +130,7 @@ class _AllProjectsScreenState extends ConsumerState<AllProjectsScreen> {
                   16.sW,
                   ElevatedButton.icon(
                     onPressed: widget.onNewProject,
-                    icon: Icon(Iconsax.add, size: 20.sp),
+                    icon: Icon(Iconsax.add_copy, size: 20.sp),
                     label: const Text('Add New Project'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: context.semanticColors.primary,

@@ -66,7 +66,7 @@ class ProfileScreen extends ConsumerWidget {
       children: [
         IconButton(
           icon: Icon(
-            Iconsax.arrow_left,
+            Iconsax.arrow_left_copy,
             color: context.semanticColors.textPrimary,
           ),
           onPressed: () {
@@ -157,7 +157,7 @@ class ProfileScreen extends ConsumerWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Iconsax.verify,
+                              Iconsax.verify_copy,
                               size: 14.sp,
                               color: Colors.amber,
                             ),
@@ -241,7 +241,7 @@ class ProfileScreen extends ConsumerWidget {
           Row(
             children: [
               Icon(
-                isPro ? Iconsax.star_1 : Iconsax.star,
+                isPro ? Iconsax.star_1_copy : Iconsax.star_copy,
                 size: 24.sp,
                 color: isPro
                     ? Colors.amber
@@ -304,7 +304,7 @@ class ProfileScreen extends ConsumerWidget {
                           16.sW,
                           if (user.nextChargeDate != null) ...[
                             Icon(
-                              Iconsax.calendar_1,
+                              Iconsax.calendar_1_copy,
                               size: 14.sp,
                               color: context.semanticColors.textSecondary,
                             ),
@@ -415,7 +415,7 @@ class ProfileScreen extends ConsumerWidget {
                     launchUrl(Uri.parse(user.githubProfileUrl!));
                   },
                   icon: Icon(
-                    Iconsax.export_3,
+                    Iconsax.export_3_copy,
                     size: 16.sp,
                     color: context.semanticColors.primary,
                   ),
@@ -437,7 +437,7 @@ class ProfileScreen extends ConsumerWidget {
                   context,
                   'Public Repos',
                   user.publicRepos?.toString() ?? '0',
-                  Iconsax.folder_2,
+                  Iconsax.folder_2_copy,
                 ),
               ),
               24.sW,
@@ -446,7 +446,7 @@ class ProfileScreen extends ConsumerWidget {
                   context,
                   'Followers',
                   user.followers?.toString() ?? '0',
-                  Iconsax.people,
+                  Iconsax.people_copy,
                 ),
               ),
               24.sW,
@@ -455,7 +455,7 @@ class ProfileScreen extends ConsumerWidget {
                   context,
                   'Following',
                   user.following?.toString() ?? '0',
-                  Iconsax.user_add,
+                  Iconsax.user_add_copy,
                 ),
               ),
             ],
@@ -616,7 +616,7 @@ class ProfileScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   Icon(
-                    Iconsax.warning_2,
+                    Iconsax.warning_2_copy,
                     color: Colors.red,
                     size: 20.sp,
                   ),

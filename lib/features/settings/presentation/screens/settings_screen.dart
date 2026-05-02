@@ -458,7 +458,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             message: 'Shortcuts reset to defaults',
                           );
                         },
-                        icon: Icon(Iconsax.refresh, size: 14.sp),
+                        icon: Icon(Iconsax.refresh_copy, size: 14.sp),
                         label: Text(
                           'Reset to Defaults',
                           style: TextStyle(fontSize: 12.sp),
@@ -926,7 +926,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 Icon(
-                  Iconsax.arrow_right_3,
+                  Iconsax.arrow_right_3_copy,
                   size: 20.sp,
                   color: context.semanticColors.textSecondary,
                 ),
@@ -1158,7 +1158,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             child: Padding(
                               padding: EdgeInsets.only(right: 8.w),
                               child: Icon(
-                                Iconsax.menu,
+                                Iconsax.menu_copy,
                                 size: 20.sp,
                                 color: context.semanticColors.textSecondary,
                               ),
@@ -1288,7 +1288,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 });
                               },
                               icon: Icon(
-                                Iconsax.trash,
+                                Iconsax.trash_copy,
                                 color: Colors.red.withOpacity(0.8),
                                 size: 20.sp,
                               ),
@@ -1320,7 +1320,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 });
                               }
                             : null,
-                        icon: Icon(Iconsax.add, size: 16.sp),
+                        icon: Icon(Iconsax.add_copy, size: 16.sp),
                         label: Text(
                           'Add API Key',
                           style: TextStyle(fontSize: 12.sp),
@@ -1413,7 +1413,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         style: TextStyle(
                           color: context.semanticColors.textSecondary,
                           fontSize: 12.sp,
-                          fontFamily: 'monospace',
+                          fontFamily: GoogleFonts.jetBrainsMono().fontFamily,
                         ),
                       ),
                       8.sW,
@@ -1480,7 +1480,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 style: TextStyle(
                   color: context.semanticColors.textSecondary,
                   fontSize: 12.sp,
-                  fontFamily: 'monospace',
+                  fontFamily: GoogleFonts.jetBrainsMono().fontFamily,
                 ),
               ),
             ),
@@ -1678,10 +1678,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       children: [
                         Icon(
                           isRecording
-                              ? Iconsax.keyboard
+                              ? Iconsax.keyboard_copy
                               : (conflictingAction != null
-                                    ? Iconsax.warning_2
-                                    : Iconsax.tick_circle),
+                                    ? Iconsax.warning_2_copy
+                                    : Iconsax.tick_circle_copy),
                           size: 32.sp,
                           color: isRecording
                               ? context.semanticColors.primary
@@ -1706,7 +1706,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 : FontWeight.bold,
                             fontFamily: (isRecording && livePreview.isEmpty)
                                 ? null
-                                : 'monospace',
+                                : GoogleFonts.jetBrainsMono().fontFamily,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -1740,7 +1740,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Iconsax.warning_2,
+                                  Iconsax.warning_2_copy,
                                   size: 16.sp,
                                   color: Colors.red,
                                 ),

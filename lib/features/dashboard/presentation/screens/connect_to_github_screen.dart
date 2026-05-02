@@ -339,7 +339,7 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
                                         .read(connectToGithubProvider.notifier)
                                         .setOwnerFilter('personal'),
                                     isDark: isDark,
-                                    icon: Iconsax.user,
+                                    icon: Iconsax.user_copy,
                                   ),
                                   ...state.orgs.map((org) => Padding(
                                         padding: EdgeInsets.only(left: 8.w),
@@ -467,7 +467,7 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
                                       horizontal: 16.w,
                                     ),
                                   ),
-                                  icon: Icon(Iconsax.add, size: 18.sp),
+                                  icon: Icon(Iconsax.add_copy, size: 18.sp),
                                   label: Text(
                                     'New',
                                     style: GoogleFonts.lexend(
@@ -676,7 +676,7 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
                                         : 'Select Destination Folder',
                                   ),
                                   8.sW,
-                                  Icon(Iconsax.arrow_right_3, size: 20.sp),
+                                  Icon(Iconsax.arrow_right_3_copy, size: 20.sp),
                                 ],
                               ),
                             ),
@@ -748,7 +748,7 @@ class _OwnerChip extends StatelessWidget {
                     height: 18.sp,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Icon(
-                      Iconsax.building,
+                      Iconsax.building_copy,
                       size: 18.sp,
                       color: isSelected ? selectedFg : unselectedFg,
                     ),

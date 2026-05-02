@@ -45,7 +45,7 @@ class InitializeGitScreen extends ConsumerWidget {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Iconsax.magic_star,
+                      Iconsax.magic_star_copy,
                       color: context.semanticColors.primary,
                       size: 48.sp,
                     ),

@@ -758,6 +758,73 @@ class GitService {
     }
   }
 
+  /// Get diff for a specific file (staged or unstaged)
+  Future<String> getFileDiff(
+    String repoPath,
+    String filePath, {
+    bool staged = false,
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    try {
+      final args = staged
+          ? ['diff', '--cached', '--', filePath]
+          : ['diff', '--', filePath];
+      final result = await Process.run(
+        'git',
+        args,
+        workingDirectory: repoPath,
+        runInShell: false,
+      );
+      stopwatch.stop();
+      final output = result.stdout.toString().trim();
+      debugPrint(
+        'GitService: getFileDiff($filePath, staged=$staged) - ${output.length} chars (${stopwatch.elapsedMilliseconds}ms)',
+      );
+      return output;
+    } catch (e) {
+      stopwatch.stop();
+      debugPrint(
+        'GitService: getFileDiff error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
+      return '';
+    }
+  }
+
+  /// Get file content at HEAD (the old version before changes)
+  Future<String?> getFileContentAtHead(
+    String repoPath,
+    String filePath,
+  ) async {
+    try {
+      final result = await Process.run(
+        'git',
+        ['show', 'HEAD:$filePath'],
+        workingDirectory: repoPath,
+        runInShell: false,
+      );
+      if (result.exitCode != 0) return null;
+      return result.stdout.toString();
+    } catch (e) {
+      debugPrint('GitService: getFileContentAtHead error: $e');
+      return null;
+    }
+  }
+
+  /// Get current working tree file content
+  Future<String?> getFileContent(
+    String repoPath,
+    String filePath,
+  ) async {
+    try {
+      final file = File('$repoPath/$filePath');
+      if (!await file.exists()) return null;
+      return await file.readAsString();
+    } catch (e) {
+      debugPrint('GitService: getFileContent error: $e');
+      return null;
+    }
+  }
+
   /// Get diff statistics
   Future<Map<String, dynamic>> getDiffStats(String path) async {
     return _lock.protect(() async {

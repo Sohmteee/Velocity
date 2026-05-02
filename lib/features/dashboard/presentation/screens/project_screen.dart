@@ -750,7 +750,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
             ),
             IconButton(
               icon: Icon(
-                Iconsax.close_circle,
+                Iconsax.close_circle_copy,
                 color: context.semanticColors.textSecondary,
               ),
               onPressed: () => Navigator.pop(context),
@@ -820,7 +820,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
               ),
               textStyle: GoogleFonts.lexend(fontSize: 16.sp),
             ),
-            icon: const Icon(Iconsax.export_1, size: 16),
+            icon: const Icon(Iconsax.export_1_copy, size: 16),
             label: const Text('Commit & Push'),
           ),
         ],

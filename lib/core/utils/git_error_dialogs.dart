@@ -142,7 +142,7 @@ class _DubiousOwnershipDialogState extends State<_DubiousOwnershipDialog> {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Iconsax.security_safe,
+                      Iconsax.security_safe_copy,
                       color: context.semanticColors.error,
                       size: 24.sp,
                     ),
@@ -203,7 +203,7 @@ class _DubiousOwnershipDialogState extends State<_DubiousOwnershipDialog> {
                       child: Row(
                         children: [
                           Icon(
-                            Iconsax.danger,
+                            Iconsax.danger_copy,
                             color: context.semanticColors.error,
                             size: 18.sp,
                           ),

@@ -27,7 +27,7 @@ class TabLimitWarningDialog extends ConsumerWidget {
       backgroundColor: context.semanticColors.background,
       title: Row(
         children: [
-          Icon(Iconsax.warning_2, color: Colors.orange, size: 24.sp),
+          Icon(Iconsax.warning_2_copy, color: Colors.orange, size: 24.sp),
           12.sW,
           Text(
             'Tab Limit Reached',

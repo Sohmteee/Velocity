@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:url_launcher/url_launcher.dart';
@@ -12,6 +13,7 @@ import 'package:velocity/core/utils/number_formatter.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
+import 'package:velocity/features/diff_viewer/presentation/widgets/side_by_side_diff_view.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
 enum ActivityMode { weekly, monthly, yearly }
@@ -259,7 +261,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                                   ),
                                   SizedBox(width: 4.w),
                                   Icon(
-                                    Iconsax.arrow_right_3,
+                                    Iconsax.arrow_right_3_copy,
                                     size: 14.sp,
                                     color: context.semanticColors.primary,
                                   ),
@@ -498,7 +500,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   IconButton(
                     onPressed: widget.onRefresh,
                     icon: Icon(
-                      Iconsax.refresh,
+                      Iconsax.refresh_copy,
                       color: context.semanticColors.textSecondary,
                       size: 20.sp,
                     ),
@@ -594,7 +596,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Iconsax.timer_1,
+                      Iconsax.timer_1_copy,
                       size: 16.w,
                       color: context.semanticColors.primary,
                     ),
@@ -981,7 +983,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
               text: '\n$hash',
               style: TextStyle(
                 fontSize: 10.sp,
-                fontFamily: 'monospace',
+                fontFamily: GoogleFonts.jetBrainsMono().fontFamily,
                 color: context.semanticColors.textSecondary.withOpacity(0.7),
                 height: 1.5,
               ),
@@ -1049,7 +1051,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                         hash.substring(0, 7),
                         style: TextStyle(
                           color: context.semanticColors.primary,
-                          fontFamily: 'monospace',
+                          fontFamily: GoogleFonts.jetBrainsMono().fontFamily,
                           fontSize: 10.sp,
                         ),
                       ),
@@ -1510,192 +1512,215 @@ class _StatusListItemState extends ConsumerState<_StatusListItem> {
     }
   }
 
+  void _openDiffViewer() {
+    showDialog(
+      context: context,
+      builder: (_) => SideBySideDiffView(
+        repoPath: widget.projectPath,
+        filePath: widget.fullPath,
+        staged: widget.isStaged,
+        isNewFile: widget.isUntracked,
+        isDeleted: widget.isDeleted,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 6.h),
-        child: Row(
-          children: [
-            SvgPicture.asset(
-              widget.iconPath,
-              width: 16.w,
-              height: 16.w,
-              colorFilter: ColorFilter.mode(widget.iconColor, BlendMode.srcIn),
-            ),
-            12.sW,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          widget.fileName,
-                          style: TextStyle(
-                            color: context.semanticColors.textPrimary,
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w600,
-                            decoration: widget.isDeleted
-                                ? TextDecoration.lineThrough
-                                : null,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (widget.stats.isNotEmpty) ...[
-                        8.sW,
-                        RichText(
-                          text: TextSpan(
-                            style: TextStyle(
-                              fontSize: 11.sp,
-                              fontFamily: 'monospace',
-                            ),
-                            children: [
-                              TextSpan(
-                                text: widget.stats.split(' ').isNotEmpty
-                                    ? widget.stats.split(' ')[0]
-                                    : '',
-                                style: const TextStyle(color: Colors.green),
-                              ),
-                              const TextSpan(text: '  '),
-                              TextSpan(
-                                text: widget.stats.split(' ').length > 1
-                                    ? widget.stats.split(' ')[1]
-                                    : '',
-                                style: const TextStyle(color: Colors.redAccent),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      Text(
-                        widget.isUntracked
-                            ? 'New File'
-                            : widget.isDeleted
-                            ? 'Deleted'
-                            : 'Modified',
-                        style: TextStyle(
-                          color: context.semanticColors.textSecondary,
-                          fontSize: 12.sp,
-                        ),
-                      ),
-                      if (widget.directory.isNotEmpty) ...[
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6.w),
+      child: InkWell(
+        onTap: _openDiffViewer,
+        borderRadius: BorderRadius.circular(6.r),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 6.h),
+          child: Row(
+            children: [
+              SvgPicture.asset(
+                widget.iconPath,
+                width: 16.w,
+                height: 16.w,
+                colorFilter: ColorFilter.mode(
+                  widget.iconColor,
+                  BlendMode.srcIn,
+                ),
+              ),
+              12.sW,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
                           child: Text(
-                            '•',
+                            widget.fileName,
                             style: TextStyle(
-                              color: context.semanticColors.textSecondary,
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            widget.fullPath,
-                            style: TextStyle(
-                              color: context.semanticColors.textSecondary,
-                              fontSize: 12.sp,
+                              color: context.semanticColors.textPrimary,
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w600,
+                              decoration: widget.isDeleted
+                                  ? TextDecoration.lineThrough
+                                  : null,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        if (widget.stats.isNotEmpty) ...[
+                          8.sW,
+                          RichText(
+                            text: TextSpan(
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                fontFamily:
+                                    GoogleFonts.jetBrainsMono().fontFamily,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: widget.stats.split(' ').isNotEmpty
+                                      ? widget.stats.split(' ')[0]
+                                      : '',
+                                  style: const TextStyle(color: Colors.green),
+                                ),
+                                const TextSpan(text: '  '),
+                                TextSpan(
+                                  text: widget.stats.split(' ').length > 1
+                                      ? widget.stats.split(' ')[1]
+                                      : '',
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            if (_isLoading)
-              SizedBox(
-                width: 24.w,
-                height: 24.w,
-                child: Padding(
-                  padding: EdgeInsets.all(4.w),
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: context.semanticColors.primary,
-                  ),
+                    ),
+                    Row(
+                      children: [
+                        Text(
+                          widget.isUntracked
+                              ? 'New File'
+                              : widget.isDeleted
+                              ? 'Deleted'
+                              : 'Modified',
+                          style: TextStyle(
+                            color: context.semanticColors.textSecondary,
+                            fontSize: 12.sp,
+                          ),
+                        ),
+                        if (widget.directory.isNotEmpty) ...[
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6.w),
+                            child: Text(
+                              '•',
+                              style: TextStyle(
+                                color: context.semanticColors.textSecondary,
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              widget.fullPath,
+                              style: TextStyle(
+                                color: context.semanticColors.textSecondary,
+                                fontSize: 12.sp,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
-              )
-            else if (_isHovered)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (!widget.isStaged)
-                    Tooltip(
-                      message: 'Stage file',
-                      child: InkWell(
-                        onTap: _stageFile,
-                        borderRadius: BorderRadius.circular(4.r),
-                        child: Padding(
-                          padding: EdgeInsets.all(4.w),
-                          child: SvgPicture.asset(
-                            'assets/svg/plus-small.svg',
-                            width: 18.sp,
-                            height: 18.sp,
-                            colorFilter: const ColorFilter.mode(
-                              Colors.green,
-                              BlendMode.srcIn,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (widget.isStaged)
-                    Tooltip(
-                      message: 'Unstage file',
-                      child: InkWell(
-                        onTap: _unstageFile,
-                        borderRadius: BorderRadius.circular(4.r),
-                        child: Padding(
-                          padding: EdgeInsets.all(4.w),
-                          child: SvgPicture.asset(
-                            'assets/svg/minus-small.svg',
-                            width: 18.sp,
-                            height: 18.sp,
-                            colorFilter: const ColorFilter.mode(
-                              Colors.orange,
-                              BlendMode.srcIn,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  4.sW,
-                  Tooltip(
-                    message: widget.isUntracked
-                        ? 'Delete file'
-                        : 'Discard changes',
-                    child: InkWell(
-                      onTap: _discardFile,
-                      borderRadius: BorderRadius.circular(4.r),
-                      child: Padding(
-                        padding: EdgeInsets.all(4.w),
-                        child: SvgPicture.asset(
-                          'assets/svg/rotate-left.svg',
-                          width: 12.sp,
-                          height: 12.sp,
-                          colorFilter: const ColorFilter.mode(
-                            Colors.red,
-                            BlendMode.srcIn,
-                          ),
-                        ),
-                      ),
+              ),
+              if (_isLoading)
+                SizedBox(
+                  width: 24.w,
+                  height: 24.w,
+                  child: Padding(
+                    padding: EdgeInsets.all(4.w),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: context.semanticColors.primary,
                     ),
                   ),
-                ],
-              ),
-          ],
+                )
+              else if (_isHovered)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!widget.isStaged)
+                      Tooltip(
+                        message: 'Stage file',
+                        child: InkWell(
+                          onTap: _stageFile,
+                          borderRadius: BorderRadius.circular(4.r),
+                          child: Padding(
+                            padding: EdgeInsets.all(4.w),
+                            child: SvgPicture.asset(
+                              'assets/svg/plus-small.svg',
+                              width: 18.sp,
+                              height: 18.sp,
+                              colorFilter: const ColorFilter.mode(
+                                Colors.green,
+                                BlendMode.srcIn,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (widget.isStaged)
+                      Tooltip(
+                        message: 'Unstage file',
+                        child: InkWell(
+                          onTap: _unstageFile,
+                          borderRadius: BorderRadius.circular(4.r),
+                          child: Padding(
+                            padding: EdgeInsets.all(4.w),
+                            child: SvgPicture.asset(
+                              'assets/svg/minus-small.svg',
+                              width: 18.sp,
+                              height: 18.sp,
+                              colorFilter: const ColorFilter.mode(
+                                Colors.orange,
+                                BlendMode.srcIn,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    4.sW,
+                    Tooltip(
+                      message: widget.isUntracked
+                          ? 'Delete file'
+                          : 'Discard changes',
+                      child: InkWell(
+                        onTap: _discardFile,
+                        borderRadius: BorderRadius.circular(4.r),
+                        child: Padding(
+                          padding: EdgeInsets.all(4.w),
+                          child: SvgPicture.asset(
+                            'assets/svg/rotate-left.svg',
+                            width: 12.sp,
+                            height: 12.sp,
+                            colorFilter: const ColorFilter.mode(
+                              Colors.red,
+                              BlendMode.srcIn,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -1949,7 +1974,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
                   children: [
                     if (branch == widget.currentBranch)
                       Icon(
-                        Iconsax.tick_circle,
+                        Iconsax.tick_circle_copy,
                         size: 16.sp,
                         color: Colors.green,
                       )
@@ -1994,7 +2019,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
                 child: Row(
                   children: [
                     Icon(
-                      Iconsax.code_1,
+                      Iconsax.code_1_copy,
                       size: 16.sp,
                       color: context.semanticColors.primary,
                     ),
@@ -2058,7 +2083,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
             child: Row(
               children: [
                 Icon(
-                  Iconsax.add,
+                  Iconsax.add_copy,
                   size: 16.sp,
                   color: context.semanticColors.primary,
                 ),
@@ -2096,7 +2121,7 @@ class _BranchSwitcherState extends ConsumerState<_BranchSwitcher> {
               )
             else
               Icon(
-                Iconsax.hierarchy,
+                Iconsax.hierarchy_copy,
                 size: 14.sp,
                 color: context.semanticColors.textSecondary,
               ),

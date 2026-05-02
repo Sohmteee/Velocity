@@ -38,7 +38,7 @@ class ProUpsellCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Iconsax.star_1, color: Colors.amber, size: 20.sp),
+              Icon(Iconsax.star_1_copy, color: Colors.amber, size: 20.sp),
               8.sW,
               Expanded(
                 child: Text(

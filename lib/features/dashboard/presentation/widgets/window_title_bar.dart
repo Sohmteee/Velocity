@@ -54,7 +54,7 @@ class WindowButtons extends StatelessWidget {
     return Row(
       children: [
         _WindowButton(
-          icon: Iconsax.minus,
+          icon: Iconsax.minus_copy,
           iconSize: 16,
           hoverColor: context.semanticColors.hoverBackground,
           hoverIconColor: context.semanticColors.textPrimary,
@@ -63,7 +63,7 @@ class WindowButtons extends StatelessWidget {
           iconOffset: const Offset(0, -4),
         ),
         _WindowButton(
-          icon: Iconsax.maximize_4,
+          icon: Iconsax.maximize_4_copy,
           iconSize: 14,
           hoverColor: context.semanticColors.hoverBackground,
           hoverIconColor: context.semanticColors.textPrimary,
@@ -77,7 +77,7 @@ class WindowButtons extends StatelessWidget {
           },
         ),
         _WindowButton(
-          icon: Iconsax.close_square,
+          icon: Iconsax.close_square_copy,
           iconSize: 16,
           hoverColor: const Color(0xFFD32F2F),
           pressColor: const Color(0xFFB71C1C),

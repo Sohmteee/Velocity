@@ -141,7 +141,7 @@ class UserProfileWidget extends ConsumerWidget {
                       ),
                       if (isPro) ...[
                         4.sW,
-                        Icon(Iconsax.verify, size: 12.sp, color: Colors.amber),
+                        Icon(Iconsax.verify_copy, size: 12.sp, color: Colors.amber),
                       ],
                     ],
                   ),

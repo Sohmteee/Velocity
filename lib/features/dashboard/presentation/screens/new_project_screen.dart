@@ -35,7 +35,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
               child: IconButton(
                 onPressed: widget.onCancel,
                 icon: Icon(
-                  Iconsax.arrow_left,
+                  Iconsax.arrow_left_copy,
                   color: context.semanticColors.textSecondary,
                   size: 24.sp,
                 ),

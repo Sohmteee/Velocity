@@ -76,7 +76,7 @@ class NotificationsScreen extends ConsumerWidget {
       children: [
         IconButton(
           icon: Icon(
-            Iconsax.arrow_left,
+            Iconsax.arrow_left_copy,
             color: context.semanticColors.textPrimary,
           ),
           onPressed: () {
@@ -98,7 +98,7 @@ class NotificationsScreen extends ConsumerWidget {
           TextButton.icon(
             onPressed: () => service.markAllAsRead(),
             icon: Icon(
-              Iconsax.tick_square,
+              Iconsax.tick_square_copy,
               size: 18.sp,
               color: context.semanticColors.primary,
             ),
@@ -309,7 +309,7 @@ class NotificationsScreen extends ConsumerWidget {
                   ),
                   IconButton(
                     icon: Icon(
-                      Iconsax.close_circle,
+                      Iconsax.close_circle_copy,
                       color: context.semanticColors.textSecondary,
                     ),
                     onPressed: () => Navigator.pop(context),

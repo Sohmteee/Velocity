@@ -750,7 +750,7 @@ class _PaymentVerificationDialogState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Iconsax.timer_1,
+                    Iconsax.timer_1_copy,
                     size: 20.sp,
                     color: context.semanticColors.primary,
                   ),
