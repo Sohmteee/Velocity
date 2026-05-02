@@ -30,6 +30,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
   final VoidCallback? onCancelAutoCommit;
   final VoidCallback? onViewCommitHistory;
   final VoidCallback? onViewRepoStats;
+  final VoidCallback? onCodeReview;
   final bool showFileTree;
   final VoidCallback? onToggleFileTree;
 
@@ -46,6 +47,7 @@ class ProjectOverview extends ConsumerStatefulWidget {
     this.onCancelAutoCommit,
     this.onViewCommitHistory,
     this.onViewRepoStats,
+    this.onCodeReview,
     this.showFileTree = false,
     this.onToggleFileTree,
   });
@@ -539,6 +541,17 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       size: 20.sp,
                     ),
                     tooltip: 'Repository Statistics',
+                    splashRadius: 20.r,
+                  ),
+                if (widget.onCodeReview != null)
+                  IconButton(
+                    onPressed: widget.onCodeReview,
+                    icon: Icon(
+                      Iconsax.code_circle_copy,
+                      color: context.semanticColors.textSecondary,
+                      size: 20.sp,
+                    ),
+                    tooltip: 'AI Code Review',
                     splashRadius: 20.r,
                   ),
               ],

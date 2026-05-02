@@ -24,6 +24,7 @@ import 'package:velocity/features/dashboard/presentation/screens/connect_repo_sc
 import 'package:velocity/features/dashboard/presentation/screens/initialize_git_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_overview.dart';
 import 'package:velocity/features/file_tree/presentation/widgets/file_tree_panel.dart';
+import 'package:velocity/features/code_review/presentation/widgets/code_review_panel.dart';
 import 'package:velocity/features/repo_stats/presentation/screens/repo_stats_screen.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
 
@@ -49,6 +50,7 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   bool _showCommitHistory = false;
   bool _showFileTree = false;
   bool _showRepoStats = false;
+  bool _showCodeReview = false;
   StreamSubscription<({String path, String status})>?
   _autoCommitStatusSubscription;
   StreamSubscription<String>? _commitRequestSubscription;
@@ -988,6 +990,13 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         setState(() {
           _showRepoStats = true;
           _showCommitHistory = false;
+          _showCodeReview = false;
+        });
+      case 'codeReview':
+        setState(() {
+          _showCodeReview = true;
+          _showRepoStats = false;
+          _showCommitHistory = false;
         });
       default:
         if (action.startsWith('switchBranch:')) {
@@ -1285,6 +1294,15 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       );
     }
 
+    // If showing code review, show that panel
+    if (_showCodeReview) {
+      return CodeReviewPanel(
+        projectPath: widget.project.path,
+        projectName: widget.project.name,
+        onBack: () => setState(() => _showCodeReview = false),
+      );
+    }
+
     // Wrap with CallbackShortcuts for keyboard shortcuts
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1318,6 +1336,12 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
                       setState(() => _showCommitHistory = true),
                   onViewRepoStats: () => setState(() {
                     _showRepoStats = true;
+                    _showCommitHistory = false;
+                    _showCodeReview = false;
+                  }),
+                  onCodeReview: () => setState(() {
+                    _showCodeReview = true;
+                    _showRepoStats = false;
                     _showCommitHistory = false;
                   }),
                   showFileTree: _showFileTree,
