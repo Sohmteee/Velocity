@@ -122,44 +122,45 @@ class _FeedbackDialogState extends ConsumerState<FeedbackDialog> {
               ],
             ),
             child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildHeader(),
-              Flexible(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(24.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildTypeSelector(),
-                    24.sH,
-                    _buildInputLabel('Title'),
-                    8.sH,
-                    _buildTextField(
-                      controller: _titleController,
-                      hint: 'Brief summary of your feedback',
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildHeader(),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(24.w),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTypeSelector(),
+                        24.sH,
+                        _buildInputLabel('Title'),
+                        8.sH,
+                        _buildTextField(
+                          controller: _titleController,
+                          hint: 'Brief summary of your feedback',
+                        ),
+                        24.sH,
+                        _buildInputLabel('Description'),
+                        8.sH,
+                        _buildTextField(
+                          controller: _descriptionController,
+                          hint: 'Tell us more details...',
+                          maxLines: 6,
+                        ),
+                        24.sH,
+                        _buildInputLabel('Screenshot (Optional)'),
+                        8.sH,
+                        _buildScreenshotPicker(),
+                      ],
                     ),
-                    24.sH,
-                    _buildInputLabel('Description'),
-                    8.sH,
-                    _buildTextField(
-                      controller: _descriptionController,
-                      hint: 'Tell us more details...',
-                      maxLines: 6,
-                    ),
-                    24.sH,
-                    _buildInputLabel('Screenshot (Optional)'),
-                    8.sH,
-                    _buildScreenshotPicker(),
-                  ],
+                  ),
                 ),
-              ),
+                _buildFooter(),
+              ],
             ),
-            _buildFooter(),
-          ],
+          ),
         ),
       ),
-    ),
     );
   }
 
