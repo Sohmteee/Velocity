@@ -348,13 +348,18 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       }
     });
 
-    // Initial fetch on load
-    ref.read(fetchRemoteProvider(widget.project.path));
+    // Initial fetch on load - delay to reduce startup congestion
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted && !_isAutoCommitting && !_isLoading) {
+        ref.read(fetchRemoteProvider(widget.project.path));
+      }
+    });
   }
 
   void _handleFileChange(String path) async {
-    // Skip refresh if auto-committing OR loading (manual commit) to avoid index.lock contention
-    if (_isAutoCommitting || _isLoading) {
+    // Skip refresh if auto-committing, loading, or already refreshing to avoid
+    // index.lock contention and duplicate invalidation cascades
+    if (_isAutoCommitting || _isLoading || _isRefreshing) {
       debugPrint('ProjectScreen: Skipping refresh due to active operation');
       return;
     }
@@ -378,13 +383,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         ref.invalidate(syncStatusProvider(widget.project.path));
       }
     }
-
-    // Also update the key to trigger widget rebuilds if needed
-    if (mounted) {
-      setState(() {
-        _dashboardRefreshKey++;
-      });
-    }
+    // No setState/_dashboardRefreshKey++ here — provider invalidation
+    // naturally triggers rebuilds via ref.watch in ProjectOverview.
   }
 
   Future<void> _handlePush() async {

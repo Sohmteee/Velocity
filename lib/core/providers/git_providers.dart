@@ -157,6 +157,7 @@ final projectStatusProvider = FutureProvider.family<List<String>, String>((
   ref,
   path,
 ) async {
+  ref.keepAlive();
   // Don't watch projectWatcherProvider here - it causes infinite rebuild loops
   // Instead, rely on explicit invalidation when files change
   final gitService = ref.watch(gitServiceProvider);
@@ -167,6 +168,7 @@ final diffStatsProvider = FutureProvider.family<Map<String, dynamic>, String>((
   ref,
   path,
 ) async {
+  ref.keepAlive();
   final gitService = ref.watch(gitServiceProvider);
   return await gitService.getDiffStats(path);
 });
@@ -197,6 +199,7 @@ final currentBranchProvider = FutureProvider.family<String, String>((
   ref,
   path,
 ) async {
+  ref.keepAlive();
   final gitService = ref.watch(gitServiceProvider);
   return await gitService.getCurrentBranch(path);
 });
@@ -411,29 +414,31 @@ final sortedProjectsProvider = FutureProvider<List<Project>>((ref) async {
   ref.keepAlive(); // Cache results to avoid re-sorting on every rebuild
   final projects = ref.watch(recentProjectsProvider);
 
-  // Fetch commit dates in parallel with timeout
-  final futures = projects.map((project) async {
-    try {
-      // Use a timeout to prevent slow repos from blocking
-      final commits = await ref
-          .watch(recentCommitsProvider(project.path).future)
-          .timeout(
-            const Duration(seconds: 10),
-            onTimeout: () => <Map<String, String>>[],
-          );
-      final date = commits.isNotEmpty && commits.first['date'] != null
-          ? DateTime.parse(commits.first['date']!)
-          : DateTime.fromMillisecondsSinceEpoch(0);
-      return MapEntry(project, date);
-    } catch (_) {
-      return MapEntry(project, DateTime.fromMillisecondsSinceEpoch(0));
-    }
-  });
+  // Fetch commit dates in batches of 3 to avoid thundering herd
+  final results = <MapEntry<Project, DateTime>>[];
+  for (var i = 0; i < projects.length; i += 3) {
+    final batch = projects.skip(i).take(3);
+    final batchResults = await Future.wait(batch.map((project) async {
+      try {
+        final commits = await ref
+            .watch(recentCommitsProvider(project.path).future)
+            .timeout(
+              const Duration(seconds: 5),
+              onTimeout: () => <Map<String, String>>[],
+            );
+        final date = commits.isNotEmpty && commits.first['date'] != null
+            ? DateTime.parse(commits.first['date']!)
+            : DateTime.fromMillisecondsSinceEpoch(0);
+        return MapEntry(project, date);
+      } catch (_) {
+        return MapEntry(project, DateTime.fromMillisecondsSinceEpoch(0));
+      }
+    }));
+    results.addAll(batchResults);
+  }
 
-  final results = await Future.wait(futures);
-  final sorted = results.toList()..sort((a, b) => b.value.compareTo(a.value));
-
-  return sorted.map((e) => e.key).toList();
+  results.sort((a, b) => b.value.compareTo(a.value));
+  return results.map((e) => e.key).toList();
 });
 
 // Recent Projects Management

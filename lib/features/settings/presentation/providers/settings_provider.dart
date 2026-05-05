@@ -62,6 +62,10 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     // We use the stream directly since the AuthService provider doesn't rebuild on user changes
     final authService = ref.read(authServiceProvider);
     _authSubscription = authService.authStateChanges.listen((user) {
+      // Don't react to auth changes until settings have loaded from storage.
+      // Otherwise, the default isPro:false triggers a false "downgrade" cascade.
+      if (!_initCompleter.isCompleted) return;
+
       debugPrint(
         'Settings: Auth stream changed. user: ${user?.displayName}, isPro: ${user?.isPro}, state.isPro: ${state.isPro}',
       );
@@ -104,6 +108,7 @@ class SettingsNotifier extends Notifier<SettingsModel> {
   /// Syncs the isPro status from the current authenticated user
   /// If no user is authenticated, resets to free (isPro = false)
   void _syncProStatusFromAuth() {
+    if (!_initCompleter.isCompleted) return;
     final currentUser = ref.read(authServiceProvider).currentUser;
     debugPrint(
       'Settings: Checking current auth user for isPro sync. User: ${currentUser?.displayName}, isPro: ${currentUser?.isPro}',

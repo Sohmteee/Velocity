@@ -7,6 +7,7 @@ import 'package:git2dart/git2dart.dart';
 // ignore: unused_import
 import 'package:velocity/core/utils/dll_init.dart';
 import 'package:velocity/core/utils/mutex.dart';
+import 'package:velocity/core/utils/semaphore.dart';
 
 /// Exception thrown when Git detects a repository ownership mismatch.
 class GitDubiousOwnershipException implements Exception {
@@ -26,18 +27,24 @@ class GitDubiousOwnershipException implements Exception {
 /// No subprocess spawning - all operations are in-memory.
 class GitService {
   final _commitController = StreamController<String>.broadcast();
-  final _lock = Mutex();
+  final _lock = ReadWriteMutex();
 
-  /// Cache of open repositories for performance (LRU-style with max 5 repos)
+  /// Limits concurrent git subprocess spawns to avoid overwhelming the OS.
+  final _processSemaphore = Semaphore(3);
+
+  /// Cache of open repositories for performance (LRU-style).
+  /// Size 12 accommodates typical user setups (6-10 projects) without eviction.
   final Map<String, Repository> _repoCache = {};
   final List<String> _repoCacheOrder = []; // Track access order for LRU
-  static const int _maxCacheSize = 5;
+  static const int _maxCacheSize = 12;
 
   Stream<String> get onCommit => _commitController.stream;
 
   GitService();
 
-  /// Get or open a repository (cached with LRU eviction)
+  /// Get or open a repository (cached with LRU eviction).
+  /// Synchronous — prefer [_getRepoAsync] for non-critical paths to avoid
+  /// blocking the UI isolate on [Repository.open].
   Repository _getRepo(String path) {
     if (_repoCache.containsKey(path)) {
       // Move to end of LRU order (most recently used)
@@ -45,6 +52,35 @@ class GitService {
       _repoCacheOrder.add(path);
       return _repoCache[path]!;
     }
+
+    // Evict oldest if cache is full
+    while (_repoCache.length >= _maxCacheSize && _repoCacheOrder.isNotEmpty) {
+      final oldestPath = _repoCacheOrder.removeAt(0);
+      try {
+        _repoCache[oldestPath]?.free();
+      } catch (_) {}
+      _repoCache.remove(oldestPath);
+      debugPrint('GitService: Evicted cached repo: $oldestPath');
+    }
+
+    final repo = Repository.open(path);
+    _repoCache[path] = repo;
+    _repoCacheOrder.add(path);
+    return repo;
+  }
+
+  /// Async variant of [_getRepo] that yields to the event loop before
+  /// performing the potentially expensive [Repository.open] FFI call.
+  /// This prevents the UI from freezing when a cache miss occurs.
+  Future<Repository> _getRepoAsync(String path) async {
+    if (_repoCache.containsKey(path)) {
+      _repoCacheOrder.remove(path);
+      _repoCacheOrder.add(path);
+      return _repoCache[path]!;
+    }
+
+    // Yield before expensive FFI call so the UI can paint
+    await Future<void>.delayed(Duration.zero);
 
     // Evict oldest if cache is full
     while (_repoCache.length >= _maxCacheSize && _repoCacheOrder.isNotEmpty) {
@@ -85,7 +121,7 @@ class GitService {
 
   /// Initialize a new git repository
   Future<String> init(String path) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         // Close any existing cached repo for this path
@@ -113,7 +149,7 @@ class GitService {
   /// Stage all changes (git add .)
   /// Uses git CLI because git2dart's status doesn't include untracked files
   Future<String> add(String path) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         debugPrint('GitService: Running git add . in $path');
@@ -163,7 +199,7 @@ class GitService {
   /// Commit staged changes
   /// Uses git CLI for consistency with add() which also uses CLI
   Future<String> commit(String path, String message) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -216,7 +252,7 @@ class GitService {
   /// Note: This currently falls back to Process.run for push operations
   /// as libgit2 push with credential callbacks requires more setup.
   Future<String> push(String path) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final branch = _getCurrentBranchInternal(path);
@@ -306,7 +342,7 @@ class GitService {
   Future<String?> getRemote(String path) async {
     final stopwatch = Stopwatch()..start();
     try {
-      final repo = _getRepo(path);
+      final repo = await _getRepoAsync(path);
 
       // Check if origin remote exists
       if (!repo.remotes.contains('origin')) {
@@ -356,11 +392,8 @@ class GitService {
   Future<String> runGitCommand(List<String> args, String path) async {
     final stopwatch = Stopwatch()..start();
     try {
-      final result = await Process.run(
-        'git',
-        args,
-        workingDirectory: path,
-        runInShell: false,
+      final result = await _processSemaphore.run(
+        () => Process.run('git', args, workingDirectory: path, runInShell: false),
       );
 
       if (result.exitCode != 0) {
@@ -402,7 +435,7 @@ class GitService {
   /// Get current branch name
   Future<String> getCurrentBranch(String path) async {
     final stopwatch = Stopwatch()..start();
-    final result = await _lock.protect(
+    final result = await _lock.protectRead(
       () async => _getCurrentBranchInternal(path),
     );
     stopwatch.stop();
@@ -416,7 +449,7 @@ class GitService {
   Future<bool> hasCommits(String path) async {
     final stopwatch = Stopwatch()..start();
     try {
-      final repo = _getRepo(path);
+      final repo = await _getRepoAsync(path);
       final result = !repo.isEmpty;
       stopwatch.stop();
       debugPrint(
@@ -437,10 +470,10 @@ class GitService {
     String path, {
     int count = 3,
   }) async {
-    return _lock.protect(() async {
+    return _lock.protectRead(() async {
       final stopwatch = Stopwatch()..start();
       try {
-        final repo = _getRepo(path);
+        final repo = await _getRepoAsync(path);
 
         if (repo.isEmpty) {
           stopwatch.stop();
@@ -502,10 +535,10 @@ class GitService {
     int skip = 0,
     String? searchQuery,
   }) async {
-    return _lock.protect(() async {
+    return _lock.protectRead(() async {
       final stopwatch = Stopwatch()..start();
       try {
-        final repo = _getRepo(path);
+        final repo = await _getRepoAsync(path);
 
         if (repo.isEmpty) {
           stopwatch.stop();
@@ -611,10 +644,10 @@ class GitService {
 
   /// Get commit activity (commits per date for the last year)
   Future<Map<String, int>> getCommitActivity(String path) async {
-    return _lock.protect(() async {
+    return _lock.protectRead(() async {
       final stopwatch = Stopwatch()..start();
       try {
-        final repo = _getRepo(path);
+        final repo = await _getRepoAsync(path);
 
         if (repo.isEmpty) {
           stopwatch.stop();
@@ -661,11 +694,13 @@ class GitService {
   Future<List<String>> getStatus(String path) async {
     final stopwatch = Stopwatch()..start();
     try {
-      final result = await Process.run(
-        'git',
-        ['status', '--porcelain'],
-        workingDirectory: path,
-        runInShell: false,
+      final result = await _processSemaphore.run(
+        () => Process.run(
+          'git',
+          ['status', '--porcelain'],
+          workingDirectory: path,
+          runInShell: false,
+        ),
       );
 
       if (result.exitCode != 0) {
@@ -707,11 +742,13 @@ class GitService {
   /// Get all tracked files in the repository using `git ls-files`.
   Future<List<String>> getTrackedFiles(String path) async {
     try {
-      final result = await Process.run(
-        'git',
-        ['ls-files'],
-        workingDirectory: path,
-        runInShell: false,
+      final result = await _processSemaphore.run(
+        () => Process.run(
+          'git',
+          ['ls-files'],
+          workingDirectory: path,
+          runInShell: false,
+        ),
       );
 
       if (result.exitCode != 0) {
@@ -736,11 +773,13 @@ class GitService {
   /// Returns a list of maps with 'name', 'email', 'commits' keys, sorted descending.
   Future<List<Map<String, String>>> getContributorStats(String path) async {
     try {
-      final result = await Process.run(
-        'git',
-        ['shortlog', '-sne', 'HEAD'],
-        workingDirectory: path,
-        runInShell: false,
+      final result = await _processSemaphore.run(
+        () => Process.run(
+          'git',
+          ['shortlog', '-sne', 'HEAD'],
+          workingDirectory: path,
+          runInShell: false,
+        ),
       );
 
       if (result.exitCode != 0) return [];
@@ -776,11 +815,13 @@ class GitService {
     int limit = 15,
   }) async {
     try {
-      final result = await Process.run(
-        'git',
-        ['log', '--name-only', '--pretty=format:', '--diff-filter=ACDMR', '-500'],
-        workingDirectory: path,
-        runInShell: false,
+      final result = await _processSemaphore.run(
+        () => Process.run(
+          'git',
+          ['log', '--name-only', '--pretty=format:', '--diff-filter=ACDMR', '-500'],
+          workingDirectory: path,
+          runInShell: false,
+        ),
       );
 
       if (result.exitCode != 0) return [];
@@ -810,7 +851,7 @@ class GitService {
 
   /// Pull changes from remote
   Future<String> pull(String path) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         // Use Process.run for pull as it handles credentials via git credential manager
@@ -845,7 +886,9 @@ class GitService {
   Future<String> diff(String path) async {
     final stopwatch = Stopwatch()..start();
     try {
-      final repo = _getRepo(path);
+      final repo = await _getRepoAsync(path);
+      // Yield before heavy FFI diff operation
+      await Future<void>.delayed(Duration.zero);
       final diff = Diff.indexToWorkdir(repo: repo, index: repo.index);
       final result = diff.patch;
       stopwatch.stop();
@@ -931,10 +974,13 @@ class GitService {
 
   /// Get diff statistics
   Future<Map<String, dynamic>> getDiffStats(String path) async {
-    return _lock.protect(() async {
+    return _lock.protectRead(() async {
       final stopwatch = Stopwatch()..start();
       try {
-        final repo = _getRepo(path);
+        final repo = await _getRepoAsync(path);
+
+        // Yield before heavy Diff FFI call to keep UI responsive
+        await Future<void>.delayed(Duration.zero);
 
         // Get diff between HEAD and working directory
         Diff diff;
@@ -949,15 +995,18 @@ class GitService {
         final stats = diff.stats;
         final List<Map<String, dynamic>> files = [];
 
+        // Yield after heavy diff computation before iterating deltas
+        if (diff.length > 20) {
+          await Future<void>.delayed(Duration.zero);
+        }
+
         // Get per-file stats
         for (int i = 0; i < diff.length; i++) {
           final delta = diff.deltas.elementAt(i);
-          // Note: libgit2 doesn't provide per-file line stats easily
-          // We can get file paths but line counts require parsing patches
           files.add({
             'file': delta.newFile.path,
-            'insertions': 0, // Would need patch parsing
-            'deletions': 0, // Would need patch parsing
+            'insertions': 0,
+            'deletions': 0,
           });
         }
 
@@ -988,9 +1037,9 @@ class GitService {
 
   /// Check if path is a git repository
   Future<bool> isGitRepo(String path) async {
-    // First do a fast check for .git directory
+    // First do a fast async check for .git directory
     final gitDir = Directory('$path/.git');
-    if (!gitDir.existsSync()) {
+    if (!await gitDir.exists()) {
       return false;
     }
 
@@ -1045,7 +1094,7 @@ class GitService {
   Future<int> getTotalCommitCount(String path) async {
     final stopwatch = Stopwatch()..start();
     try {
-      final repo = _getRepo(path);
+      final repo = await _getRepoAsync(path);
 
       if (repo.isEmpty) {
         stopwatch.stop();
@@ -1058,6 +1107,10 @@ class GitService {
       int count = 0;
       for (final _ in repo.log(oid: repo.head.target)) {
         count++;
+        // Yield every 500 commits to keep the UI responsive on large repos
+        if (count % 500 == 0) {
+          await Future<void>.delayed(Duration.zero);
+        }
       }
       stopwatch.stop();
       debugPrint(
@@ -1077,7 +1130,7 @@ class GitService {
   Future<DateTime?> getRepoCreationDate(String path) async {
     final stopwatch = Stopwatch()..start();
     try {
-      final repo = _getRepo(path);
+      final repo = await _getRepoAsync(path);
 
       if (repo.isEmpty) {
         stopwatch.stop();
@@ -1088,6 +1141,7 @@ class GitService {
       }
 
       DateTime? oldestDate;
+      int count = 0;
 
       // Walk through all commits to find the oldest
       for (final commit in repo.log(oid: repo.head.target)) {
@@ -1096,6 +1150,11 @@ class GitService {
         );
         if (oldestDate == null || commitDate.isBefore(oldestDate)) {
           oldestDate = commitDate;
+        }
+        count++;
+        // Yield every 500 commits to keep the UI responsive on large repos
+        if (count % 500 == 0) {
+          await Future<void>.delayed(Duration.zero);
         }
       }
 
@@ -1119,7 +1178,7 @@ class GitService {
 
   /// Stage a single file
   Future<void> stageFile(String repoPath, String filePath) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -1150,7 +1209,7 @@ class GitService {
 
   /// Unstage a single file (remove from index, keep changes in working dir)
   Future<void> unstageFile(String repoPath, String filePath) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -1181,7 +1240,7 @@ class GitService {
 
   /// Discard changes to a tracked file (restore to last committed state)
   Future<void> discardFile(String repoPath, String filePath) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -1233,7 +1292,7 @@ class GitService {
 
   /// Undo last commit (soft reset - keeps changes staged)
   Future<String> undoLastCommit(String repoPath) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -1269,7 +1328,7 @@ class GitService {
 
   /// Stash current changes
   Future<String> stash(String path, {String? message}) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final args = ['stash', 'push', '-u']; // -u includes untracked files
@@ -1308,11 +1367,13 @@ class GitService {
   Future<List<Map<String, String>>> stashList(String path) async {
     final stopwatch = Stopwatch()..start();
     try {
-      final result = await Process.run(
-        'git',
-        ['stash', 'list', '--format=%gd|%s|%cr'],
-        workingDirectory: path,
-        runInShell: false,
+      final result = await _processSemaphore.run(
+        () => Process.run(
+          'git',
+          ['stash', 'list', '--format=%gd|%s|%cr'],
+          workingDirectory: path,
+          runInShell: false,
+        ),
       );
 
       if (result.exitCode != 0) {
@@ -1354,7 +1415,7 @@ class GitService {
 
   /// Pop stash (apply and remove)
   Future<String> stashPop(String path, {int index = 0}) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -1385,7 +1446,7 @@ class GitService {
 
   /// Apply stash (without removing)
   Future<String> stashApply(String path, {int index = 0}) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -1417,7 +1478,7 @@ class GitService {
 
   /// Drop a stash
   Future<void> stashDrop(String path, {int index = 0}) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -1454,11 +1515,13 @@ class GitService {
   Future<Map<String, List<String>>> listBranches(String path) async {
     final stopwatch = Stopwatch()..start();
     try {
-      final result = await Process.run(
-        'git',
-        ['branch', '-a'],
-        workingDirectory: path,
-        runInShell: false,
+      final result = await _processSemaphore.run(
+        () => Process.run(
+          'git',
+          ['branch', '-a'],
+          workingDirectory: path,
+          runInShell: false,
+        ),
       );
 
       if (result.exitCode != 0) {
@@ -1506,7 +1569,7 @@ class GitService {
 
   /// Switch to an existing branch
   Future<String> switchBranch(String path, String branchName) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -1541,7 +1604,7 @@ class GitService {
 
   /// Create and switch to a new branch
   Future<String> createBranch(String path, String branchName) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -1576,7 +1639,7 @@ class GitService {
 
   /// Merge a branch into the current branch
   Future<String> merge(String path, String branchName) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -1628,7 +1691,7 @@ class GitService {
     String branchName, {
     bool force = false,
   }) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
         final result = await Process.run(
@@ -1692,7 +1755,7 @@ class GitService {
 
   /// Accept "ours" version for a specific file.
   Future<void> acceptOurs(String repoPath, String filePath) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final result = await Process.run(
         'git',
         ['checkout', '--ours', filePath],
@@ -1714,7 +1777,7 @@ class GitService {
 
   /// Accept "theirs" version for a specific file.
   Future<void> acceptTheirs(String repoPath, String filePath) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final result = await Process.run(
         'git',
         ['checkout', '--theirs', filePath],
@@ -1740,7 +1803,7 @@ class GitService {
     String filePath,
     String content,
   ) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final file = File('$repoPath/$filePath');
       await file.writeAsString(content);
       await Process.run(
@@ -1754,7 +1817,7 @@ class GitService {
 
   /// Abort an in-progress merge.
   Future<void> abortMerge(String path) async {
-    return _lock.protect(() async {
+    return _lock.protectWrite(() async {
       final result = await Process.run(
         'git',
         ['merge', '--abort'],

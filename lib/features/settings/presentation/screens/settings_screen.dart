@@ -222,7 +222,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     ref.listen<int>(settingsTabProvider, (previous, next) {
       if (next != 0 && _tabController.index != next) {
         _tabController.animateTo(next.clamp(0, _tabLabels.length - 1));
-        ref.read(settingsTabProvider.notifier).set(0);
+        // Defer provider modification to avoid "modified while building" error
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          ref.read(settingsTabProvider.notifier).set(0);
+        });
       }
     });
 
