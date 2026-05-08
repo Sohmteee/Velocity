@@ -9,6 +9,8 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
+import 'package:velocity/core/services/github_auth_service.dart';
+import 'package:velocity/features/auth/presentation/widgets/device_flow_dialog.dart';
 import 'package:velocity/features/dashboard/presentation/providers/connect_to_github_provider.dart';
 import 'package:velocity/features/dashboard/presentation/providers/project_initialization_provider.dart';
 
@@ -205,7 +207,12 @@ class _ConnectToGithubScreenState extends ConsumerState<ConnectToGithubScreen>
                             child: ElevatedButton.icon(
                               onPressed: () => ref
                                   .read(connectToGithubProvider.notifier)
-                                  .connect(),
+                                  .connect(
+                                    acquireToken: () => runDeviceFlow(
+                                      context,
+                                      ref.read(gitHubAuthServiceProvider),
+                                    ),
+                                  ),
                               icon: SvgPicture.asset(
                                 'assets/svg/github.svg',
                                 width: 20.sp,

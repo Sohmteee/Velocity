@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:velocity/core/config/paywall_config.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/services/firestore_service.dart';
 import 'package:velocity/core/services/flutterwave_service.dart';
@@ -26,7 +27,8 @@ class ProfileScreen extends ConsumerWidget {
     final userAsync = ref.watch(authStateProvider);
     final user = userAsync.value;
     final settings = ref.watch(settingsProvider);
-    final isPro = settings.isPro;
+    // When paywall is off, treat every user as Pro for display purposes.
+    final isPro = isProUnlocked(settings);
 
     if (user == null) {
       return Center(

@@ -10,6 +10,7 @@ import 'package:velocity/core/services/github_api_service.dart';
 import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/auth/presentation/widgets/device_flow_dialog.dart';
 import 'package:velocity/features/dashboard/domain/models/dashboard_tab.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
@@ -54,12 +55,12 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
 
     try {
       final authService = ref.read(gitHubAuthServiceProvider);
-      final token = await authService.authenticate();
+      final token = await runDeviceFlow(context, authService);
       if (token != null) {
         await _loadRepos();
       } else {
         setState(() {
-          _error = 'Authentication failed';
+          _error = 'Authentication cancelled';
         });
       }
     } catch (e) {

@@ -660,6 +660,10 @@ class GitService {
         final oneYearAgo = DateTime.now().subtract(const Duration(days: 365));
         final Map<String, int> activity = {};
 
+        // Walk the log in a tight FFI loop — yield to the event loop every
+        // 100 iterations so a 1k-commit repo doesn't stall the UI long
+        // enough for Windows to flag the app "Not Responding".
+        var processed = 0;
         for (final commit in repo.log(oid: repo.head.target)) {
           final commitDate = DateTime.fromMillisecondsSinceEpoch(
             commit.time * 1000,
@@ -672,6 +676,10 @@ class GitService {
           final dateStr =
               '${commitDate.year}-${commitDate.month.toString().padLeft(2, '0')}-${commitDate.day.toString().padLeft(2, '0')}';
           activity[dateStr] = (activity[dateStr] ?? 0) + 1;
+
+          if (++processed % 100 == 0) {
+            await Future<void>.delayed(Duration.zero);
+          }
         }
 
         stopwatch.stop();

@@ -922,7 +922,7 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              if (headerAction != null) headerAction,
+              ?headerAction,
             ],
           ),
           16.sH,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:velocity/core/config/paywall_config.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/auth/presentation/widgets/pro_features_dialog.dart';
@@ -12,8 +13,9 @@ class ProUpsellCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // No paywall in this build → no upsell. Otherwise hide once Pro.
+    if (!PaywallConfig.enabled) return const SizedBox.shrink();
     final isPro = ref.watch(settingsProvider.select((s) => s.isPro));
-
     if (isPro) return const SizedBox.shrink();
 
     return Container(

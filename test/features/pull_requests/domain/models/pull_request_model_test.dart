@@ -52,7 +52,7 @@ void main() {
   });
 
   group('PullRequestModel.fromJson', () {
-    Map<String, dynamic> _validJson() => {
+    Map<String, dynamic> validJson() => {
           'number': 42,
           'title': 'Fix bug',
           'state': 'open',
@@ -82,7 +82,7 @@ void main() {
         };
 
     test('parses complete valid JSON', () {
-      final pr = PullRequestModel.fromJson(_validJson());
+      final pr = PullRequestModel.fromJson(validJson());
       expect(pr.number, 42);
       expect(pr.title, 'Fix bug');
       expect(pr.state, PrState.open);
@@ -103,7 +103,7 @@ void main() {
     });
 
     test('determines state as merged when merged_at is present', () {
-      final json = _validJson()
+      final json = validJson()
         ..['state'] = 'closed'
         ..['merged_at'] = '2024-06-03T12:00:00Z';
       final pr = PullRequestModel.fromJson(json);
@@ -112,7 +112,7 @@ void main() {
     });
 
     test('determines state as closed when state=closed and no merged_at', () {
-      final json = _validJson()
+      final json = validJson()
         ..['state'] = 'closed'
         ..['merged_at'] = null;
       final pr = PullRequestModel.fromJson(json);
@@ -120,84 +120,84 @@ void main() {
     });
 
     test('determines state as open when state=open', () {
-      final json = _validJson()..['state'] = 'open';
+      final json = validJson()..['state'] = 'open';
       final pr = PullRequestModel.fromJson(json);
       expect(pr.state, PrState.open);
     });
 
     test('defaults title to empty string when null', () {
-      final json = _validJson()..['title'] = null;
+      final json = validJson()..['title'] = null;
       final pr = PullRequestModel.fromJson(json);
       expect(pr.title, '');
     });
 
     test('handles missing user object', () {
-      final json = _validJson()..['user'] = null;
+      final json = validJson()..['user'] = null;
       final pr = PullRequestModel.fromJson(json);
       expect(pr.author.login, '');
     });
 
     test('parses head.ref for headBranch', () {
-      final pr = PullRequestModel.fromJson(_validJson());
+      final pr = PullRequestModel.fromJson(validJson());
       expect(pr.headBranch, 'feature-branch');
     });
 
     test('parses base.ref for baseBranch', () {
-      final pr = PullRequestModel.fromJson(_validJson());
+      final pr = PullRequestModel.fromJson(validJson());
       expect(pr.baseBranch, 'main');
     });
 
     test('defaults headBranch to empty string when head is null', () {
-      final json = _validJson()..['head'] = null;
+      final json = validJson()..['head'] = null;
       final pr = PullRequestModel.fromJson(json);
       expect(pr.headBranch, '');
     });
 
     test('defaults baseBranch to empty string when base is null', () {
-      final json = _validJson()..['base'] = null;
+      final json = validJson()..['base'] = null;
       final pr = PullRequestModel.fromJson(json);
       expect(pr.baseBranch, '');
     });
 
     test('parses labels array', () {
-      final pr = PullRequestModel.fromJson(_validJson());
+      final pr = PullRequestModel.fromJson(validJson());
       expect(pr.labels.length, 1);
       expect(pr.labels[0].name, 'bug');
       expect(pr.labels[0].color, 'ff0000');
     });
 
     test('handles empty labels', () {
-      final json = _validJson()..['labels'] = [];
+      final json = validJson()..['labels'] = [];
       final pr = PullRequestModel.fromJson(json);
       expect(pr.labels, isEmpty);
     });
 
     test('handles null labels', () {
-      final json = _validJson()..['labels'] = null;
+      final json = validJson()..['labels'] = null;
       final pr = PullRequestModel.fromJson(json);
       expect(pr.labels, isEmpty);
     });
 
     test('parses requested_reviewers', () {
-      final pr = PullRequestModel.fromJson(_validJson());
+      final pr = PullRequestModel.fromJson(validJson());
       expect(pr.reviewers.length, 1);
       expect(pr.reviewers[0].login, 'reviewer1');
     });
 
     test('parses assignees', () {
-      final pr = PullRequestModel.fromJson(_validJson());
+      final pr = PullRequestModel.fromJson(validJson());
       expect(pr.assignees.length, 1);
       expect(pr.assignees[0].login, 'assignee1');
     });
 
     test('defaults comments to 0', () {
-      final json = _validJson()..['comments'] = null;
+      final json = validJson()..['comments'] = null;
       final pr = PullRequestModel.fromJson(json);
       expect(pr.comments, 0);
     });
 
     test('defaults additions/deletions/changedFiles to 0', () {
-      final json = _validJson()
+      final json = validJson()
         ..['additions'] = null
         ..['deletions'] = null
         ..['changed_files'] = null;
@@ -208,24 +208,24 @@ void main() {
     });
 
     test('defaults draft to false', () {
-      final json = _validJson()..['draft'] = null;
+      final json = validJson()..['draft'] = null;
       final pr = PullRequestModel.fromJson(json);
       expect(pr.draft, false);
     });
 
     test('handles null body', () {
-      final json = _validJson()..['body'] = null;
+      final json = validJson()..['body'] = null;
       final pr = PullRequestModel.fromJson(json);
       expect(pr.body, isNull);
     });
 
     test('handles updatedAt parsing', () {
-      final pr = PullRequestModel.fromJson(_validJson());
+      final pr = PullRequestModel.fromJson(validJson());
       expect(pr.updatedAt, DateTime.utc(2024, 6, 2, 12));
     });
 
     test('handles null updatedAt', () {
-      final json = _validJson()..['updated_at'] = null;
+      final json = validJson()..['updated_at'] = null;
       final pr = PullRequestModel.fromJson(json);
       expect(pr.updatedAt, isNull);
     });

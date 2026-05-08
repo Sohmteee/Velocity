@@ -93,7 +93,7 @@ class SnackbarUtils {
     if (errorStr.contains('timeout') || errorStr.contains('timed out')) {
       finalTitle = 'Taking a while?';
       message =
-          'The AI service is taking a bit longer than usual. We’ll try again shortly, but you might want to check your connection just in case.';
+          'The service is taking a bit longer than usual. We’ll try again shortly — check your connection just in case.';
     } else if (errorStr.contains('quota') ||
         errorStr.contains('rate limit') ||
         errorStr.contains('429') ||
@@ -103,17 +103,43 @@ class SnackbarUtils {
           "We've hit a temporary limit with the AI service. A quick break (about a minute) usually fixes this!";
     } else if (errorStr.contains('network') ||
         errorStr.contains('connection') ||
-        errorStr.contains('host')) {
+        errorStr.contains('host') ||
+        errorStr.contains('enotfound') ||
+        errorStr.contains('econnrefused')) {
       finalTitle = 'Network Hiccup';
-      message = 'Looks like we lost connection. Please double-check your internet and try again.';
+      message =
+          'Looks like we lost connection. Please double-check your internet and try again.';
     } else if (errorStr.contains('invalid api key') ||
         errorStr.contains('api_key_invalid') ||
-        errorStr.contains('api key not valid')) {
+        errorStr.contains('api key not valid') ||
+        (errorStr.contains('401') && errorStr.contains('unauthorized'))) {
       finalTitle = 'Key Check Needed';
-      message = 'One of your AI keys seems to be invalid. Please double-check it in Settings.';
-    } else if (errorStr.contains('no ai api keys configured')) {
+      message =
+          'One of your AI keys seems to be invalid. Please double-check it in Settings → AI.';
+    } else if (errorStr.contains('no ai api keys configured') ||
+        errorStr.contains('no active provider')) {
       finalTitle = 'Setup Needed';
-      message = 'You haven’t added any AI API keys yet. Head over to Settings to get started!';
+      message =
+          'You haven’t added any AI API keys yet. Head over to Settings → AI to get started.';
+    }
+    // ----- Git-specific friendly mappings -----
+    else if (errorStr.contains('non-fast-forward') ||
+        errorStr.contains('fetch first')) {
+      finalTitle = 'Push Rejected';
+      message =
+          'The remote has new commits. Pull first, then try pushing again.';
+    } else if (errorStr.contains('authentication failed') ||
+        errorStr.contains('invalid credentials')) {
+      finalTitle = 'GitHub Sign-in Needed';
+      message =
+          'Sign in to GitHub again from the sidebar, or check that your token has push access.';
+    } else if (errorStr.contains('no upstream branch')) {
+      finalTitle = 'Branch Has No Upstream';
+      message =
+          'This branch hasn’t been published yet. Velocity will set the upstream automatically — try again.';
+    } else if (errorStr.contains('nothing to commit')) {
+      finalTitle = 'Nothing to Commit';
+      message = 'There are no staged changes to commit.';
     } else {
       message = exception.toString().replaceAll('Exception: ', '');
     }

@@ -353,7 +353,7 @@ class _RepoStatsScreenState extends ConsumerState<RepoStatsScreen> {
                 ),
               ),
               const Spacer(),
-              if (trailing != null) trailing,
+              ?trailing,
             ],
           ),
           16.sH,

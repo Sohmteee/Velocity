@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/features/ci_cd/domain/models/workflow_run.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
+import 'package:velocity/features/pull_requests/domain/models/pr_comment_model.dart';
 import 'package:velocity/features/pull_requests/domain/models/pull_request_model.dart';
 
 final gitHubApiServiceProvider = Provider<GitHubApiService>((ref) {
@@ -208,6 +209,72 @@ class GitHubApiService {
       // Silently fail — caller shows empty state
     }
 
+    return [];
+  }
+
+  /// Inline review comments threaded into a PR's diff.
+  /// Returns up to 100 — fine for typical PRs.
+  Future<List<PrReviewComment>> getReviewComments(
+    String owner,
+    String repo,
+    int number,
+  ) async {
+    final token = await _authService.getAccessToken();
+    final headers = token != null
+        ? _authHeaders(token)
+        : <String, String>{'Accept': 'application/vnd.github.v3+json'};
+
+    try {
+      final response = await http.get(
+        Uri.https(
+          'api.github.com',
+          '/repos/$owner/$repo/pulls/$number/comments',
+          {'per_page': '100'},
+        ),
+        headers: headers,
+      );
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        return data
+            .map((c) => PrReviewComment.fromJson(c as Map<String, dynamic>))
+            .toList();
+      }
+    } catch (_) {
+      // Caller renders an empty state.
+    }
+    return [];
+  }
+
+  /// Top-level conversation comments on a PR (GitHub treats PRs as issues
+  /// for the conversation tab — these are the *issue* comments).
+  Future<List<PrIssueComment>> getIssueComments(
+    String owner,
+    String repo,
+    int number,
+  ) async {
+    final token = await _authService.getAccessToken();
+    final headers = token != null
+        ? _authHeaders(token)
+        : <String, String>{'Accept': 'application/vnd.github.v3+json'};
+
+    try {
+      final response = await http.get(
+        Uri.https(
+          'api.github.com',
+          '/repos/$owner/$repo/issues/$number/comments',
+          {'per_page': '100'},
+        ),
+        headers: headers,
+      );
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        return data
+            .map((c) => PrIssueComment.fromJson(c as Map<String, dynamic>))
+            .toList();
+      }
+    } catch (_) {
+      // Caller renders an empty state.
+    }
     return [];
   }
 

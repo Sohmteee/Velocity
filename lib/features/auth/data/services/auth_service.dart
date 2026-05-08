@@ -129,19 +129,26 @@ class AuthService {
     }
   }
 
-  Future<void> signInWithGithub() async {
+  /// Sign in to GitHub.
+  ///
+  /// [acquireToken] is the UI-driven token acquisition (typically the device
+  /// flow dialog). When omitted, falls back to the legacy localhost OAuth
+  /// callback for backward compatibility — but new callers should pass it.
+  Future<void> signInWithGithub({
+    Future<String?> Function()? acquireToken,
+  }) async {
     try {
-      final token = await _authService.authenticate();
-        if (token != null) {
-          debugPrint('AuthService: authenticate() successful, checking auth status...');
-          await _checkAuthStatus();
-          if (_currentUser == null) {
-            debugPrint('AuthService: _currentUser is still null after _checkAuthStatus()');
-            throw Exception('Failed to retrieve user profile after successful authentication');
-          }
-        } else {
-          debugPrint('AuthService: authenticate() returned null token');
+      final token = await (acquireToken?.call() ?? _authService.authenticate());
+      if (token != null) {
+        debugPrint('AuthService: token acquired, checking auth status...');
+        await _checkAuthStatus();
+        if (_currentUser == null) {
+          debugPrint('AuthService: _currentUser is still null after _checkAuthStatus()');
+          throw Exception('Failed to retrieve user profile after successful authentication');
         }
+      } else {
+        debugPrint('AuthService: token acquisition returned null (cancelled?)');
+      }
     } catch (e) {
       debugPrint('Sign In Error: $e');
       rethrow;

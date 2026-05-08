@@ -1,8 +1,5 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:velocity/core/services/notification_service.dart';
-import 'package:velocity/features/notifications/domain/models/app_notification.dart';
 
 void main() {
   group('NotificationService construction', () {

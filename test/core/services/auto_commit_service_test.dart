@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:velocity/core/services/auto_commit_service.dart';
 
 void main() {
   group('AutoCommitService._getTruncationLimit', () {
@@ -188,7 +187,7 @@ void main() {
     test('onProjectChange does nothing when timer already running', () {
       // Logic: if _activeTimers.containsKey(path), return early
       final activeTimers = <String, bool>{'path1': true};
-      final path = 'path1';
+      const path = 'path1';
 
       bool startedNewTimer = false;
       if (activeTimers.containsKey(path)) {

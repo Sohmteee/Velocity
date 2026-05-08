@@ -84,41 +84,25 @@ void main() {
   });
 
   group('FlutterwaveService plan selection logic', () {
+    String planFor({required bool isYearly, required bool isNigerian}) =>
+        isYearly
+            ? (isNigerian ? 'yearlyNgn' : 'yearlyUsd')
+            : (isNigerian ? 'monthlyNgn' : 'monthlyUsd');
+
     test('monthly Nigerian selects NGN monthly plan', () {
-      const isYearly = false;
-      const isNigerian = true;
-      // Logic: isYearly ? (isNigerian ? yearlyNgn : yearlyUsd) : (isNigerian ? monthlyNgn : monthlyUsd)
-      final planType = isYearly
-          ? (isNigerian ? 'yearlyNgn' : 'yearlyUsd')
-          : (isNigerian ? 'monthlyNgn' : 'monthlyUsd');
-      expect(planType, 'monthlyNgn');
+      expect(planFor(isYearly: false, isNigerian: true), 'monthlyNgn');
     });
 
     test('monthly international selects USD monthly plan', () {
-      const isYearly = false;
-      const isNigerian = false;
-      final planType = isYearly
-          ? (isNigerian ? 'yearlyNgn' : 'yearlyUsd')
-          : (isNigerian ? 'monthlyNgn' : 'monthlyUsd');
-      expect(planType, 'monthlyUsd');
+      expect(planFor(isYearly: false, isNigerian: false), 'monthlyUsd');
     });
 
     test('yearly Nigerian selects NGN yearly plan', () {
-      const isYearly = true;
-      const isNigerian = true;
-      final planType = isYearly
-          ? (isNigerian ? 'yearlyNgn' : 'yearlyUsd')
-          : (isNigerian ? 'monthlyNgn' : 'monthlyUsd');
-      expect(planType, 'yearlyNgn');
+      expect(planFor(isYearly: true, isNigerian: true), 'yearlyNgn');
     });
 
     test('yearly international selects USD yearly plan', () {
-      const isYearly = true;
-      const isNigerian = false;
-      final planType = isYearly
-          ? (isNigerian ? 'yearlyNgn' : 'yearlyUsd')
-          : (isNigerian ? 'monthlyNgn' : 'monthlyUsd');
-      expect(planType, 'yearlyUsd');
+      expect(planFor(isYearly: true, isNigerian: false), 'yearlyUsd');
     });
   });
 
@@ -148,22 +132,21 @@ void main() {
 
     test('tx_ref format is velocity_userId_timestamp', () {
       const userId = 'abc';
-      final txRef = 'velocity_${userId}_1234567890';
+      const txRef = 'velocity_${userId}_1234567890';
       expect(txRef, 'velocity_abc_1234567890');
     });
   });
 
   group('FlutterwaveService currency selection', () {
+    String currencyFor({required bool isNigerian}) =>
+        isNigerian ? 'NGN' : 'USD';
+
     test('Nigerian users get NGN currency', () {
-      const isNigerian = true;
-      final currency = isNigerian ? 'NGN' : 'USD';
-      expect(currency, 'NGN');
+      expect(currencyFor(isNigerian: true), 'NGN');
     });
 
     test('international users get USD currency', () {
-      const isNigerian = false;
-      final currency = isNigerian ? 'NGN' : 'USD';
-      expect(currency, 'USD');
+      expect(currencyFor(isNigerian: false), 'USD');
     });
   });
 
@@ -181,7 +164,7 @@ void main() {
     test('verify endpoint includes reference', () {
       const baseUrl = 'https://api.flutterwave.com/v3';
       const reference = 'velocity_user_123';
-      final url =
+      const url =
           '$baseUrl/transactions/verify_by_reference?tx_ref=$reference';
       expect(url, contains('tx_ref=velocity_user_123'));
     });
@@ -189,7 +172,7 @@ void main() {
     test('cancel subscription endpoint includes subscriptionId', () {
       const baseUrl = 'https://api.flutterwave.com/v3';
       const subscriptionId = 'sub_123';
-      final url = '$baseUrl/subscriptions/$subscriptionId/cancel';
+      const url = '$baseUrl/subscriptions/$subscriptionId/cancel';
       expect(url, contains('sub_123/cancel'));
     });
   });

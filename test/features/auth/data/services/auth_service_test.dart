@@ -1,12 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:velocity/core/services/firestore_service.dart';
 import 'package:velocity/core/services/github_api_service.dart';
 import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
-import 'package:velocity/features/auth/domain/models/user_model.dart';
 
 class MockGitHubAuthService extends Mock implements GitHubAuthService {}
 

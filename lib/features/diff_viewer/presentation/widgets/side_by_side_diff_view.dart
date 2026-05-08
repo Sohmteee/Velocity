@@ -8,6 +8,7 @@ import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/diff_viewer/domain/models/diff_line.dart';
 import 'package:velocity/features/diff_viewer/domain/utils/diff_parser.dart';
+import 'package:velocity/features/diff_viewer/domain/utils/word_diff.dart';
 import 'package:velocity/features/diff_viewer/presentation/providers/diff_providers.dart';
 
 /// A full-screen overlay that shows a side-by-side diff for a file.
@@ -378,8 +379,13 @@ class _SideBySideDiffViewState extends ConsumerState<SideBySideDiffView> {
                 itemCount: allRows.length,
                 itemExtent: 20.h,
                 itemBuilder: (context, i) {
-                  final (left, _) = allRows[i];
-                  return _buildDiffRow(left, isLeft: true, colors: colors);
+                  final (left, right) = allRows[i];
+                  return _buildDiffRow(
+                    left,
+                    partner: right,
+                    isLeft: true,
+                    colors: colors,
+                  );
                 },
               ),
             ),
@@ -398,8 +404,13 @@ class _SideBySideDiffViewState extends ConsumerState<SideBySideDiffView> {
                 itemCount: allRows.length,
                 itemExtent: 20.h,
                 itemBuilder: (context, i) {
-                  final (_, right) = allRows[i];
-                  return _buildDiffRow(right, isLeft: false, colors: colors);
+                  final (left, right) = allRows[i];
+                  return _buildDiffRow(
+                    right,
+                    partner: left,
+                    isLeft: false,
+                    colors: colors,
+                  );
                 },
               ),
             ),
@@ -411,6 +422,7 @@ class _SideBySideDiffViewState extends ConsumerState<SideBySideDiffView> {
 
   Widget _buildDiffRow(
     DiffLine? line, {
+    DiffLine? partner,
     required bool isLeft,
     required SemanticThemeColors colors,
   }) {
@@ -477,16 +489,11 @@ class _SideBySideDiffViewState extends ConsumerState<SideBySideDiffView> {
           Container(width: 1, color: colors.border.withOpacity(0.5)),
           SizedBox(width: 8.w),
           Expanded(
-            child: Text(
-              line.content,
-              style: TextStyle(
-                fontFamily: GoogleFonts.jetBrainsMono().fontFamily,
-                fontSize: 11.sp,
-                color: textColor,
-                height: 1.4,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.clip,
+            child: _DiffLineText(
+              line: line,
+              partner: partner,
+              isLeft: isLeft,
+              baseColor: textColor,
             ),
           ),
         ],
@@ -500,6 +507,36 @@ class _SideBySideDiffViewState extends ConsumerState<SideBySideDiffView> {
     final allLines = <DiffLine>[];
     for (final hunk in fileDiff.hunks) {
       allLines.addAll(hunk.lines);
+    }
+    // For each line, pre-compute its partner (the matching add for a del,
+    // or matching del for an add) so word-level highlighting can fire.
+    // Pairing is index-by-index inside each consecutive del/add run.
+    final partners = List<DiffLine?>.filled(allLines.length, null);
+    var i = 0;
+    while (i < allLines.length) {
+      if (allLines[i].type != DiffLineType.deletion) {
+        i++;
+        continue;
+      }
+      final delsStart = i;
+      while (i < allLines.length &&
+          allLines[i].type == DiffLineType.deletion) {
+        i++;
+      }
+      final addsStart = i;
+      while (i < allLines.length &&
+          allLines[i].type == DiffLineType.addition) {
+        i++;
+      }
+      final delsEnd = addsStart;
+      final addsEnd = i;
+      final delsLen = delsEnd - delsStart;
+      final addsLen = addsEnd - addsStart;
+      final pair = delsLen < addsLen ? delsLen : addsLen;
+      for (var k = 0; k < pair; k++) {
+        partners[delsStart + k] = allLines[addsStart + k];
+        partners[addsStart + k] = allLines[delsStart + k];
+      }
     }
 
     return SingleChildScrollView(
@@ -599,16 +636,11 @@ class _SideBySideDiffViewState extends ConsumerState<SideBySideDiffView> {
                     ),
                   ),
                   Expanded(
-                    child: Text(
-                      line.content,
-                      style: TextStyle(
-                        fontFamily: GoogleFonts.jetBrainsMono().fontFamily,
-                        fontSize: 11.sp,
-                        color: textColor,
-                        height: 1.4,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.clip,
+                    child: _DiffLineText(
+                      line: line,
+                      partner: partners[i],
+                      isLeft: line.type == DiffLineType.deletion,
+                      baseColor: textColor,
                     ),
                   ),
                 ],
@@ -617,6 +649,78 @@ class _SideBySideDiffViewState extends ConsumerState<SideBySideDiffView> {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Renders a single diff line, highlighting only the *changed tokens* when
+/// the line has a partner on the other side (del↔add).
+///
+/// Falls back to a single-color [Text] for context lines, hunk headers,
+/// or unpaired add/del runs (no partner = whole-line treatment).
+class _DiffLineText extends StatelessWidget {
+  final DiffLine line;
+  final DiffLine? partner;
+  final bool isLeft;
+  final Color baseColor;
+
+  const _DiffLineText({
+    required this.line,
+    required this.partner,
+    required this.isLeft,
+    required this.baseColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final base = TextStyle(
+      fontFamily: GoogleFonts.jetBrainsMono().fontFamily,
+      fontSize: 11.sp,
+      color: baseColor,
+      height: 1.4,
+    );
+
+    final canHighlight = partner != null &&
+        ((line.type == DiffLineType.addition &&
+                partner!.type == DiffLineType.deletion) ||
+            (line.type == DiffLineType.deletion &&
+                partner!.type == DiffLineType.addition));
+
+    if (!canHighlight) {
+      return Text(
+        line.content,
+        style: base,
+        maxLines: 1,
+        overflow: TextOverflow.clip,
+      );
+    }
+
+    final result = isLeft
+        ? wordDiff(line.content, partner!.content).left
+        : wordDiff(partner!.content, line.content).right;
+
+    // Slightly darker / saturated background just for the changed run.
+    final highlight = line.type == DiffLineType.addition
+        ? Colors.green.withOpacity(0.32)
+        : Colors.red.withOpacity(0.32);
+
+    return Text.rich(
+      TextSpan(
+        children: [
+          for (final t in result)
+            TextSpan(
+              text: t.text,
+              style: t.changed
+                  ? base.copyWith(
+                      backgroundColor: highlight,
+                      fontWeight: FontWeight.w600,
+                    )
+                  : base,
+            ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.clip,
     );
   }
 }

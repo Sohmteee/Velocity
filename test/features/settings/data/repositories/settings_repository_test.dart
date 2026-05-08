@@ -280,7 +280,7 @@ void main() {
       when(() => mockSecureStorage.delete(key: any(named: 'key')))
           .thenAnswer((_) async {});
 
-      final settings = SettingsModel(
+      const settings = SettingsModel(
         themeMode: 'Dark',
         openLastProject: false,
         autoCommit: true,
@@ -331,7 +331,7 @@ void main() {
       when(() => mockSecureStorage.delete(key: any(named: 'key')))
           .thenAnswer((_) async {});
 
-      final settings = SettingsModel(
+      const settings = SettingsModel(
         apiConfigs: [
           ApiKeyConfig(key: 'key1', provider: AIProvider.google),
           ApiKeyConfig(key: 'key2', provider: AIProvider.openai),
@@ -359,7 +359,7 @@ void main() {
       when(() => mockSecureStorage.delete(key: any(named: 'key')))
           .thenAnswer((_) async {});
 
-      await repository.saveSettings(SettingsModel());
+      await repository.saveSettings(const SettingsModel());
 
       verify(() => mockSecureStorage.delete(key: 'api_key')).called(1);
       verify(() => mockSecureStorage.delete(key: 'openai_api_key')).called(1);
@@ -375,7 +375,7 @@ void main() {
           .thenAnswer((_) async {});
 
       // Should not throw - handles error gracefully
-      await repository.saveSettings(SettingsModel());
+      await repository.saveSettings(const SettingsModel());
     });
 
     test('saves keyboard shortcuts with prefix', () async {
@@ -387,7 +387,7 @@ void main() {
       when(() => mockSecureStorage.delete(key: any(named: 'key')))
           .thenAnswer((_) async {});
 
-      final settings = SettingsModel(
+      const settings = SettingsModel(
         keyboardShortcuts: {'commit': 'Ctrl+Enter', 'push': 'Ctrl+P'},
       );
 

@@ -312,7 +312,9 @@ class _ActiveProjectItemState extends ConsumerState<_ActiveProjectItem> {
   @override
   Widget build(BuildContext context) {
     final statusAsync = ref.watch(projectStatusProvider(widget.projectPath));
-    final hasChanges = statusAsync.asData?.value.isNotEmpty ?? false;
+    final changeCount = statusAsync.asData?.value.length ?? 0;
+    final hasChanges = changeCount > 0;
+    final changeLabel = changeCount > 99 ? '99+' : changeCount.toString();
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -378,12 +380,27 @@ class _ActiveProjectItemState extends ConsumerState<_ActiveProjectItem> {
                 ),
                 if (hasChanges) ...[
                   8.sW,
-                  Container(
-                    width: 6.sp,
-                    height: 6.sp,
-                    decoration: BoxDecoration(
-                      color: context.semanticColors.primary,
-                      shape: BoxShape.circle,
+                  Tooltip(
+                    message:
+                        '$changeCount uncommitted ${changeCount == 1 ? 'change' : 'changes'}',
+                    child: Container(
+                      constraints: BoxConstraints(minWidth: 18.w),
+                      height: 16.h,
+                      padding: EdgeInsets.symmetric(horizontal: 5.w),
+                      decoration: BoxDecoration(
+                        color: context.semanticColors.primary,
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        changeLabel,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 9.sp,
+                          fontWeight: FontWeight.w700,
+                          height: 1.0,
+                        ),
+                      ),
                     ),
                   ),
                 ],

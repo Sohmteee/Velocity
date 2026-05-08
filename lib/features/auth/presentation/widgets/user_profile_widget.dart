@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:velocity/core/config/paywall_config.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
@@ -23,7 +24,10 @@ class UserProfileWidget extends ConsumerWidget {
     final userAvatarUrl = user?.photoURL ?? '';
     final userName = user?.displayName ?? 'User';
 
-    final isPro = ref.watch(settingsProvider.select((s) => s.isPro));
+    final settingsIsPro =
+        ref.watch(settingsProvider.select((s) => s.isPro));
+    // When paywall is off, every user reads as Pro everywhere.
+    final isPro = !PaywallConfig.enabled || settingsIsPro;
 
     if (!isLoggedIn) {
       return InkWell(

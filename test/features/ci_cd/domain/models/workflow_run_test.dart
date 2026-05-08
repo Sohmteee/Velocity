@@ -23,7 +23,7 @@ void main() {
   });
 
   group('WorkflowRun.fromJson', () {
-    Map<String, dynamic> _validJson() => {
+    Map<String, dynamic> validJson() => {
           'id': 123,
           'name': 'CI Build',
           'head_branch': 'main',
@@ -39,7 +39,7 @@ void main() {
         };
 
     test('parses complete valid JSON', () {
-      final run = WorkflowRun.fromJson(_validJson());
+      final run = WorkflowRun.fromJson(validJson());
       expect(run.id, 123);
       expect(run.name, 'CI Build');
       expect(run.headBranch, 'main');
@@ -55,131 +55,131 @@ void main() {
     });
 
     test('defaults name to Workflow when null', () {
-      final json = _validJson()..['name'] = null;
+      final json = validJson()..['name'] = null;
       final run = WorkflowRun.fromJson(json);
       expect(run.name, 'Workflow');
     });
 
     test('defaults headBranch to empty string when null', () {
-      final json = _validJson()..['head_branch'] = null;
+      final json = validJson()..['head_branch'] = null;
       final run = WorkflowRun.fromJson(json);
       expect(run.headBranch, '');
     });
 
     test('defaults event to empty string when null', () {
-      final json = _validJson()..['event'] = null;
+      final json = validJson()..['event'] = null;
       final run = WorkflowRun.fromJson(json);
       expect(run.event, '');
     });
 
     test('defaults htmlUrl to empty string when null', () {
-      final json = _validJson()..['html_url'] = null;
+      final json = validJson()..['html_url'] = null;
       final run = WorkflowRun.fromJson(json);
       expect(run.htmlUrl, '');
     });
 
     test('defaults runNumber to 0 when null', () {
-      final json = _validJson()..['run_number'] = null;
+      final json = validJson()..['run_number'] = null;
       final run = WorkflowRun.fromJson(json);
       expect(run.runNumber, 0);
     });
 
     test('extracts headCommitMessage from nested head_commit.message', () {
-      final run = WorkflowRun.fromJson(_validJson());
+      final run = WorkflowRun.fromJson(validJson());
       expect(run.headCommitMessage, 'Fix tests');
     });
 
     test('handles null head_commit gracefully', () {
-      final json = _validJson()..['head_commit'] = null;
+      final json = validJson()..['head_commit'] = null;
       final run = WorkflowRun.fromJson(json);
       expect(run.headCommitMessage, isNull);
     });
 
     test('handles null updated_at', () {
-      final json = _validJson()..['updated_at'] = null;
+      final json = validJson()..['updated_at'] = null;
       final run = WorkflowRun.fromJson(json);
       expect(run.updatedAt, isNull);
     });
 
     // Status parsing
     test('parses status "queued" correctly', () {
-      final json = _validJson()..['status'] = 'queued';
+      final json = validJson()..['status'] = 'queued';
       expect(WorkflowRun.fromJson(json).status, RunStatus.queued);
     });
 
     test('parses status "waiting" as queued', () {
-      final json = _validJson()..['status'] = 'waiting';
+      final json = validJson()..['status'] = 'waiting';
       expect(WorkflowRun.fromJson(json).status, RunStatus.queued);
     });
 
     test('parses status "pending" as queued', () {
-      final json = _validJson()..['status'] = 'pending';
+      final json = validJson()..['status'] = 'pending';
       expect(WorkflowRun.fromJson(json).status, RunStatus.queued);
     });
 
     test('parses status "requested" as queued', () {
-      final json = _validJson()..['status'] = 'requested';
+      final json = validJson()..['status'] = 'requested';
       expect(WorkflowRun.fromJson(json).status, RunStatus.queued);
     });
 
     test('parses status "in_progress" as inProgress', () {
-      final json = _validJson()..['status'] = 'in_progress';
+      final json = validJson()..['status'] = 'in_progress';
       expect(WorkflowRun.fromJson(json).status, RunStatus.inProgress);
     });
 
     test('parses unknown status as completed', () {
-      final json = _validJson()..['status'] = 'anything_else';
+      final json = validJson()..['status'] = 'anything_else';
       expect(WorkflowRun.fromJson(json).status, RunStatus.completed);
     });
 
     test('parses null status as completed', () {
-      final json = _validJson()..['status'] = null;
+      final json = validJson()..['status'] = null;
       expect(WorkflowRun.fromJson(json).status, RunStatus.completed);
     });
 
     // Conclusion parsing
     test('parses conclusion "success"', () {
-      final json = _validJson()..['conclusion'] = 'success';
+      final json = validJson()..['conclusion'] = 'success';
       expect(WorkflowRun.fromJson(json).conclusion, RunConclusion.success);
     });
 
     test('parses conclusion "failure"', () {
-      final json = _validJson()..['conclusion'] = 'failure';
+      final json = validJson()..['conclusion'] = 'failure';
       expect(WorkflowRun.fromJson(json).conclusion, RunConclusion.failure);
     });
 
     test('parses conclusion "cancelled"', () {
-      final json = _validJson()..['conclusion'] = 'cancelled';
+      final json = validJson()..['conclusion'] = 'cancelled';
       expect(WorkflowRun.fromJson(json).conclusion, RunConclusion.cancelled);
     });
 
     test('parses conclusion "skipped"', () {
-      final json = _validJson()..['conclusion'] = 'skipped';
+      final json = validJson()..['conclusion'] = 'skipped';
       expect(WorkflowRun.fromJson(json).conclusion, RunConclusion.skipped);
     });
 
     test('parses conclusion "timed_out" as timedOut', () {
-      final json = _validJson()..['conclusion'] = 'timed_out';
+      final json = validJson()..['conclusion'] = 'timed_out';
       expect(WorkflowRun.fromJson(json).conclusion, RunConclusion.timedOut);
     });
 
     test('parses conclusion "action_required" as actionRequired', () {
-      final json = _validJson()..['conclusion'] = 'action_required';
+      final json = validJson()..['conclusion'] = 'action_required';
       expect(WorkflowRun.fromJson(json).conclusion, RunConclusion.actionRequired);
     });
 
     test('parses conclusion "neutral"', () {
-      final json = _validJson()..['conclusion'] = 'neutral';
+      final json = validJson()..['conclusion'] = 'neutral';
       expect(WorkflowRun.fromJson(json).conclusion, RunConclusion.neutral);
     });
 
     test('parses null conclusion as null', () {
-      final json = _validJson()..['conclusion'] = null;
+      final json = validJson()..['conclusion'] = null;
       expect(WorkflowRun.fromJson(json).conclusion, isNull);
     });
 
     test('parses unknown conclusion as unknown', () {
-      final json = _validJson()..['conclusion'] = 'some_new_value';
+      final json = validJson()..['conclusion'] = 'some_new_value';
       expect(WorkflowRun.fromJson(json).conclusion, RunConclusion.unknown);
     });
   });

@@ -6,6 +6,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/pull_requests/domain/models/pr_comment_model.dart';
 import 'package:velocity/features/pull_requests/domain/models/pull_request_model.dart';
 import 'package:velocity/features/pull_requests/presentation/providers/pull_request_providers.dart';
 
@@ -227,11 +228,18 @@ class PullRequestsPanel extends ConsumerWidget {
       padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
       itemCount: prs.length,
       separatorBuilder: (_, _) => 8.sH,
-      itemBuilder: (context, index) => _buildPrItem(context, prs[index]),
+      itemBuilder: (context, index) =>
+          _PrTile(projectPath: projectPath, pr: prs[index]),
     );
   }
 
-  Widget _buildPrItem(BuildContext context, PullRequestModel pr) {
+  Widget _buildPrItem(
+    BuildContext context,
+    PullRequestModel pr, {
+    bool expanded = false,
+    VoidCallback? onToggle,
+    Widget? expandedBody,
+  }) {
     final colors = context.semanticColors;
 
     final (stateColor, stateIcon) = switch (pr.state) {
@@ -243,7 +251,7 @@ class PullRequestsPanel extends ConsumerWidget {
     };
 
     return InkWell(
-      onTap: () => _openUrl(pr.htmlUrl),
+      onTap: onToggle ?? () => _openUrl(pr.htmlUrl),
       borderRadius: BorderRadius.circular(10.r),
       child: Container(
         padding: EdgeInsets.all(14.r),
@@ -429,13 +437,36 @@ class PullRequestsPanel extends ConsumerWidget {
                   ),
                 ),
                 8.sW,
+                // External link button — kept clickable so opening on GitHub
+                // is still one tap away.
+                IconButton(
+                  iconSize: 14.sp,
+                  padding: EdgeInsets.all(4.w),
+                  constraints: const BoxConstraints(),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _openUrl(pr.htmlUrl),
+                  tooltip: 'Open on GitHub',
+                  icon: Icon(
+                    Iconsax.export_3,
+                    color: colors.textSecondary,
+                  ),
+                ),
+                4.sW,
                 Icon(
-                  Iconsax.export_3,
+                  expanded
+                      ? Iconsax.arrow_up_2_copy
+                      : Iconsax.arrow_down_1_copy,
                   size: 14.sp,
                   color: colors.textSecondary,
                 ),
               ],
             ),
+            if (expanded && expandedBody != null) ...[
+              12.sH,
+              Divider(height: 1, color: colors.border),
+              12.sH,
+              expandedBody,
+            ],
           ],
         ),
       ),
@@ -473,5 +504,440 @@ class PullRequestsPanel extends ConsumerWidget {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     }
+  }
+}
+
+/// Stateful tile that toggles to reveal the PR description, conversation
+/// comments, and inline review comments. Comments are fetched on first
+/// expand and kept by Riverpod.
+class _PrTile extends ConsumerStatefulWidget {
+  final String projectPath;
+  final PullRequestModel pr;
+
+  const _PrTile({required this.projectPath, required this.pr});
+
+  @override
+  ConsumerState<_PrTile> createState() => _PrTileState();
+}
+
+class _PrTileState extends ConsumerState<_PrTile> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    // Reach into the parent panel to reuse its tile renderer (so layout
+    // tweaks stay in one place).
+    final panel = context.findAncestorWidgetOfExactType<PullRequestsPanel>();
+    final pr = widget.pr;
+
+    return _PullRequestsPanelInternalTileBuilder(
+      panel: panel,
+      pr: pr,
+      expanded: _expanded,
+      onToggle: () => setState(() => _expanded = !_expanded),
+      expandedBody: _expanded
+          ? _PrExpandedBody(
+              projectPath: widget.projectPath,
+              pr: pr,
+            )
+          : null,
+    );
+  }
+}
+
+/// Tiny shim widget that calls into [PullRequestsPanel._buildPrItem] with the
+/// expanded params. Keeps the rendering logic in the panel where the
+/// existing styles live.
+class _PullRequestsPanelInternalTileBuilder extends StatelessWidget {
+  final PullRequestsPanel? panel;
+  final PullRequestModel pr;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final Widget? expandedBody;
+
+  const _PullRequestsPanelInternalTileBuilder({
+    required this.panel,
+    required this.pr,
+    required this.expanded,
+    required this.onToggle,
+    required this.expandedBody,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (panel != null) {
+      return panel!._buildPrItem(
+        context,
+        pr,
+        expanded: expanded,
+        onToggle: onToggle,
+        expandedBody: expandedBody,
+      );
+    }
+    // Fallback (panel not in tree — shouldn't happen): a minimal tile.
+    return ListTile(title: Text(pr.title), subtitle: Text('#${pr.number}'));
+  }
+}
+
+/// Body shown beneath the PR title when expanded — description + comments.
+class _PrExpandedBody extends ConsumerWidget {
+  final String projectPath;
+  final PullRequestModel pr;
+
+  const _PrExpandedBody({required this.projectPath, required this.pr});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.semanticColors;
+    final commentsAsync = ref.watch(
+      prCommentsProvider(PrCommentsKey(projectPath, pr.number)),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Description
+        if ((pr.body ?? '').trim().isNotEmpty) ...[
+          Text(
+            'Description',
+            style: GoogleFonts.lexend(
+              color: colors.textSecondary,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+            ),
+          ),
+          6.sH,
+          Container(
+            padding: EdgeInsets.all(10.w),
+            decoration: BoxDecoration(
+              color: colors.background,
+              borderRadius: BorderRadius.circular(8.r),
+              border: Border.all(color: colors.border),
+            ),
+            child: SelectableText(
+              pr.body!.trim(),
+              style: GoogleFonts.lexend(
+                color: colors.textPrimary,
+                fontSize: 12.sp,
+                height: 1.5,
+              ),
+            ),
+          ),
+          12.sH,
+        ],
+
+        // Comments
+        commentsAsync.when(
+          loading: () => Padding(
+            padding: EdgeInsets.symmetric(vertical: 12.h),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 14.sp,
+                  height: 14.sp,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colors.primary,
+                  ),
+                ),
+                10.sW,
+                Text(
+                  'Loading comments…',
+                  style: GoogleFonts.lexend(
+                    color: colors.textSecondary,
+                    fontSize: 12.sp,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          error: (e, _) => Text(
+            'Couldn\'t load comments: $e',
+            style: GoogleFonts.lexend(
+              color: Colors.red.shade400,
+              fontSize: 12.sp,
+            ),
+          ),
+          data: (bundle) =>
+              _CommentsSection(conversation: bundle.conversation, review: bundle.review),
+        ),
+      ],
+    );
+  }
+}
+
+/// Renders the conversation comments + inline review comments grouped per file.
+class _CommentsSection extends StatelessWidget {
+  final List<PrIssueComment> conversation;
+  final List<PrReviewComment> review;
+
+  const _CommentsSection({required this.conversation, required this.review});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.semanticColors;
+    final total = conversation.length + review.length;
+
+    if (total == 0) {
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: 8.h),
+        child: Row(
+          children: [
+            Icon(Iconsax.message, size: 14.sp, color: colors.textSecondary),
+            8.sW,
+            Text(
+              'No comments yet.',
+              style: GoogleFonts.lexend(
+                color: colors.textSecondary,
+                fontSize: 12.sp,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Group review comments by file path.
+    final inlineByFile = <String, List<PrReviewComment>>{};
+    for (final c in review) {
+      inlineByFile.putIfAbsent(c.path, () => []).add(c);
+    }
+    for (final list in inlineByFile.values) {
+      list.sort((a, b) {
+        final aLine = a.line ?? a.originalLine ?? 0;
+        final bLine = b.line ?? b.originalLine ?? 0;
+        final byLine = aLine.compareTo(bLine);
+        return byLine != 0 ? byLine : a.id.compareTo(b.id);
+      });
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (conversation.isNotEmpty) ...[
+          Text(
+            'Conversation',
+            style: GoogleFonts.lexend(
+              color: colors.textSecondary,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+            ),
+          ),
+          8.sH,
+          ...conversation.map((c) => _IssueCommentTile(comment: c)),
+          12.sH,
+        ],
+        if (inlineByFile.isNotEmpty) ...[
+          Text(
+            'Inline review comments',
+            style: GoogleFonts.lexend(
+              color: colors.textSecondary,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+            ),
+          ),
+          8.sH,
+          ...inlineByFile.entries
+              .map((e) => _FileReviewBlock(file: e.key, comments: e.value)),
+        ],
+      ],
+    );
+  }
+}
+
+class _IssueCommentTile extends StatelessWidget {
+  final PrIssueComment comment;
+  const _IssueCommentTile({required this.comment});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.semanticColors;
+    return Container(
+      margin: EdgeInsets.only(bottom: 8.h),
+      padding: EdgeInsets.all(10.w),
+      decoration: BoxDecoration(
+        color: colors.background,
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 9.r,
+                foregroundImage: NetworkImage(comment.userAvatarUrl),
+                onForegroundImageError: (_, _) {},
+                backgroundColor: colors.hoverBackground,
+              ),
+              8.sW,
+              Text(
+                comment.userLogin,
+                style: GoogleFonts.lexend(
+                  color: colors.textPrimary,
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              8.sW,
+              Text(
+                'commented ${timeago.format(comment.createdAt)}',
+                style: GoogleFonts.lexend(
+                  color: colors.textSecondary,
+                  fontSize: 11.sp,
+                ),
+              ),
+            ],
+          ),
+          8.sH,
+          SelectableText(
+            comment.body,
+            style: GoogleFonts.lexend(
+              color: colors.textPrimary,
+              fontSize: 12.sp,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FileReviewBlock extends StatelessWidget {
+  final String file;
+  final List<PrReviewComment> comments;
+  const _FileReviewBlock({required this.file, required this.comments});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.semanticColors;
+    return Container(
+      margin: EdgeInsets.only(bottom: 8.h),
+      decoration: BoxDecoration(
+        color: colors.background,
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // File header
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+            decoration: BoxDecoration(
+              color: colors.hoverBackground,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(8.r),
+                topRight: Radius.circular(8.r),
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    file,
+                    style: GoogleFonts.sourceCodePro(
+                      color: colors.textPrimary,
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${comments.length} ${comments.length == 1 ? 'comment' : 'comments'}',
+                  style: GoogleFonts.lexend(
+                    color: colors.textSecondary,
+                    fontSize: 10.sp,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Comments
+          ...comments.asMap().entries.map((e) {
+            final idx = e.key;
+            final c = e.value;
+            return Container(
+              padding: EdgeInsets.all(10.w),
+              decoration: BoxDecoration(
+                border: idx == 0
+                    ? null
+                    : Border(top: BorderSide(color: colors.border)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 8.r,
+                        foregroundImage: NetworkImage(c.userAvatarUrl),
+                        onForegroundImageError: (_, _) {},
+                        backgroundColor: colors.hoverBackground,
+                      ),
+                      6.sW,
+                      Text(
+                        c.userLogin,
+                        style: GoogleFonts.lexend(
+                          color: colors.textPrimary,
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      8.sW,
+                      Text(
+                        '· ${c.lineLabel} · ${timeago.format(c.createdAt)}',
+                        style: GoogleFonts.lexend(
+                          color: colors.textSecondary,
+                          fontSize: 10.sp,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (c.diffHunk.isNotEmpty) ...[
+                    6.sH,
+                    Container(
+                      width: double.infinity,
+                      constraints: BoxConstraints(maxHeight: 120.h),
+                      padding: EdgeInsets.all(8.w),
+                      decoration: BoxDecoration(
+                        color: colors.background,
+                        borderRadius: BorderRadius.circular(6.r),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Text(
+                          c.diffHunk,
+                          style: GoogleFonts.sourceCodePro(
+                            color: colors.textSecondary,
+                            fontSize: 10.sp,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  6.sH,
+                  SelectableText(
+                    c.body,
+                    style: GoogleFonts.lexend(
+                      color: colors.textPrimary,
+                      fontSize: 12.sp,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
   }
 }

@@ -25,71 +25,43 @@ void main() {
   group('HttpFirestoreService._toFirestoreValue', () {
     // We test the conversion logic patterns (private methods tested via behavior)
 
-    test('null converts to nullValue', () {
-      // Logic: if value == null -> {'nullValue': null}
-      dynamic value;
-      Map<String, dynamic> result;
-      if (value == null) {
-        result = {'nullValue': null};
-      } else {
-        result = {};
+    Map<String, dynamic> toFirestoreValue(Object? value) {
+      if (value == null) return {'nullValue': null};
+      if (value is bool) return {'booleanValue': value};
+      if (value is int) return {'integerValue': value.toString()};
+      if (value is double) return {'doubleValue': value};
+      if (value is String) return {'stringValue': value};
+      if (value is DateTime) {
+        return {'timestampValue': value.toUtc().toIso8601String()};
       }
-      expect(result, {'nullValue': null});
+      return {};
+    }
+
+    test('null converts to nullValue', () {
+      expect(toFirestoreValue(null), {'nullValue': null});
     });
 
     test('bool converts to booleanValue', () {
-      final value = true;
-      Map<String, dynamic> result;
-      if (value is bool) {
-        result = {'booleanValue': value};
-      } else {
-        result = {};
-      }
-      expect(result, {'booleanValue': true});
+      expect(toFirestoreValue(true), {'booleanValue': true});
     });
 
     test('int converts to integerValue string', () {
-      final value = 42;
-      Map<String, dynamic> result;
-      if (value is int) {
-        result = {'integerValue': value.toString()};
-      } else {
-        result = {};
-      }
-      expect(result, {'integerValue': '42'});
+      expect(toFirestoreValue(42), {'integerValue': '42'});
     });
 
     test('double converts to doubleValue', () {
-      final value = 3.14;
-      Map<String, dynamic> result;
-      if (value is double) {
-        result = {'doubleValue': value};
-      } else {
-        result = {};
-      }
-      expect(result, {'doubleValue': 3.14});
+      expect(toFirestoreValue(3.14), {'doubleValue': 3.14});
     });
 
     test('String converts to stringValue', () {
-      const value = 'hello';
-      Map<String, dynamic> result;
-      if (value is String) {
-        result = {'stringValue': value};
-      } else {
-        result = {};
-      }
-      expect(result, {'stringValue': 'hello'});
+      expect(toFirestoreValue('hello'), {'stringValue': 'hello'});
     });
 
     test('DateTime converts to timestampValue', () {
-      final value = DateTime.utc(2024, 1, 15, 12, 0, 0);
-      Map<String, dynamic> result;
-      if (value is DateTime) {
-        result = {'timestampValue': value.toUtc().toIso8601String()};
-      } else {
-        result = {};
-      }
-      expect(result['timestampValue'], '2024-01-15T12:00:00.000Z');
+      expect(
+        toFirestoreValue(DateTime.utc(2024, 1, 15, 12, 0, 0))['timestampValue'],
+        '2024-01-15T12:00:00.000Z',
+      );
     });
 
     test('List converts to arrayValue with nested values', () {
@@ -217,7 +189,8 @@ void main() {
 
   group('HttpFirestoreService._parseDocument', () {
     test('returns null for null data', () {
-      Map<String, dynamic>? data;
+      Map<String, dynamic>? nullData() => null;
+      final data = nullData();
       final result = data == null || data['fields'] == null ? null : data;
       expect(result, isNull);
     });
@@ -245,7 +218,7 @@ void main() {
   group('HttpFirestoreService URL construction', () {
     test('base URL uses correct format', () {
       const projectId = 'test-project';
-      final baseUrl =
+      const baseUrl =
           'https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents';
       expect(baseUrl,
           'https://firestore.googleapis.com/v1/projects/test-project/databases/(default)/documents');
@@ -257,7 +230,7 @@ void main() {
       const apiKey = 'test-key';
       const collection = 'users';
       const docId = 'user123';
-      final url = '$baseUrl/$collection/$docId?key=$apiKey';
+      const url = '$baseUrl/$collection/$docId?key=$apiKey';
       expect(url, contains('users/user123'));
       expect(url, contains('key=test-key'));
     });
@@ -267,7 +240,7 @@ void main() {
           'https://firestore.googleapis.com/v1/projects/test-project/databases/(default)/documents';
       const apiKey = 'test-key';
       const collection = 'feedback';
-      final url = '$baseUrl/$collection?key=$apiKey';
+      const url = '$baseUrl/$collection?key=$apiKey';
       expect(url, contains('feedback?key='));
     });
 
@@ -277,7 +250,7 @@ void main() {
       const apiKey = 'test-key';
       const collection = 'users';
       const docId = 'user123';
-      final createUrl = '$baseUrl/$collection?documentId=$docId&key=$apiKey';
+      const createUrl = '$baseUrl/$collection?documentId=$docId&key=$apiKey';
       expect(createUrl, contains('documentId=user123'));
     });
 
@@ -336,8 +309,8 @@ void main() {
       const subDocId = 'session456';
       const apiKey = 'test-key';
 
-      final basePath = '$collection/$docId/$subCollection';
-      final url = '$baseUrl/$basePath/$subDocId?key=$apiKey';
+      const basePath = '$collection/$docId/$subCollection';
+      const url = '$baseUrl/$basePath/$subDocId?key=$apiKey';
       expect(url, contains('users/user123/sessions/session456'));
     });
   });

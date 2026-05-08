@@ -23,6 +23,7 @@ import 'package:velocity/features/dashboard/presentation/screens/commit_history_
 import 'package:velocity/features/dashboard/presentation/screens/connect_repo_screen.dart';
 import 'package:velocity/features/dashboard/presentation/screens/initialize_git_screen.dart';
 import 'package:velocity/features/dashboard/presentation/widgets/project_overview.dart';
+import 'package:velocity/features/dashboard/presentation/widgets/project_overview_skeleton.dart';
 import 'package:velocity/features/file_tree/presentation/widgets/file_tree_panel.dart';
 import 'package:velocity/features/ci_cd/presentation/widgets/ci_cd_panel.dart';
 import 'package:velocity/features/conflicts/presentation/widgets/conflict_resolution_panel.dart';
@@ -126,12 +127,22 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       });
     }
 
-    // Request focus for keyboard shortcuts
+    // Request focus for keyboard shortcuts. Best-effort — we no longer
+    // *rely* on focus thanks to the HardwareKeyboard handler below, but
+    // it still helps for shortcuts that should work alongside text fields.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _shortcutsFocusNode.requestFocus();
       }
     });
+
+    // Focus-independent keyboard handler. Flutter's Focus tree gets brittle
+    // after any TextField / dialog interaction (autofocus doesn't always
+    // reclaim primary focus), so we register a HardwareKeyboard handler that
+    // fires regardless of which widget currently has focus. The handler
+    // skips when the focused node belongs to a text input — typing in fields
+    // continues to work normally.
+    HardwareKeyboard.instance.addHandler(_handleHardwareKey);
   }
 
   @override
@@ -143,8 +154,43 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     _commitRequestSubscription?.cancel();
     _watcherSubscription?.cancel();
     _shortcutsFocusNode.dispose();
+    HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  /// Returns true when the focused widget is a text input — we skip our
+  /// shortcuts in that case so typing into commit messages / search fields
+  /// behaves normally.
+  bool _focusIsInTextInput() {
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null) return false;
+    final ctx = primary.context;
+    if (ctx == null) return false;
+    // EditableText is the underlying widget for TextField / TextFormField.
+    return ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  /// HardwareKeyboard event handler. Walks the user's shortcut bindings and
+  /// fires the matching action. Returns true to mark the event handled so
+  /// it doesn't propagate further.
+  bool _handleHardwareKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    if (!mounted || _isLoading) return false;
+    if (_focusIsInTextInput()) return false;
+
+    final shortcuts = ref.read(
+      settingsProvider.select((s) => s.keyboardShortcuts),
+    );
+    final bindings = _buildKeyboardShortcuts(shortcuts);
+    final keyboard = HardwareKeyboard.instance;
+    for (final entry in bindings.entries) {
+      if (entry.key.accepts(event, keyboard)) {
+        entry.value();
+        return true;
+      }
+    }
+    return false;
   }
 
   @override
@@ -169,18 +215,29 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       _isLoading = true;
       _loadingText = 'Checking project status...';
     });
-    // ... rest of method is same, but let's be safe and ensure text is set
     try {
-      final isGit = await ref
-          .read(gitServiceProvider)
-          .isGitRepo(widget.project.path);
-      String? remote;
+      final git = ref.read(gitServiceProvider);
+      final path = widget.project.path;
 
-      if (isGit) {
-        // Check for remote
-        remote = await ref
-            .read(gitServiceProvider)
-            .getRemote(widget.project.path);
+      // Run isGitRepo and getRemote in parallel — the legacy implementation
+      // ran them sequentially (extra ~50-150ms on warm cache, more on cold).
+      // getRemote returns null gracefully for non-git directories, so it's
+      // safe to fire optimistically.
+      final results = await Future.wait<Object?>([
+        git.isGitRepo(path),
+        git.getRemote(path).catchError((_) => null),
+      ]);
+      final isGit = results[0] as bool;
+      final remote = isGit ? results[1] as String? : null;
+
+      // Kick off only the cheap provider eagerly — heavier ones
+      // (commitActivity / recentCommits / totalCount) walk the full git log
+      // and would block the main isolate if all 5 fire at once. The cards
+      // mount their own watchers, so anything we don't prefetch here just
+      // loads when its card appears.
+      if (isGit && mounted) {
+        ref.read(projectStatusProvider(path).future);
+        ref.read(syncStatusProvider(path).future);
       }
 
       if (mounted) {
@@ -189,6 +246,15 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
           _remoteUrl = remote;
           _isLoading = false;
           _loadingText = '';
+        });
+
+        // Skeleton → real screen swap remounts the Focus subtree. autofocus
+        // doesn't always reclaim primary focus when a sibling (text field,
+        // dialog) was the last focus owner, so we ask explicitly. Without
+        // this, project-scoped shortcuts (commit, push, stash…) silently
+        // no-op until the user clicks somewhere.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _shortcutsFocusNode.requestFocus();
         });
 
         if (_isGitRepo) {
@@ -986,6 +1052,20 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       _showPullRequests = pullRequests;
       _showConflicts = conflicts;
     });
+    // Returning to the overview (all flags false) remounts the Focus
+    // subtree under our shortcuts node — re-claim it so commit/push/etc
+    // start firing again without requiring an extra click.
+    final returningToOverview = !commitHistory &&
+        !repoStats &&
+        !codeReview &&
+        !ciCd &&
+        !pullRequests &&
+        !conflicts;
+    if (returningToOverview) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _shortcutsFocusNode.requestFocus();
+      });
+    }
   }
 
   /// Handle actions dispatched from the command palette
@@ -1226,21 +1306,8 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     if (_isLoading) {
       return Container(
         color: context.semanticColors.background,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircularProgressIndicator(color: context.semanticColors.primary),
-              16.sH,
-              Text(
-                _loadingText.isEmpty ? 'Loading...' : _loadingText,
-                style: TextStyle(
-                  color: context.semanticColors.textSecondary,
-                  fontSize: 14.sp,
-                ),
-              ),
-            ],
-          ),
+        child: ProjectOverviewSkeleton(
+          statusText: _loadingText.isEmpty ? 'Loading…' : _loadingText,
         ),
       );
     }

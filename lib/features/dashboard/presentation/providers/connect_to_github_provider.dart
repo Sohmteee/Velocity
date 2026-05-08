@@ -194,14 +194,16 @@ class ConnectToGithubNotifier extends Notifier<ConnectToGithubState> {
     }
   }
 
-  Future<void> connect() async {
+  /// Connect via GitHub Device Flow. The UI passes `acquireToken` so the
+  /// dialog can be hosted in the right BuildContext.
+  Future<void> connect({Future<String?> Function()? acquireToken}) async {
     state = state
         .copyWith(isLoading: true, loadingText: 'Signing in to GitHub...')
         .clearError();
     try {
       // Use AuthService to ensure full sign-in (Firebase + Firestore)
       final authService = ref.read(authServiceProvider);
-      await authService.signInWithGithub();
+      await authService.signInWithGithub(acquireToken: acquireToken);
 
       // After successful sign-in, load repos
       await loadRepos();

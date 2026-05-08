@@ -5,7 +5,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
+import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/features/auth/data/services/auth_service.dart';
+import 'package:velocity/features/auth/presentation/widgets/device_flow_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   final VoidCallback? onLoginSuccess;
@@ -81,9 +83,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             _isLoading = true;
                           });
                           try {
-                            await ref
-                                .read(authServiceProvider)
-                                .signInWithGithub();
+                            await ref.read(authServiceProvider).signInWithGithub(
+                              acquireToken: () => runDeviceFlow(
+                                context,
+                                ref.read(gitHubAuthServiceProvider),
+                              ),
+                            );
                             if (mounted) {
                               Navigator.pop(context);
                               widget.onLoginSuccess?.call();

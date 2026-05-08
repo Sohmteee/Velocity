@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:velocity/core/config/paywall_config.dart';
 import 'package:velocity/core/services/auto_commit_service.dart';
 import 'package:velocity/core/services/gemini_service.dart';
 import 'package:velocity/core/services/github_api_service.dart';
@@ -559,7 +560,7 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
 
     // Check limits for new tabs
     final settings = ref.read(settingsProvider);
-    final maxTabs = settings.isPro ? 10 : 3;
+    final maxTabs = isProUnlocked(settings) ? 10 : 3;
 
     if (state.length >= maxTabs) {
       return false;
@@ -572,7 +573,7 @@ class ProjectTabsNotifier extends Notifier<List<Project>> {
 
   bool isLimitReached() {
     final settings = ref.read(settingsProvider);
-    final maxTabs = settings.isPro ? 10 : 3;
+    final maxTabs = isProUnlocked(settings) ? 10 : 3;
     return state.length >= maxTabs;
   }
 

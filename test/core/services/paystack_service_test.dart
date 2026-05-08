@@ -83,16 +83,14 @@ void main() {
   });
 
   group('PaystackService plan selection logic', () {
+    String planFor({required bool isYearly}) => isYearly ? 'annual' : 'monthly';
+
     test('monthly selects monthly plan code', () {
-      const isYearly = false;
-      final planType = isYearly ? 'annual' : 'monthly';
-      expect(planType, 'monthly');
+      expect(planFor(isYearly: false), 'monthly');
     });
 
     test('yearly selects annual plan code', () {
-      const isYearly = true;
-      final planType = isYearly ? 'annual' : 'monthly';
-      expect(planType, 'annual');
+      expect(planFor(isYearly: true), 'annual');
     });
   });
 
@@ -113,7 +111,7 @@ void main() {
     test('verify endpoint includes reference', () {
       const baseUrl = 'https://api.paystack.co';
       const reference = 'ref_123';
-      final url = '$baseUrl/transaction/verify/$reference';
+      const url = '$baseUrl/transaction/verify/$reference';
       expect(url, 'https://api.paystack.co/transaction/verify/ref_123');
     });
 
@@ -132,7 +130,7 @@ void main() {
       const amount = '500000';
       const planCode = 'PLN_monthly';
 
-      final body = {
+      const body = {
         'email': email,
         'amount': amount,
         'plan': planCode,
@@ -151,7 +149,7 @@ void main() {
       const subscriptionCode = 'SUB_abc';
       const emailToken = 'token_xyz';
 
-      final body = {
+      final body = <String, String>{
         'code': subscriptionCode,
         'token': emailToken.isNotEmpty ? emailToken : subscriptionCode,
       };
@@ -164,7 +162,7 @@ void main() {
       const subscriptionCode = 'SUB_abc';
       const emailToken = '';
 
-      final body = {
+      final body = <String, String>{
         'code': subscriptionCode,
         'token': emailToken.isNotEmpty ? emailToken : subscriptionCode,
       };
@@ -174,37 +172,26 @@ void main() {
   });
 
   group('PaystackService verification logic', () {
+    bool verifiedByGateway(String gatewayResponse) =>
+        gatewayResponse == 'Successful' || gatewayResponse == 'Approved';
+    bool verifiedByStatus(String transactionStatus) =>
+        transactionStatus == 'success';
+
     test('Successful gateway_response means verified', () {
-      const gatewayResponse = 'Successful';
-      final verified =
-          gatewayResponse == 'Successful' || gatewayResponse == 'Approved';
-      expect(verified, true);
+      expect(verifiedByGateway('Successful'), true);
     });
 
     test('Approved gateway_response means verified', () {
-      const gatewayResponse = 'Approved';
-      final verified =
-          gatewayResponse == 'Successful' || gatewayResponse == 'Approved';
-      expect(verified, true);
+      expect(verifiedByGateway('Approved'), true);
     });
 
     test('other gateway_response checks status field', () {
-      const gatewayResponse = 'Declined';
-      const transactionStatus = 'success';
-      final verifiedByGateway =
-          gatewayResponse == 'Successful' || gatewayResponse == 'Approved';
-      final verifiedByStatus = transactionStatus == 'success';
-      expect(verifiedByGateway, false);
-      expect(verifiedByStatus, true);
+      expect(verifiedByGateway('Declined'), false);
+      expect(verifiedByStatus('success'), true);
     });
 
     test('both failed means not verified', () {
-      const gatewayResponse = 'Declined';
-      const transactionStatus = 'failed';
-      final verifiedByGateway =
-          gatewayResponse == 'Successful' || gatewayResponse == 'Approved';
-      final verifiedByStatus = transactionStatus == 'success';
-      expect(verifiedByGateway || verifiedByStatus, false);
+      expect(verifiedByGateway('Declined') || verifiedByStatus('failed'), false);
     });
   });
 
