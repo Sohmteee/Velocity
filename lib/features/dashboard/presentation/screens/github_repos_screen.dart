@@ -367,7 +367,9 @@ class _GitHubReposScreenState extends ConsumerState<GitHubReposScreen> {
                       child: Row(
                         children: [
                           Icon(
-                            repo.isPrivate ? Iconsax.lock_copy : Iconsax.global_copy,
+                            repo.isPrivate
+                                ? Iconsax.lock_copy
+                                : Iconsax.global_copy,
                             color: context.semanticColors.textSecondary,
                             size: 20.sp,
                           ),

@@ -11,6 +11,7 @@ import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/number_formatter.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/core/utils/shell.dart' as velocity_shell;
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/diff_viewer/presentation/widgets/side_by_side_diff_view.dart';
@@ -525,25 +526,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     tooltip: 'Refresh project status (Ctrl+R)',
                     splashRadius: 20.r,
                   ),
-                if (widget.onToggleFileTree != null)
-                  IconButton(
-                    onPressed: widget.onToggleFileTree,
-                    icon: Icon(
-                      Iconsax.folder_2_copy,
-                      color: widget.showFileTree
-                          ? context.semanticColors.primary
-                          : context.semanticColors.textSecondary,
-                      size: 20.sp,
-                    ),
-                    tooltip: 'Toggle File Explorer (Ctrl+B)',
-                    splashRadius: 20.r,
-                  ),
-                if (widget.onViewRepoStats != null ||
-                    widget.onCodeReview != null ||
-                    widget.onCiCd != null ||
-                    widget.onPullRequests != null ||
-                    widget.onConflicts != null)
-                  PopupMenuButton<String>(
+                // File Explorer toggle moved into the popup menu below.
+                // Menu is always shown — "Show in file manager" doesn't
+                // depend on a callback so it's universally available.
+                PopupMenuButton<String>(
                     tooltip: 'More tools',
                     offset: Offset(0, 40.h),
                     color: context.semanticColors.background,
@@ -552,8 +538,10 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                       borderRadius: BorderRadius.circular(8.r),
                       side: BorderSide(color: context.semanticColors.border),
                     ),
-                    onSelected: (value) {
+                    onSelected: (value) async {
                       switch (value) {
+                        case 'file_tree':
+                          widget.onToggleFileTree?.call();
                         case 'repo_stats':
                           widget.onViewRepoStats?.call();
                         case 'code_review':
@@ -564,9 +552,44 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           widget.onPullRequests?.call();
                         case 'conflicts':
                           widget.onConflicts?.call();
+                        case 'show_in_folder':
+                          final ok = await velocity_shell.showInFolder(
+                            widget.project.path,
+                          );
+                          if (!ok && context.mounted) {
+                            SnackbarUtils.showError(
+                              context,
+                              message: 'Couldn\'t open the folder.',
+                            );
+                          }
                       }
                     },
                     itemBuilder: (ctx) => [
+                      if (widget.onToggleFileTree != null)
+                        PopupMenuItem<String>(
+                          value: 'file_tree',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Iconsax.folder_2_copy,
+                                size: 18.sp,
+                                color: widget.showFileTree
+                                    ? ctx.semanticColors.primary
+                                    : ctx.semanticColors.textPrimary,
+                              ),
+                              12.sW,
+                              Text(
+                                widget.showFileTree
+                                    ? 'Hide File Explorer'
+                                    : 'Show File Explorer',
+                                style: TextStyle(
+                                  color: ctx.semanticColors.textPrimary,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (widget.onViewRepoStats != null)
                         PopupMenuItem<String>(
                           value: 'repo_stats',
@@ -672,6 +695,35 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                             ],
                           ),
                         ),
+                      // Divider before universal "Show in file manager"
+                      // (only when there are other items above it).
+                      if (widget.onToggleFileTree != null ||
+                          widget.onViewRepoStats != null ||
+                          widget.onCodeReview != null ||
+                          widget.onCiCd != null ||
+                          widget.onPullRequests != null ||
+                          widget.onConflicts != null)
+                        const PopupMenuDivider(),
+                      PopupMenuItem<String>(
+                        value: 'show_in_folder',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Iconsax.folder_open_copy,
+                              size: 18.sp,
+                              color: ctx.semanticColors.textPrimary,
+                            ),
+                            12.sW,
+                            Text(
+                              'Show in file manager',
+                              style: TextStyle(
+                                color: ctx.semanticColors.textPrimary,
+                                fontSize: 13.sp,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                     icon: Icon(
                       Iconsax.menu_copy,
