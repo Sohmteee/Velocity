@@ -531,17 +531,6 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     tooltip: 'Refresh project status (Ctrl+R)',
                     splashRadius: 20.r,
                   ),
-                IconButton(
-                  onPressed: () =>
-                      showStashSheet(context, widget.project.path),
-                  icon: Icon(
-                    Iconsax.archive_2_copy,
-                    color: context.semanticColors.textSecondary,
-                    size: 20.sp,
-                  ),
-                  tooltip: 'Stash',
-                  splashRadius: 20.r,
-                ),
                 // File Explorer toggle moved into the popup menu below.
                 // Menu is always shown — "Show in file manager" doesn't
                 // depend on a callback so it's universally available.
@@ -2507,7 +2496,7 @@ class _StashButtonState extends ConsumerState<_StashButton> {
     final hasStashes = stashesAsync.hasValue && stashesAsync.value!.isNotEmpty;
 
     return PopupMenuButton<String>(
-      enabled: !_isLoading && (widget.hasChanges || hasStashes),
+      enabled: !_isLoading,
       tooltip: 'Stash options',
       offset: Offset(0, 35.h),
       color: context.semanticColors.cardBackground,
@@ -2518,6 +2507,9 @@ class _StashButtonState extends ConsumerState<_StashButton> {
       onSelected: (value) {
         if (value == 'stash') _stashChanges();
         if (value == 'pop') _popStash();
+        if (value == 'manage') {
+          showStashSheet(context, widget.projectPath);
+        }
       },
       itemBuilder: (context) => [
         PopupMenuItem<String>(
@@ -2578,9 +2570,30 @@ class _StashButtonState extends ConsumerState<_StashButton> {
             ],
           ),
         ),
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          value: 'manage',
+          child: Row(
+            children: [
+              Icon(
+                Iconsax.archive_2_copy,
+                size: 16.sp,
+                color: context.semanticColors.textPrimary,
+              ),
+              8.sW,
+              Text(
+                'Manage stashes…',
+                style: TextStyle(
+                  color: context.semanticColors.textPrimary,
+                  fontSize: 13.sp,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
       child: Opacity(
-        opacity: (!_isLoading && (widget.hasChanges || hasStashes)) ? 1.0 : 0.5,
+        opacity: !_isLoading ? 1.0 : 0.5,
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
           decoration: BoxDecoration(

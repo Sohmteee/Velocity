@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -10,6 +12,7 @@ import 'package:velocity/features/tests/domain/models/test_command.dart';
 import 'package:velocity/features/tests/domain/models/test_event.dart';
 import 'package:velocity/features/tests/domain/models/test_run.dart';
 import 'package:velocity/features/tests/presentation/providers/test_providers.dart';
+import 'package:velocity/features/tests/presentation/utils/log_colorizer.dart';
 
 /// Full-screen test runner panel. Shows detected test commands as run
 /// buttons at the top, then a tabbed area for in-flight + finished runs.
@@ -447,9 +450,50 @@ class _RunPane extends ConsumerWidget {
       framework == 'go';
 }
 
-class _RunHeader extends ConsumerWidget {
+class _RunHeader extends ConsumerStatefulWidget {
   final TestRun run;
   const _RunHeader({required this.run});
+
+  @override
+  ConsumerState<_RunHeader> createState() => _RunHeaderState();
+}
+
+class _RunHeaderState extends ConsumerState<_RunHeader> {
+  /// Drives a 1-second rebuild while the run is in flight so the duration
+  /// counter ticks even when the test process isn't emitting log lines.
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RunHeader old) {
+    super.didUpdateWidget(old);
+    if (widget.run.status != old.run.status) _syncTicker();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  void _syncTicker() {
+    _ticker?.cancel();
+    if (widget.run.status == TestRunStatus.running) {
+      _ticker = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) {
+          if (mounted) setState(() {});
+        },
+      );
+    } else {
+      _ticker = null;
+    }
+  }
 
   String _formatDuration(Duration d) {
     final s = d.inSeconds;
@@ -458,7 +502,8 @@ class _RunHeader extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final run = widget.run;
     final colors = context.semanticColors;
     final running = run.status == TestRunStatus.running;
     final svc = ref.read(testRunnerServiceProvider);
@@ -654,6 +699,7 @@ class _StreamViewState extends State<_StreamView> {
   Widget build(BuildContext context) {
     final colors = context.semanticColors;
     final lines = widget.run.events;
+    final framework = widget.run.command.framework;
     return Container(
       color: colors.background,
       child: ListView.builder(
@@ -663,16 +709,25 @@ class _StreamViewState extends State<_StreamView> {
         itemBuilder: (_, i) {
           final ev = lines[i];
           if (ev is StdoutLine) {
-            return _ConsoleLine(text: ev.text, error: false);
+            return _ConsoleLine(
+              text: ev.text,
+              error: false,
+              framework: framework,
+            );
           }
           if (ev is StderrLine) {
-            return _ConsoleLine(text: ev.text, error: true);
+            return _ConsoleLine(
+              text: ev.text,
+              error: true,
+              framework: framework,
+            );
           }
           if (ev is Done) {
             return _ConsoleLine(
               text: '— exited with code ${ev.exitCode} —',
               error: ev.exitCode != 0,
               dim: true,
+              framework: framework,
             );
           }
           return const SizedBox.shrink();
@@ -686,25 +741,44 @@ class _ConsoleLine extends StatelessWidget {
   final String text;
   final bool error;
   final bool dim;
+  final String framework;
 
   const _ConsoleLine({
     required this.text,
     required this.error,
+    required this.framework,
     this.dim = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.semanticColors;
-    return Text(
-      text.isEmpty ? ' ' : text,
-      style: GoogleFonts.jetBrainsMono(
-        color: error
-            ? Colors.red.shade300
-            : (dim ? colors.textSecondary : colors.textPrimary),
-        fontSize: 11.sp,
-        height: 1.5,
-      ),
+    final base = GoogleFonts.jetBrainsMono(
+      color: error
+          ? Colors.red.shade300
+          : (dim ? colors.textSecondary : colors.textPrimary),
+      fontSize: 11.sp,
+      height: 1.55,
+    );
+
+    if (text.isEmpty) {
+      return Text(' ', style: base);
+    }
+
+    // For stderr / dim meta lines we don't run the colorizer — they're
+    // already styled distinctively. Everything else (stdout) goes through
+    // the framework-aware ANSI + heuristic pipeline.
+    final spans = (error || dim)
+        ? [TextSpan(text: text, style: base)]
+        : LogColorizer.spansFor(
+            line: text,
+            framework: framework,
+            base: base,
+          );
+
+    return SelectableText.rich(
+      TextSpan(children: spans, style: base),
+      style: base,
     );
   }
 }
