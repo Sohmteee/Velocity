@@ -55,6 +55,7 @@ class SettingsModel {
   final CommitStyle commitStyle;
   final String customCommitPrompt;
   final bool autoFixGitOwnership;
+  final String testRunnerView; // 'stream' or 'parsed'
   final Map<String, String> keyboardShortcuts;
 
   /// Default keyboard shortcuts
@@ -74,8 +75,10 @@ class SettingsModel {
     'codeReview': 'Ctrl+Shift+A',
     'ciCd': 'Ctrl+Shift+I',
     'pullRequests': 'Ctrl+Shift+O',
+    'issues': 'Ctrl+Shift+J',
     'conflicts': 'Ctrl+Shift+M',
     'keyboardShortcuts': 'Ctrl+K',
+    'runTests': 'Ctrl+Shift+T',
   };
 
   const SettingsModel({
@@ -96,6 +99,7 @@ class SettingsModel {
     this.commitStyle = CommitStyle.standard,
     this.customCommitPrompt = '',
     this.autoFixGitOwnership = false,
+    this.testRunnerView = 'stream',
     this.keyboardShortcuts = defaultShortcuts,
   });
 
@@ -117,6 +121,7 @@ class SettingsModel {
     CommitStyle? commitStyle,
     String? customCommitPrompt,
     bool? autoFixGitOwnership,
+    String? testRunnerView,
     Map<String, String>? keyboardShortcuts,
   }) {
     return SettingsModel(
@@ -137,6 +142,7 @@ class SettingsModel {
       commitStyle: commitStyle ?? this.commitStyle,
       customCommitPrompt: customCommitPrompt ?? this.customCommitPrompt,
       autoFixGitOwnership: autoFixGitOwnership ?? this.autoFixGitOwnership,
+      testRunnerView: testRunnerView ?? this.testRunnerView,
       keyboardShortcuts: keyboardShortcuts ?? this.keyboardShortcuts,
     );
   }

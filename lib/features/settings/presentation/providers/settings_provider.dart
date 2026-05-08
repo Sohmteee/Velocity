@@ -210,6 +210,11 @@ class SettingsNotifier extends Notifier<SettingsModel> {
     await _repository.saveSettings(state);
   }
 
+  Future<void> setTestRunnerView(String value) async {
+    state = state.copyWith(testRunnerView: value);
+    await _repository.saveSettings(state);
+  }
+
   Future<void> setIsPro(bool value) async {
     debugPrint(
       'setIsPro called with value: $value (current state.isPro: ${state.isPro})',

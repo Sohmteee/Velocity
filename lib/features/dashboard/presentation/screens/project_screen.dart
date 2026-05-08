@@ -28,9 +28,11 @@ import 'package:velocity/features/file_tree/presentation/widgets/file_tree_panel
 import 'package:velocity/features/ci_cd/presentation/widgets/ci_cd_panel.dart';
 import 'package:velocity/features/conflicts/presentation/widgets/conflict_resolution_panel.dart';
 import 'package:velocity/features/code_review/presentation/widgets/code_review_panel.dart';
+import 'package:velocity/features/issues/presentation/widgets/issues_panel.dart';
 import 'package:velocity/features/pull_requests/presentation/widgets/pull_requests_panel.dart';
 import 'package:velocity/features/repo_stats/presentation/screens/repo_stats_screen.dart';
 import 'package:velocity/features/settings/presentation/providers/settings_provider.dart';
+import 'package:velocity/features/tests/presentation/widgets/test_runner_screen.dart';
 
 class ProjectScreen extends ConsumerStatefulWidget {
   final Project project;
@@ -57,7 +59,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
   bool _showCodeReview = false;
   bool _showCiCd = false;
   bool _showPullRequests = false;
+  bool _showIssues = false;
   bool _showConflicts = false;
+  bool _showTests = false;
   StreamSubscription<({String path, String status})>?
   _autoCommitStatusSubscription;
   StreamSubscription<String>? _commitRequestSubscription;
@@ -1042,7 +1046,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
     bool codeReview = false,
     bool ciCd = false,
     bool pullRequests = false,
+    bool issues = false,
     bool conflicts = false,
+    bool tests = false,
   }) {
     setState(() {
       _showCommitHistory = commitHistory;
@@ -1050,7 +1056,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       _showCodeReview = codeReview;
       _showCiCd = ciCd;
       _showPullRequests = pullRequests;
+      _showIssues = issues;
       _showConflicts = conflicts;
+      _showTests = tests;
     });
     // Returning to the overview (all flags false) remounts the Focus
     // subtree under our shortcuts node — re-claim it so commit/push/etc
@@ -1060,7 +1068,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         !codeReview &&
         !ciCd &&
         !pullRequests &&
-        !conflicts;
+        !issues &&
+        !conflicts &&
+        !tests;
     if (returningToOverview) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _shortcutsFocusNode.requestFocus();
@@ -1099,8 +1109,12 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         _showSubScreen(ciCd: true);
       case 'pullRequests':
         _showSubScreen(pullRequests: true);
+      case 'issues':
+        _showSubScreen(issues: true);
       case 'conflicts':
         _showSubScreen(conflicts: true);
+      case 'runTests':
+        _showSubScreen(tests: true);
       case 'keyboardShortcuts':
         ref.read(settingsTabProvider.notifier).set(2);
         ref.read(dashboardTabProvider.notifier).setTab(DashboardTab.settings);
@@ -1268,8 +1282,14 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
         case 'pullRequests':
           result[activator] = () => _showSubScreen(pullRequests: true);
           break;
+        case 'issues':
+          result[activator] = () => _showSubScreen(issues: true);
+          break;
         case 'conflicts':
           result[activator] = () => _showSubScreen(conflicts: true);
+          break;
+        case 'runTests':
+          result[activator] = () => _showSubScreen(tests: true);
           break;
         case 'keyboardShortcuts':
           result[activator] = () {
@@ -1439,12 +1459,30 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
       );
     }
 
+    // If showing issues, show that panel
+    if (_showIssues) {
+      return IssuesPanel(
+        projectPath: widget.project.path,
+        projectName: widget.project.name,
+        onBack: () => _showSubScreen(),
+      );
+    }
+
     // If showing conflict resolution, show that panel
     if (_showConflicts) {
       return ConflictResolutionPanel(
         projectPath: widget.project.path,
         projectName: widget.project.name,
         onBack: () => setState(() => _showConflicts = false),
+      );
+    }
+
+    // If showing test runner, show that screen
+    if (_showTests) {
+      return TestRunnerScreen(
+        projectPath: widget.project.path,
+        projectName: widget.project.name,
+        onBack: () => _showSubScreen(),
       );
     }
 
@@ -1483,7 +1521,9 @@ class _ProjectScreenState extends ConsumerState<ProjectScreen>
                   onCodeReview: () => _showSubScreen(codeReview: true),
                   onCiCd: () => _showSubScreen(ciCd: true),
                   onPullRequests: () => _showSubScreen(pullRequests: true),
+                  onIssues: () => _showSubScreen(issues: true),
                   onConflicts: () => _showSubScreen(conflicts: true),
+                  onTests: () => _showSubScreen(tests: true),
                   showFileTree: _showFileTree,
                   onToggleFileTree: () =>
                       setState(() => _showFileTree = !_showFileTree),

@@ -8,6 +8,7 @@ import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/conflicts/domain/models/conflict_models.dart';
 import 'package:velocity/features/conflicts/presentation/providers/conflict_providers.dart';
+import 'package:velocity/features/conflicts/presentation/widgets/ai_resolution_dialog.dart';
 
 /// Full-screen panel for viewing and resolving merge conflicts.
 class ConflictResolutionPanel extends ConsumerStatefulWidget {
@@ -442,6 +443,15 @@ class _ConflictResolutionPanelState
                   icon: Iconsax.arrow_right_1,
                   onTap: () => _acceptTheirs(context, filePath),
                 ),
+                8.sW,
+                // AI suggested resolution — disabled when no AI keys are
+                // configured (the dialog routes the user to settings).
+                _buildActionButton(
+                  label: 'AI Resolve',
+                  color: Colors.purple.shade300,
+                  icon: Iconsax.magicpen,
+                  onTap: () => _aiResolve(context, filePath),
+                ),
               ],
             ),
           ),
@@ -669,6 +679,21 @@ class _ConflictResolutionPanelState
       }
     } finally {
       if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _aiResolve(BuildContext context, String filePath) async {
+    if (_isBusy) return;
+    final accepted = await showAiResolutionDialog(
+      context,
+      repoPath: widget.projectPath,
+      filePath: filePath,
+    );
+    if (accepted == true) {
+      _refreshAfterResolve();
+      if (context.mounted) {
+        SnackbarUtils.showSuccess(context, message: 'AI resolved: $filePath');
+      }
     }
   }
 

@@ -24,6 +24,7 @@ class SettingsRepository {
   static const String _isProKey = 'is_pro';
   static const String _commitStyleKey = 'commit_style';
   static const String _customCommitPromptKey = 'custom_commit_prompt';
+  static const String _testRunnerViewKey = 'test_runner_view';
   static const String _keyboardShortcutsPrefix = 'shortcut_';
 
   final FlutterSecureStorage _secureStorage;
@@ -115,6 +116,7 @@ class SettingsRepository {
       isPro: prefs.getBool(_isProKey) ?? false,
       commitStyle: commitStyle,
       customCommitPrompt: prefs.getString(_customCommitPromptKey) ?? '',
+      testRunnerView: prefs.getString(_testRunnerViewKey) ?? 'stream',
       keyboardShortcuts: keyboardShortcuts,
     );
   }
@@ -151,6 +153,7 @@ class SettingsRepository {
     await prefs.setBool(_isProKey, settings.isPro);
     await prefs.setString(_commitStyleKey, settings.commitStyle.name);
     await prefs.setString(_customCommitPromptKey, settings.customCommitPrompt);
+    await prefs.setString(_testRunnerViewKey, settings.testRunnerView);
     await prefs.setString(_aiProviderKey, settings.aiProvider.name);
 
     // Save keyboard shortcuts

@@ -8,6 +8,7 @@ import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/features/diff_viewer/domain/models/diff_line.dart';
 import 'package:velocity/features/diff_viewer/domain/utils/diff_parser.dart';
+import 'package:velocity/features/blame/presentation/widgets/blame_view.dart';
 import 'package:velocity/features/diff_viewer/domain/utils/word_diff.dart';
 import 'package:velocity/features/diff_viewer/presentation/providers/diff_providers.dart';
 
@@ -216,6 +217,21 @@ class _SideBySideDiffViewState extends ConsumerState<SideBySideDiffView> {
             colors: colors,
           ),
           8.sW,
+          // Blame jump — opens git blame for this file at HEAD.
+          IconButton(
+            onPressed: () => showBlameView(
+              context,
+              repoPath: widget.repoPath,
+              filePath: widget.filePath,
+            ),
+            icon: Icon(
+              Iconsax.user_search_copy,
+              color: colors.textSecondary,
+              size: 20.sp,
+            ),
+            tooltip: 'Blame',
+            splashRadius: 16.r,
+          ),
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
             icon: Icon(

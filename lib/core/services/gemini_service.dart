@@ -134,4 +134,77 @@ $processedDiff
         errorMessage.contains('not supported for generatecontent') ||
         errorMessage.contains('model_not_found');
   }
+
+  @override
+  Future<String> resolveConflict(
+    String apiKey,
+    String filePath,
+    String conflictedContent,
+  ) async {
+    if (apiKey.isEmpty) {
+      throw Exception('Gemini API Key is empty');
+    }
+
+    final prompt = '''
+You are an expert programmer. Resolve the merge conflicts in the file below
+and return ONLY the resolved file content. Do NOT include explanations,
+commentary, markdown fences, or any text before/after the file content.
+
+Rules:
+- Preserve all unrelated content exactly as-is.
+- For each conflict, choose the most likely correct merge — usually keeping
+  both sides' intent rather than discarding one.
+- Keep the original line endings, indentation, and trailing newlines.
+
+File path: $filePath
+
+File content (with conflict markers):
+$conflictedContent
+''';
+
+    final content = [Content.text(prompt)];
+
+    Object? lastError;
+    for (final modelName in _modelFallbacks) {
+      try {
+        developer.log(
+          'GeminiService: Resolving conflict with $modelName for $filePath',
+        );
+        final model = GenerativeModel(model: modelName, apiKey: apiKey);
+        final response = await model
+            .generateContent(content)
+            .timeout(const Duration(seconds: 30));
+
+        final text = response.text ?? '';
+        return _stripFences(text);
+      } catch (e) {
+        lastError = e;
+        if (!_isModelUnavailableError(e.toString().toLowerCase())) {
+          break;
+        }
+      }
+    }
+
+    final error = lastError ?? Exception('No Gemini models were attempted.');
+    final errorMessage = error.toString().toLowerCase();
+    if (errorMessage.contains('quota') ||
+        errorMessage.contains('rate limit') ||
+        errorMessage.contains('resource exhausted') ||
+        errorMessage.contains('429')) {
+      throw QuotaExceededException();
+    }
+    if (error is TimeoutException || errorMessage.contains('timeout')) {
+      throw AiNetworkTimeoutException();
+    }
+    throw Exception('Failed to resolve conflict (Gemini): $error');
+  }
+}
+
+/// Strips markdown fence wrappers an LLM sometimes adds despite the prompt
+/// telling it not to. Keeps everything between the fences.
+String _stripFences(String s) {
+  final trimmed = s.trim();
+  final openFence = RegExp(r'^```[\w-]*\n');
+  final closeFence = RegExp(r'\n```\s*$');
+  return trimmed.replaceFirst(openFence, '').replaceFirst(closeFence, '');
 }

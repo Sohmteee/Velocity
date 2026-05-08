@@ -170,4 +170,81 @@ $processedDiff
       throw Exception('Failed to generate commit message (OpenAI): $e');
     }
   }
+
+  @override
+  Future<String> resolveConflict(
+    String apiKey,
+    String filePath,
+    String conflictedContent,
+  ) async {
+    if (apiKey.isEmpty) {
+      throw Exception('OpenAI API Key is empty');
+    }
+
+    final prompt = _conflictResolverPrompt(filePath, conflictedContent);
+    OpenAI.apiKey = apiKey;
+
+    try {
+      developer.log('OpenAIService: Resolving conflict for $filePath');
+      final completion = await OpenAI.instance.chat
+          .create(
+            model: 'gpt-5-nano',
+            messages: [
+              OpenAIChatCompletionChoiceMessageModel(
+                content: [
+                  OpenAIChatCompletionChoiceMessageContentItemModel.text(
+                    prompt,
+                  ),
+                ],
+                role: OpenAIChatMessageRole.user,
+              ),
+            ],
+          )
+          .timeout(const Duration(seconds: 30));
+
+      final text = completion.choices.first.message.content?.first.text ?? '';
+      return _stripFences(text);
+    } catch (e) {
+      final msg = e.toString().toLowerCase();
+      if (msg.contains('quota') ||
+          msg.contains('rate limit') ||
+          msg.contains('429') ||
+          msg.contains('insufficient_quota')) {
+        throw QuotaExceededException();
+      }
+      if (e is TimeoutException || msg.contains('timeout')) {
+        throw AiNetworkTimeoutException();
+      }
+      throw Exception('Failed to resolve conflict (OpenAI): $e');
+    }
+  }
+}
+
+String _conflictResolverPrompt(String filePath, String conflictedContent) =>
+    '''
+You are an expert programmer. Resolve the merge conflicts in the file below
+and return ONLY the resolved file content. Do NOT include explanations,
+commentary, markdown fences, or any text before/after the file content.
+
+Rules:
+- Preserve all unrelated content exactly as-is.
+- For each conflict, choose the most likely correct merge — usually keeping
+  both sides' intent rather than discarding one. If the two sides truly
+  cannot be merged (e.g., contradictory logic), prefer the one that looks
+  more recent / complete.
+- Keep the original line endings, indentation, and trailing newlines.
+
+File path: $filePath
+
+File content (with conflict markers):
+$conflictedContent
+''';
+
+/// Strip the leading/trailing markdown fence wrapper an LLM sometimes adds
+/// despite being told not to.
+String _stripFences(String s) {
+  final trimmed = s.trim();
+  final openFence = RegExp(r'^```[\w-]*\n');
+  final closeFence = RegExp(r'\n```\s*$');
+  return trimmed.replaceFirst(openFence, '').replaceFirst(closeFence, '');
 }

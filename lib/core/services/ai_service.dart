@@ -32,4 +32,18 @@ abstract class AiService {
     CommitStyle style = CommitStyle.standard,
     String? customPrompt,
   });
+
+  /// Resolve a merge-conflicted file. Receives the full file content with
+  /// `<<<<<<<` / `=======` / `>>>>>>>` markers and the file's path (for
+  /// language hints). Should return ONLY the resolved file content — no
+  /// markdown fences, no commentary, no leading explanation.
+  ///
+  /// Implementations should throw [QuotaExceededException] /
+  /// [AiNetworkTimeoutException] for known transient failures so the UI
+  /// can show the right copy.
+  Future<String> resolveConflict(
+    String apiKey,
+    String filePath,
+    String conflictedContent,
+  );
 }

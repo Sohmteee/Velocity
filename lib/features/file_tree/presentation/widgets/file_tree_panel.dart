@@ -6,6 +6,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:velocity/core/providers/git_providers.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
+import 'package:velocity/features/blame/presentation/widgets/blame_view.dart';
 import 'package:velocity/features/diff_viewer/presentation/widgets/side_by_side_diff_view.dart';
 import 'package:velocity/features/file_tree/domain/models/file_tree_node.dart';
 import 'package:velocity/features/file_tree/presentation/providers/file_tree_providers.dart';
@@ -422,6 +423,8 @@ class _FileTreePanelState extends ConsumerState<FileTreePanel> {
 
     return InkWell(
       onTap: hasChanges ? () => _openFileDiff(node) : null,
+      onSecondaryTapDown: (details) =>
+          _showFileContextMenu(context, node, details.globalPosition),
       child: Container(
         height: 26.h,
         padding: EdgeInsets.only(left: (12 + depth * 16 + 18).toDouble().w, right: 8.w),
@@ -520,6 +523,83 @@ class _FileTreePanelState extends ConsumerState<FileTreePanel> {
             node.displayStatus == GitFileStatus.untracked,
         isDeleted: node.displayStatus == GitFileStatus.deleted,
       ),
+    );
+  }
+
+  /// Shows the right-click context menu for a file row at [position] in
+  /// global coords. Items: View diff (when applicable), Blame, Show in folder.
+  Future<void> _showFileContextMenu(
+    BuildContext context,
+    FileTreeNode node,
+    Offset position,
+  ) async {
+    final colors = context.semanticColors;
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final canDiff = node.hasChanges;
+    final canBlame = node.displayStatus != GitFileStatus.untracked &&
+        node.displayStatus != GitFileStatus.added;
+
+    final selected = await showMenu<String>(
+      context: context,
+      color: colors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8.r),
+        side: BorderSide(color: colors.border),
+      ),
+      position: RelativeRect.fromRect(
+        position & const Size(40, 40),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        if (canDiff)
+          PopupMenuItem<String>(
+            value: 'diff',
+            child: _menuRow(
+              context,
+              icon: Iconsax.code_circle_copy,
+              label: 'View diff',
+            ),
+          ),
+        if (canBlame)
+          PopupMenuItem<String>(
+            value: 'blame',
+            child: _menuRow(
+              context,
+              icon: Iconsax.user_search_copy,
+              label: 'Blame',
+            ),
+          ),
+      ],
+    );
+
+    if (!context.mounted) return;
+    switch (selected) {
+      case 'diff':
+        _openFileDiff(node);
+      case 'blame':
+        showBlameView(
+          context,
+          repoPath: widget.projectPath,
+          filePath: node.path,
+        );
+    }
+  }
+
+  Widget _menuRow(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+  }) {
+    final colors = context.semanticColors;
+    return Row(
+      children: [
+        Icon(icon, size: 16.sp, color: colors.textPrimary),
+        12.sW,
+        Text(
+          label,
+          style: TextStyle(color: colors.textPrimary, fontSize: 13.sp),
+        ),
+      ],
     );
   }
 }

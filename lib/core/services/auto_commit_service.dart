@@ -478,6 +478,71 @@ class AutoCommitService {
         errorMessage.contains('not supported for generatecontent');
   }
 
+  /// Resolves a merge conflict using configured API keys with the same
+  /// failover semantics as [generateMessageWithFailover].
+  Future<String> resolveConflictWithFailover({
+    required String filePath,
+    required String conflictedContent,
+    required SettingsModel settings,
+    void Function(String status)? onStatusUpdate,
+  }) async {
+    final configs = settings.apiConfigs;
+    if (configs.isEmpty) {
+      throw Exception('No AI API keys configured.');
+    }
+
+    String resolution = '';
+    bool success = false;
+    Object? lastError;
+
+    for (int i = 0; i < configs.length; i++) {
+      final config = configs[i];
+      final service = config.provider == AIProvider.google
+          ? _geminiService
+          : _openaiService;
+
+      int attempt = 0;
+      while (attempt < _maxRetries) {
+        attempt++;
+        try {
+          final status = i == 0 && attempt == 1
+              ? 'Generating resolution…'
+              : 'Trying key ${i + 1}/${configs.length} (Attempt $attempt)…';
+          onStatusUpdate?.call(status);
+
+          resolution = await service.resolveConflict(
+            config.key,
+            filePath,
+            conflictedContent,
+          );
+          success = true;
+          break;
+        } catch (e) {
+          lastError = e;
+          developer.log(
+            'AutoCommitService: resolveConflict error with '
+            '${config.provider} key at index $i: $e',
+          );
+
+          if (e is QuotaExceededException ||
+              e is AiNetworkTimeoutException ||
+              _isPermanentAiConfigError(e) ||
+              attempt >= _maxRetries) {
+            break;
+          }
+          await Future.delayed(_retryDelay);
+        }
+      }
+      if (success) break;
+    }
+
+    if (!success) {
+      if (lastError != null) throw lastError;
+      throw Exception('All configured AI keys failed to resolve the conflict.');
+    }
+    return resolution;
+  }
+
   int _getTruncationLimit(String level) {
     switch (level) {
       case 'Low':

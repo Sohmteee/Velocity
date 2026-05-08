@@ -12,6 +12,7 @@ import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/number_formatter.dart';
 import 'package:velocity/core/utils/responsive.dart';
 import 'package:velocity/core/utils/shell.dart' as velocity_shell;
+import 'package:velocity/features/stash/presentation/widgets/stash_sheet.dart';
 import 'package:velocity/core/utils/snackbar_utils.dart';
 import 'package:velocity/features/dashboard/domain/models/project_model.dart';
 import 'package:velocity/features/diff_viewer/presentation/widgets/side_by_side_diff_view.dart';
@@ -34,7 +35,9 @@ class ProjectOverview extends ConsumerStatefulWidget {
   final VoidCallback? onCodeReview;
   final VoidCallback? onCiCd;
   final VoidCallback? onPullRequests;
+  final VoidCallback? onIssues;
   final VoidCallback? onConflicts;
+  final VoidCallback? onTests;
   final bool showFileTree;
   final VoidCallback? onToggleFileTree;
 
@@ -54,7 +57,9 @@ class ProjectOverview extends ConsumerStatefulWidget {
     this.onCodeReview,
     this.onCiCd,
     this.onPullRequests,
+    this.onIssues,
     this.onConflicts,
+    this.onTests,
     this.showFileTree = false,
     this.onToggleFileTree,
   });
@@ -526,6 +531,17 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                     tooltip: 'Refresh project status (Ctrl+R)',
                     splashRadius: 20.r,
                   ),
+                IconButton(
+                  onPressed: () =>
+                      showStashSheet(context, widget.project.path),
+                  icon: Icon(
+                    Iconsax.archive_2_copy,
+                    color: context.semanticColors.textSecondary,
+                    size: 20.sp,
+                  ),
+                  tooltip: 'Stash',
+                  splashRadius: 20.r,
+                ),
                 // File Explorer toggle moved into the popup menu below.
                 // Menu is always shown — "Show in file manager" doesn't
                 // depend on a callback so it's universally available.
@@ -550,8 +566,12 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           widget.onCiCd?.call();
                         case 'pull_requests':
                           widget.onPullRequests?.call();
+                        case 'issues':
+                          widget.onIssues?.call();
                         case 'conflicts':
                           widget.onConflicts?.call();
+                        case 'tests':
+                          widget.onTests?.call();
                         case 'show_in_folder':
                           final ok = await velocity_shell.showInFolder(
                             widget.project.path,
@@ -674,6 +694,27 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                             ],
                           ),
                         ),
+                      if (widget.onIssues != null)
+                        PopupMenuItem<String>(
+                          value: 'issues',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Iconsax.message_question_copy,
+                                size: 18.sp,
+                                color: ctx.semanticColors.textPrimary,
+                              ),
+                              12.sW,
+                              Text(
+                                'Issues',
+                                style: TextStyle(
+                                  color: ctx.semanticColors.textPrimary,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (widget.onConflicts != null)
                         PopupMenuItem<String>(
                           value: 'conflicts',
@@ -695,6 +736,27 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                             ],
                           ),
                         ),
+                      if (widget.onTests != null)
+                        PopupMenuItem<String>(
+                          value: 'tests',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Iconsax.flash_1_copy,
+                                size: 18.sp,
+                                color: ctx.semanticColors.textPrimary,
+                              ),
+                              12.sW,
+                              Text(
+                                'Tests',
+                                style: TextStyle(
+                                  color: ctx.semanticColors.textPrimary,
+                                  fontSize: 13.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       // Divider before universal "Show in file manager"
                       // (only when there are other items above it).
                       if (widget.onToggleFileTree != null ||
@@ -702,7 +764,9 @@ class _ProjectOverviewState extends ConsumerState<ProjectOverview> {
                           widget.onCodeReview != null ||
                           widget.onCiCd != null ||
                           widget.onPullRequests != null ||
-                          widget.onConflicts != null)
+                          widget.onIssues != null ||
+                          widget.onConflicts != null ||
+                          widget.onTests != null)
                         const PopupMenuDivider(),
                       PopupMenuItem<String>(
                         value: 'show_in_folder',

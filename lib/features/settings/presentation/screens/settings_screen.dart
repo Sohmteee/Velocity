@@ -327,6 +327,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       onChanged: (val) =>
                           settingsNotifier.setCheckForUpdates(val),
                     ),
+                    Divider(
+                      color: context.semanticColors.border,
+                      height: 32.h,
+                    ),
+                    _buildDropdownRow(
+                      title: 'Test Runner View',
+                      subtitle:
+                          'Choose between raw streaming output or a parsed per-test summary.',
+                      value: settings.testRunnerView == 'parsed'
+                          ? 'Parsed'
+                          : 'Stream',
+                      items: const ['Stream', 'Parsed'],
+                      onChanged: (val) {
+                        if (val == null) return;
+                        settingsNotifier.setTestRunnerView(
+                          val == 'Parsed' ? 'parsed' : 'stream',
+                        );
+                      },
+                    ),
                   ],
                 ),
                 16.sH,

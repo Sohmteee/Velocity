@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:velocity/core/services/github_auth_service.dart';
 import 'package:velocity/features/ci_cd/domain/models/workflow_run.dart';
 import 'package:velocity/features/dashboard/domain/models/github_repo.dart';
+import 'package:velocity/features/issues/domain/models/issue_model.dart';
 import 'package:velocity/features/pull_requests/domain/models/pr_comment_model.dart';
 import 'package:velocity/features/pull_requests/domain/models/pull_request_model.dart';
 
@@ -203,6 +204,49 @@ class GitHubApiService {
         return data
             .map((pr) =>
                 PullRequestModel.fromJson(pr as Map<String, dynamic>))
+            .toList();
+      }
+    } catch (_) {
+      // Silently fail — caller shows empty state
+    }
+
+    return [];
+  }
+
+  /// Fetches issues for a repository.
+  ///
+  /// GitHub's `/issues` endpoint also returns PRs (a PR is just an issue
+  /// with a `pull_request` field). We filter those out so the panel shows
+  /// only true issues.
+  Future<List<IssueModel>> getIssues(
+    String owner,
+    String repo, {
+    String state = 'open',
+    int perPage = 30,
+  }) async {
+    final token = await _authService.getAccessToken();
+
+    final headers = token != null
+        ? _authHeaders(token)
+        : <String, String>{'Accept': 'application/vnd.github.v3+json'};
+
+    try {
+      final response = await http.get(
+        Uri.https('api.github.com', '/repos/$owner/$repo/issues', {
+          'state': state,
+          'per_page': perPage.toString(),
+          'sort': 'updated',
+          'direction': 'desc',
+        }),
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        return data
+            .where((j) =>
+                (j as Map<String, dynamic>)['pull_request'] == null)
+            .map((j) => IssueModel.fromJson(j as Map<String, dynamic>))
             .toList();
       }
     } catch (_) {

@@ -1516,6 +1516,58 @@ class GitService {
   }
 
   // ============================================================
+  // BLAME
+  // ============================================================
+
+  /// Run `git blame --porcelain` on [filePath] (relative to [repoPath]) and
+  /// return the raw stdout. Caller parses it with `parseBlamePorcelain`.
+  ///
+  /// [ref] optionally pins the blame to a specific commit (default = HEAD).
+  Future<String> blame(
+    String repoPath,
+    String filePath, {
+    String? ref,
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    try {
+      final args = <String>[
+        'blame',
+        '--porcelain',
+        ?ref,
+        '--',
+        filePath,
+      ];
+      final result = await _processSemaphore.run(
+        () => Process.run(
+          'git',
+          args,
+          workingDirectory: repoPath,
+          runInShell: false,
+        ),
+      );
+
+      if (result.exitCode != 0) {
+        _checkProcessResult(result, repoPath);
+        throw Exception(result.stderr.toString().trim());
+      }
+
+      stopwatch.stop();
+      debugPrint(
+        'GitService: blame $filePath - '
+        '${result.stdout.toString().length} chars '
+        '(${stopwatch.elapsedMilliseconds}ms)',
+      );
+      return result.stdout.toString();
+    } catch (e) {
+      stopwatch.stop();
+      debugPrint(
+        'GitService: blame error: $e (${stopwatch.elapsedMilliseconds}ms)',
+      );
+      rethrow;
+    }
+  }
+
+  // ============================================================
   // BRANCH OPERATIONS
   // ============================================================
 
