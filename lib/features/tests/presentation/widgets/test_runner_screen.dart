@@ -702,36 +702,41 @@ class _StreamViewState extends State<_StreamView> {
     final framework = widget.run.command.framework;
     return Container(
       color: colors.background,
-      child: ListView.builder(
-        controller: _scroll,
-        itemCount: lines.length,
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        itemBuilder: (_, i) {
-          final ev = lines[i];
-          if (ev is StdoutLine) {
-            return _ConsoleLine(
-              text: ev.text,
-              error: false,
-              framework: framework,
-            );
-          }
-          if (ev is StderrLine) {
-            return _ConsoleLine(
-              text: ev.text,
-              error: true,
-              framework: framework,
-            );
-          }
-          if (ev is Done) {
-            return _ConsoleLine(
-              text: '— exited with code ${ev.exitCode} —',
-              error: ev.exitCode != 0,
-              dim: true,
-              framework: framework,
-            );
-          }
-          return const SizedBox.shrink();
-        },
+      // SelectionArea lets the user click-drag (or Shift+click) across
+      // multiple log lines and Ctrl+C the entire selection — without it,
+      // each line widget would be its own selection island.
+      child: SelectionArea(
+        child: ListView.builder(
+          controller: _scroll,
+          itemCount: lines.length,
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+          itemBuilder: (_, i) {
+            final ev = lines[i];
+            if (ev is StdoutLine) {
+              return _ConsoleLine(
+                text: ev.text,
+                error: false,
+                framework: framework,
+              );
+            }
+            if (ev is StderrLine) {
+              return _ConsoleLine(
+                text: ev.text,
+                error: true,
+                framework: framework,
+              );
+            }
+            if (ev is Done) {
+              return _ConsoleLine(
+                text: '— exited with code ${ev.exitCode} —',
+                error: ev.exitCode != 0,
+                dim: true,
+                framework: framework,
+              );
+            }
+            return const SizedBox.shrink();
+          },
+        ),
       ),
     );
   }
@@ -768,6 +773,10 @@ class _ConsoleLine extends StatelessWidget {
     // For stderr / dim meta lines we don't run the colorizer — they're
     // already styled distinctively. Everything else (stdout) goes through
     // the framework-aware ANSI + heuristic pipeline.
+    //
+    // Selection across lines is provided by the SelectionArea wrapper in
+    // _StreamView — these are plain Text.rich children so the parent
+    // selection registrar can stitch them into one contiguous selection.
     final spans = (error || dim)
         ? [TextSpan(text: text, style: base)]
         : LogColorizer.spansFor(
@@ -776,10 +785,7 @@ class _ConsoleLine extends StatelessWidget {
             base: base,
           );
 
-    return SelectableText.rich(
-      TextSpan(children: spans, style: base),
-      style: base,
-    );
+    return Text.rich(TextSpan(children: spans, style: base));
   }
 }
 

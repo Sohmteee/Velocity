@@ -85,8 +85,8 @@ void main() {
   });
 
   group('defaultShortcuts', () {
-    test('contains all 17 expected shortcuts', () {
-      expect(SettingsModel.defaultShortcuts.length, 17);
+    test('contains all 19 expected shortcuts', () {
+      expect(SettingsModel.defaultShortcuts.length, 19);
     });
 
     test('stageAll is Ctrl+S', () {
@@ -107,7 +107,8 @@ void main() {
         'stageAll', 'commit', 'push', 'undoCommit', 'stash', 'unstash',
         'closeTab', 'newProject', 'openSettings', 'commandPalette',
         'fileExplorer', 'repoStats', 'codeReview', 'ciCd',
-        'pullRequests', 'conflicts', 'keyboardShortcuts',
+        'pullRequests', 'issues', 'conflicts', 'keyboardShortcuts',
+        'runTests',
       ]));
     });
   });
