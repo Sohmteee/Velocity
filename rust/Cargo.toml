@@ -1,0 +1,13 @@
+[workspace]
+members = [
+  "velocity-core",
+  "velocity-ffi",
+  "velocity-cli",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+license = "SEE LICENSE IN ../../LICENSE.txt"
+version = "0.1.0"
+

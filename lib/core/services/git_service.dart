@@ -8,6 +8,7 @@ import 'package:git2dart/git2dart.dart';
 import 'package:velocity/core/utils/dll_init.dart';
 import 'package:velocity/core/utils/mutex.dart';
 import 'package:velocity/core/utils/semaphore.dart';
+import 'package:velocity/core/services/rust_git_service.dart';
 
 /// Exception thrown when Git detects a repository ownership mismatch.
 class GitDubiousOwnershipException implements Exception {
@@ -26,6 +27,7 @@ class GitDubiousOwnershipException implements Exception {
 /// GitService using libgit2 via FFI for blazingly fast Git operations.
 /// No subprocess spawning - all operations are in-memory.
 class GitService {
+  final RustGitService _rustGitService;
   final _commitController = StreamController<String>.broadcast();
   final _lock = ReadWriteMutex();
 
@@ -40,7 +42,8 @@ class GitService {
 
   Stream<String> get onCommit => _commitController.stream;
 
-  GitService();
+  GitService({RustGitService? rustGitService})
+      : _rustGitService = rustGitService ?? RustGitService.instance;
 
   /// Get or open a repository (cached with LRU eviction).
   /// Synchronous — prefer [_getRepoAsync] for non-critical paths to avoid
@@ -434,6 +437,11 @@ class GitService {
 
   /// Get current branch name
   Future<String> getCurrentBranch(String path) async {
+    final rustResult = await _rustGitService.getCurrentBranch(path);
+    if (rustResult != null) {
+      return rustResult;
+    }
+
     final stopwatch = Stopwatch()..start();
     final result = await _lock.protectRead(
       () async => _getCurrentBranchInternal(path),
@@ -470,6 +478,14 @@ class GitService {
     String path, {
     int count = 3,
   }) async {
+    final rustResult = await _rustGitService.getRecentCommits(
+      path,
+      count: count,
+    );
+    if (rustResult != null) {
+      return rustResult;
+    }
+
     return _lock.protectRead(() async {
       final stopwatch = Stopwatch()..start();
       try {
@@ -700,6 +716,11 @@ class GitService {
   /// Get repository status (porcelain format)
   /// Uses git CLI because git2dart's status doesn't include untracked files by default
   Future<List<String>> getStatus(String path) async {
+    final rustResult = await _rustGitService.getStatus(path);
+    if (rustResult != null) {
+      return rustResult;
+    }
+
     final stopwatch = Stopwatch()..start();
     try {
       final result = await _processSemaphore.run(
@@ -982,6 +1003,11 @@ class GitService {
 
   /// Get diff statistics
   Future<Map<String, dynamic>> getDiffStats(String path) async {
+    final rustResult = await _rustGitService.getDiffStats(path);
+    if (rustResult != null) {
+      return rustResult;
+    }
+
     return _lock.protectRead(() async {
       final stopwatch = Stopwatch()..start();
       try {
@@ -1045,6 +1071,11 @@ class GitService {
 
   /// Check if path is a git repository
   Future<bool> isGitRepo(String path) async {
+    final rustResult = await _rustGitService.isGitRepo(path);
+    if (rustResult != null) {
+      return rustResult;
+    }
+
     // First do a fast async check for .git directory
     final gitDir = Directory('$path/.git');
     if (!await gitDir.exists()) {
@@ -1186,6 +1217,10 @@ class GitService {
 
   /// Stage a single file
   Future<void> stageFile(String repoPath, String filePath) async {
+    if (await _rustGitService.stageFile(repoPath, filePath)) {
+      return;
+    }
+
     return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
@@ -1217,6 +1252,10 @@ class GitService {
 
   /// Unstage a single file (remove from index, keep changes in working dir)
   Future<void> unstageFile(String repoPath, String filePath) async {
+    if (await _rustGitService.unstageFile(repoPath, filePath)) {
+      return;
+    }
+
     return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
@@ -1248,6 +1287,10 @@ class GitService {
 
   /// Discard changes to a tracked file (restore to last committed state)
   Future<void> discardFile(String repoPath, String filePath) async {
+    if (await _rustGitService.discardFile(repoPath, filePath)) {
+      return;
+    }
+
     return _lock.protectWrite(() async {
       final stopwatch = Stopwatch()..start();
       try {
