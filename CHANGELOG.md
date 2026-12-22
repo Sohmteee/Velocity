@@ -3,6 +3,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **Open source**: The project is now licensed under the Apache License 2.0.
+- **Authentication**: After GitHub sign-in the app obtains a Firebase Auth ID token (custom token minted by the `githubSignIn` Cloud Function), and Firestore rules now require `request.auth`.
+- **Payments**: Flutterwave checkout creation and subscription cancellation moved to Cloud Functions. The Flutterwave secret key is no longer shipped in the desktop client.
+- **GitHub OAuth**: Removed the client-secret code exchange flow. Device flow is the only sign-in flow.
+
 ## [1.1.3] - 2026-03-16
 
 ### Fixed

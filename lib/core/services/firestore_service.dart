@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:velocity/core/services/firebase_auth_service.dart';
 import 'package:velocity/core/services/http_firestore_service.dart';
 import 'package:velocity/firebase_options.dart';
 
@@ -48,9 +49,11 @@ abstract class FirestoreService {
 /// for all desktop platforms (Windows, macOS, Linux).
 final firestoreServiceProvider = Provider<FirestoreService>((ref) {
   final config = DefaultFirebaseOptions.currentPlatform;
+  final auth = ref.watch(firebaseAuthServiceProvider);
   debugPrint('FirestoreService: Using HTTP implementation for all platforms');
   return HttpFirestoreService(
     projectId: config.projectId,
     apiKey: config.apiKey,
+    getIdToken: auth.getIdToken,
   );
 });

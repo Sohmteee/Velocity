@@ -7,7 +7,6 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:velocity/core/config/paywall_config.dart';
 import 'package:velocity/core/providers/git_providers.dart';
-import 'package:velocity/core/services/firestore_service.dart';
 import 'package:velocity/core/services/flutterwave_service.dart';
 import 'package:velocity/core/theme/semantic_theme_colors.dart';
 import 'package:velocity/core/utils/responsive.dart';
@@ -724,14 +723,13 @@ class ProfileScreen extends ConsumerWidget {
     );
 
     if (confirmed == true) {
-      await _cancelSubscription(context, ref, user);
+      await _cancelSubscription(context, ref);
     }
   }
 
   Future<void> _cancelSubscription(
     BuildContext context,
     WidgetRef ref,
-    User user,
   ) async {
     // Show loading dialog
     showDialog(
@@ -756,37 +754,8 @@ class ProfileScreen extends ConsumerWidget {
     );
 
     try {
-      // Fetch subscription code from Firestore subscriptions collection
-      final firestore = ref.read(firestoreServiceProvider);
-      final subscriptionDoc = await firestore.getDocument(
-        'subscriptions',
-        user.uid,
-      );
-
-      String? subscriptionId;
-      if (subscriptionDoc != null) {
-        final subData = Map<String, dynamic>.from(subscriptionDoc as Map);
-        subscriptionId = subData['flutterwaveSubscriptionId'] as String?;
-        debugPrint('Cancel: Found subscription ID: $subscriptionId');
-      }
-
-      if (subscriptionId == null || subscriptionId.isEmpty) {
-        if (context.mounted) Navigator.pop(context);
-        if (context.mounted) {
-          SnackbarUtils.showError(
-            context,
-            title: 'Hmm, something\'s missing',
-            message:
-                'We couldn\'t find your subscription details. Please reach out to support and we\'ll help you out!',
-          );
-        }
-        return;
-      }
-
-      final flutterwaveService = FlutterwaveService();
-      final result = await flutterwaveService.cancelSubscription(
-        subscriptionId: subscriptionId,
-      );
+      final flutterwaveService = ref.read(flutterwaveServiceProvider);
+      final result = await flutterwaveService.cancelSubscription();
 
       // Close loading dialog
       if (context.mounted) Navigator.pop(context);

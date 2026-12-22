@@ -10,12 +10,27 @@ class HttpFirestoreService implements FirestoreService {
   final String projectId;
   final String apiKey;
 
-  HttpFirestoreService({required this.projectId, required this.apiKey});
+  /// Supplies a Firebase ID token for authenticated requests. Optional so the
+  /// service can still be used unauthenticated (e.g. public pricing reads).
+  final Future<String?> Function()? getIdToken;
+
+  HttpFirestoreService({
+    required this.projectId,
+    required this.apiKey,
+    this.getIdToken,
+  });
 
   String get _baseUrl =>
       'https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents';
 
-  Map<String, String> get _headers => {'Content-Type': 'application/json'};
+  Future<Map<String, String>> _headers() async {
+    final headers = <String, String>{'Content-Type': 'application/json'};
+    final token = await getIdToken?.call();
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
 
   /// Convert Dart map to Firestore REST API format
   Map<String, dynamic> _toFirestoreValue(dynamic value) {
@@ -105,7 +120,7 @@ class HttpFirestoreService implements FirestoreService {
     try {
       final url = '$_baseUrl/$collection/$docId?key=$apiKey';
       final response = await http
-          .get(Uri.parse(url), headers: _headers)
+          .get(Uri.parse(url), headers: await _headers())
           .timeout(const Duration(seconds: 20));
 
       if (response.statusCode == 200) {
@@ -132,7 +147,7 @@ class HttpFirestoreService implements FirestoreService {
       // First check if document exists
       final checkUrl = '$_baseUrl/$collection/$docId?key=$apiKey';
       final checkResponse = await http
-          .get(Uri.parse(checkUrl), headers: _headers)
+          .get(Uri.parse(checkUrl), headers: await _headers())
           .timeout(const Duration(seconds: 20));
       final docExists = checkResponse.statusCode == 200;
 
@@ -145,7 +160,7 @@ class HttpFirestoreService implements FirestoreService {
         final response = await http
             .patch(
               Uri.parse(patchUrl),
-              headers: _headers,
+              headers: await _headers(),
               body: jsonEncode(_toDocument(data)),
             )
             .timeout(const Duration(seconds: 20));
@@ -160,7 +175,7 @@ class HttpFirestoreService implements FirestoreService {
         final response = await http
             .patch(
               Uri.parse(url),
-              headers: _headers,
+              headers: await _headers(),
               body: jsonEncode(_toDocument(data)),
             )
             .timeout(const Duration(seconds: 20));
@@ -176,7 +191,7 @@ class HttpFirestoreService implements FirestoreService {
         final response = await http
             .post(
               Uri.parse(createUrl),
-              headers: _headers,
+              headers: await _headers(),
               body: jsonEncode(_toDocument(data)),
             )
             .timeout(const Duration(seconds: 20));
@@ -207,7 +222,7 @@ class HttpFirestoreService implements FirestoreService {
       await http
           .patch(
             Uri.parse(url),
-            headers: _headers,
+            headers: await _headers(),
             body: jsonEncode(_toDocument(data)),
           )
           .timeout(const Duration(seconds: 20));
@@ -226,7 +241,7 @@ class HttpFirestoreService implements FirestoreService {
       final response = await http
           .post(
             Uri.parse(url),
-            headers: _headers,
+            headers: await _headers(),
             body: jsonEncode(_toDocument(data)),
           )
           .timeout(const Duration(seconds: 20));
@@ -257,7 +272,7 @@ class HttpFirestoreService implements FirestoreService {
       final basePath = '$collection/$docId/$subCollection';
       final checkUrl = '$_baseUrl/$basePath/$subDocId?key=$apiKey';
       final checkResponse = await http
-          .get(Uri.parse(checkUrl), headers: _headers)
+          .get(Uri.parse(checkUrl), headers: await _headers())
           .timeout(const Duration(seconds: 20));
       final docExists = checkResponse.statusCode == 200;
 
@@ -269,7 +284,7 @@ class HttpFirestoreService implements FirestoreService {
         await http
             .patch(
               Uri.parse(patchUrl),
-              headers: _headers,
+              headers: await _headers(),
               body: jsonEncode(_toDocument(data)),
             )
             .timeout(const Duration(seconds: 20));
@@ -278,7 +293,7 @@ class HttpFirestoreService implements FirestoreService {
         await http
             .patch(
               Uri.parse(url),
-              headers: _headers,
+              headers: await _headers(),
               body: jsonEncode(_toDocument(data)),
             )
             .timeout(const Duration(seconds: 20));
@@ -288,7 +303,7 @@ class HttpFirestoreService implements FirestoreService {
         final response = await http
             .post(
               Uri.parse(createUrl),
-              headers: _headers,
+              headers: await _headers(),
               body: jsonEncode(_toDocument(data)),
             )
             .timeout(const Duration(seconds: 20));

@@ -12,13 +12,20 @@ class NotificationService {
   final String projectId;
   final String apiKey;
 
+  /// Supplies a Firebase ID token for authenticated Firestore reads.
+  final Future<String?> Function()? getIdToken;
+
   Timer? _pollTimer;
   final _notificationsController =
       StreamController<List<AppNotification>>.broadcast();
   List<AppNotification> _cachedNotifications = [];
   String? _currentUserId;
 
-  NotificationService({required this.projectId, required this.apiKey});
+  NotificationService({
+    required this.projectId,
+    required this.apiKey,
+    this.getIdToken,
+  });
 
   String get _baseUrl =>
       'https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents';
@@ -58,7 +65,12 @@ class NotificationService {
     try {
       final url =
           '$_baseUrl/notifications/$userId/items?key=$apiKey&orderBy=createdAt%20desc&pageSize=50';
-      final response = await http.get(Uri.parse(url));
+      final headers = <String, String>{};
+      final token = await getIdToken?.call();
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+      final response = await http.get(Uri.parse(url), headers: headers);
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:velocity/core/services/firebase_auth_service.dart';
 import 'package:velocity/core/services/firestore_service.dart';
 import 'package:velocity/core/services/github_api_service.dart';
 import 'package:velocity/core/services/github_auth_service.dart';
@@ -11,11 +12,17 @@ class AuthService {
   final GitHubAuthService _authService;
   final GitHubApiService _apiService;
   final FirestoreService _firestore;
+  final FirebaseAuthService _firebaseAuth;
 
   User? _currentUser;
   final _authStateController = StreamController<User?>.broadcast();
 
-  AuthService(this._authService, this._apiService, this._firestore) {
+  AuthService(
+    this._authService,
+    this._apiService,
+    this._firestore,
+    this._firebaseAuth,
+  ) {
     _checkAuthStatus();
   }
 
@@ -45,6 +52,18 @@ class AuthService {
         if (profile != null) {
           debugPrint('AuthService: Got GitHub profile for ${profile['login']}');
           final uid = profile['id'].toString();
+
+          // Sign in to Firebase Auth so Firestore security rules can identify
+          // this user. The GitHub token is verified by the githubSignIn
+          // cloud function, which returns a Firebase custom token for uid.
+          final githubToken = await _authService.getAccessToken();
+          if (githubToken != null) {
+            try {
+              await _firebaseAuth.signInWithGithub(githubToken);
+            } catch (e) {
+              debugPrint('AuthService: Firebase sign-in failed: $e');
+            }
+          }
 
           // Check Firestore for existing user data (check both isPro and legacy isPremium)
           final existingDoc = await _firestore.getDocument('users', uid);
@@ -138,7 +157,7 @@ class AuthService {
     Future<String?> Function()? acquireToken,
   }) async {
     try {
-      final token = await (acquireToken?.call() ?? _authService.authenticate());
+      final token = await acquireToken?.call();
       if (token != null) {
         debugPrint('AuthService: token acquired, checking auth status...');
         await _checkAuthStatus();
@@ -157,6 +176,7 @@ class AuthService {
 
   Future<void> signOut() async {
     await _authService.signOut();
+    _firebaseAuth.signOut();
     _updateUser(null);
   }
 
@@ -286,5 +306,6 @@ final authServiceProvider = Provider<AuthService>((ref) {
   final authService = ref.watch(gitHubAuthServiceProvider);
   final apiService = ref.watch(gitHubApiServiceProvider);
   final firestoreService = ref.watch(firestoreServiceProvider);
-  return AuthService(authService, apiService, firestoreService);
+  final firebaseAuth = ref.watch(firebaseAuthServiceProvider);
+  return AuthService(authService, apiService, firestoreService, firebaseAuth);
 });

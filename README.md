@@ -39,7 +39,7 @@
 1. **Clone the repository:**
 
     ```bash
-    git clone https://github.com/sohmteee/Velocity.git
+    git clone https://github.com/Sohmteee/Velocity-src.git
     cd Velocity
     ```
 
@@ -68,7 +68,7 @@
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 1. Fork the project
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
@@ -78,4 +78,6 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## 📄 License
 
-This project is licensed under a custom End User License Agreement (EULA) - see the [LICENSE.txt](LICENSE.txt) file for details.
+Licensed under the [Apache License 2.0](LICENSE) - you are free to use, modify and distribute this project, including commercially, provided the license and attribution notices are kept.
+
+"Velocity" and the Velocity logo are trademarks of Sohmtee and are not covered by the license.

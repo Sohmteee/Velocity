@@ -2,106 +2,86 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
+    // True when the request comes from the signed-in owner of this document.
+    // Clients authenticate with a Firebase ID token obtained after the
+    // GitHub sign-in (see the githubSignIn cloud function).
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
     // ============================================
     // USERS COLLECTION
     // ============================================
-    // Contains user profiles, Pro status, and usage data
-    // HTTP Firestore implementation cannot pass Firebase Auth tokens
-    // because we use GitHub OAuth, not Firebase Auth directly.
-    // Security is achieved via:
-    // 1. API key (validates request is from our app)
-    // 2. Document structure validation
-    // 3. Protected fields (isPro, subscription*) can't be modified by client
+    // Contains user profiles, Pro status, and usage data.
+    // Clients may read/write their own document, but never the fields that
+    // grant Pro access - those are only written by Cloud Functions (Admin SDK).
     match /users/{userId} {
-      // Allow read for any request with API key
-      allow read: if true;
-      
-      // Allow users to create their own document (on first login)
-      // Validate the document contains a uid field matching the document ID
-      allow create: if request.resource.data.uid == userId
-                    && !request.resource.data.keys().hasAny(['isPro', 'proExpiresAt', 'subscriptionId', 'subscriptionStatus']);
-      
-      // Allow users to update their own document
-      // Validate the uid matches and prevent modification of protected fields
-      allow update: if request.resource.data.uid == userId
-                    && (!request.resource.data.diff(resource.data).affectedKeys()
-                        .hasAny(['isPro', 'proExpiresAt', 'subscriptionId', 'subscriptionStatus']));
-      
-      // Disallow delete (users shouldn't delete their own accounts via client)
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+                    && request.resource.data.uid == userId
+                    && !request.resource.data.keys().hasAny(
+                        ['isPro', 'proExpiresAt', 'subscriptionId', 'subscriptionStatus']);
+
+      allow update: if isOwner(userId)
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+                        ['isPro', 'proExpiresAt', 'subscriptionId', 'subscriptionStatus']);
+
       allow delete: if false;
-      
+
       // ============================================
       // USER SUBCOLLECTIONS (activity_log, sessions, etc.)
       // ============================================
-      // Allow users to read/write their own subcollections
-      // Validate via parent document uid match
       match /{subCollection}/{subDocId} {
-        allow read, write: if true;  // Subcollections are scoped to user ID path
+        allow read, write: if isOwner(userId);
       }
     }
-    
+
     // ============================================
     // SETTINGS COLLECTION
     // ============================================
-    // Contains app-wide settings like pricing
-    // Pricing is publicly readable (needed before auth)
-    // Only admins (via Firebase Console or Cloud Functions) can write
+    // App-wide settings such as pricing. Publicly readable (pricing is shown
+    // before sign-in); writable only from the Firebase Console / Cloud Functions.
     match /settings/{document} {
-      // Allow public read for pricing (non-sensitive data)
-      // This is needed because users see pricing before logging in
       allow read: if true;
-      
-      // No client-side writes allowed
-      // Settings are managed via Firebase Console or Cloud Functions
       allow write: if false;
     }
-    
+
     // ============================================
     // FEEDBACK COLLECTION
     // ============================================
-    // Stores user feedback submissions
-    // Users can submit feedback but cannot read/modify existing feedback
+    // Signed-in users can submit feedback; nobody can read or modify it from
+    // the client.
     match /feedback/{feedbackId} {
-      // No reading - feedback is admin-only to view
       allow read: if false;
-      
-      // Authenticated users can create feedback
       allow create: if request.auth != null;
-      
-      // No updates or deletes allowed
       allow update, delete: if false;
     }
-    
+
     // ============================================
     // NOTIFICATIONS COLLECTION
     // ============================================
-    // In-app notifications for users (payment events, etc.)
-    // Created by Cloud Functions, read/marked as read by client
+    // In-app notifications written by Cloud Functions; users can read their
+    // own and mark them as read.
     match /notifications/{userId}/items/{notifId} {
-      // Allow read (HTTP client needs access)
-      allow read: if true;
-      
-      // Allow marking as read (only the 'read' field)
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
-      
-      // Only Cloud Functions can create/delete
+      allow read: if isOwner(userId);
+
+      allow update: if isOwner(userId)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+
       allow create, delete: if false;
     }
-    
+
     // ============================================
     // SUBSCRIPTIONS COLLECTION (History)
     // ============================================
-    // Subscription history entries for users
-    // Created by Cloud Functions, read-only by client
+    // Written by Cloud Functions only; users can read their own.
     match /subscriptions/{userId} {
-      // Allow read (HTTP client needs access)
-      allow read: if true;
-      
-      // Only Cloud Functions can write
+      allow read: if isOwner(userId);
       allow write: if false;
     }
-    
+
     // ============================================
     // DEFAULT: Deny all other access
     // ============================================

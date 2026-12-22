@@ -186,19 +186,6 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                           return;
                         }
 
-                        // Calculate amount in kobo (NGN * 100)
-                        final double? priceToCharge = _isYearly
-                            ? (isNigerian ? yearlyNgn : yearlyUsd)
-                            : (isNigerian ? monthlyNgn : monthlyUsd);
-
-                        if (priceToCharge == null) {
-                          SnackbarUtils.showError(
-                            context,
-                            message: 'Pricing information unavailable.',
-                          );
-                          return;
-                        }
-
                         try {
                           // Show loading indicator
                           showDialog(
@@ -214,18 +201,12 @@ class _ProFeaturesDialogState extends ConsumerState<ProFeaturesDialog> {
                             flutterwaveServiceProvider,
                           );
 
-                          // Flutterwave expects amount as string (not in kobo/cents)
-                          final amountStr = priceToCharge.toInt().toString();
-
                           debugPrint(
                             'Pro: User uid: ${user.uid}, email: ${user.email}',
                           );
 
                           final transactionData = await flutterwaveService
                               .initializeTransaction(
-                                email: user.email ?? 'no-email@velocity.app',
-                                userId: user.uid,
-                                amount: amountStr,
                                 isYearly: _isYearly,
                                 isNigerian: isNigerian,
                               );

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:velocity/core/services/firebase_auth_service.dart';
 import 'package:velocity/core/services/firestore_service.dart';
 import 'package:velocity/core/services/github_api_service.dart';
 import 'package:velocity/core/services/github_auth_service.dart';
@@ -11,21 +12,31 @@ class MockGitHubApiService extends Mock implements GitHubApiService {}
 
 class MockFirestoreService extends Mock implements FirestoreService {}
 
+class MockFirebaseAuthService extends Mock implements FirebaseAuthService {}
+
 void main() {
   late MockGitHubAuthService mockAuth;
   late MockGitHubApiService mockApi;
   late MockFirestoreService mockFirestore;
+  late MockFirebaseAuthService mockFirebaseAuth;
 
   setUp(() {
     mockAuth = MockGitHubAuthService();
     mockApi = MockGitHubApiService();
     mockFirestore = MockFirestoreService();
+    mockFirebaseAuth = MockFirebaseAuthService();
+    when(() => mockAuth.getAccessToken()).thenAnswer((_) async => null);
   });
 
   /// Helper: create an AuthService and wait for its async constructor
   /// (_checkAuthStatus) to settle before returning.
   Future<AuthService> createService() async {
-    final service = AuthService(mockAuth, mockApi, mockFirestore);
+    final service = AuthService(
+      mockAuth,
+      mockApi,
+      mockFirestore,
+      mockFirebaseAuth,
+    );
     // Give the fire-and-forget _checkAuthStatus() time to finish.
     await Future.delayed(const Duration(milliseconds: 150));
     return service;
@@ -53,7 +64,12 @@ void main() {
     test('emits null when not authenticated', () async {
       when(() => mockAuth.isAuthenticated()).thenAnswer((_) async => false);
 
-      final service = AuthService(mockAuth, mockApi, mockFirestore);
+      final service = AuthService(
+        mockAuth,
+        mockApi,
+        mockFirestore,
+        mockFirebaseAuth,
+      );
 
       final user = await service.authStateChanges.first;
       expect(user, isNull);
@@ -92,7 +108,12 @@ void main() {
             merge: any(named: 'merge'),
           )).thenAnswer((_) async {});
 
-      final service = AuthService(mockAuth, mockApi, mockFirestore);
+      final service = AuthService(
+        mockAuth,
+        mockApi,
+        mockFirestore,
+        mockFirebaseAuth,
+      );
 
       final user = await service.authStateChanges.first;
       expect(user, isNotNull);
@@ -348,29 +369,27 @@ void main() {
   });
 
   group('AuthService.signInWithGithub', () {
-    test('throws when authenticate succeeds but profile check fails', () async {
+    test('throws when token acquisition succeeds but profile check fails', () async {
       // First call (constructor) returns false, then signIn re-checks
       when(() => mockAuth.isAuthenticated()).thenAnswer((_) async => false);
-      when(() => mockAuth.authenticate()).thenAnswer((_) async => 'token123');
 
       final service = await createService();
 
-      // After authenticate returns a token, _checkAuthStatus is called again
+      // After the token is acquired, _checkAuthStatus is called again
       // but isAuthenticated still returns false → user remains null → throws
       await expectLater(
-        service.signInWithGithub(),
+        service.signInWithGithub(acquireToken: () async => 'token123'),
         throwsA(isA<Exception>()),
       );
       service.dispose();
     });
 
-    test('does nothing when authenticate returns null', () async {
+    test('does nothing when token acquisition returns null', () async {
       when(() => mockAuth.isAuthenticated()).thenAnswer((_) async => false);
-      when(() => mockAuth.authenticate()).thenAnswer((_) async => null);
 
       final service = await createService();
 
-      await service.signInWithGithub();
+      await service.signInWithGithub(acquireToken: () async => null);
       expect(service.currentUser, isNull);
       service.dispose();
     });

@@ -1,5 +1,5 @@
 name: velocity
-description: "A new Flutter project."
+description: "An AI-powered desktop Git client built with Flutter."
 publish_to: "none"
 version: 1.2.2+1
 environment:

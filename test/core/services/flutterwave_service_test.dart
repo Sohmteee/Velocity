@@ -1,11 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:velocity/core/services/cloud_functions_client.dart';
+import 'package:velocity/core/services/firebase_auth_service.dart';
 import 'package:velocity/core/services/flutterwave_service.dart';
 
+class MockCloudFunctionsClient extends Mock implements CloudFunctionsClient {}
+
+class MockFirebaseAuthService extends Mock implements FirebaseAuthService {}
+
 void main() {
+  late MockCloudFunctionsClient mockFunctions;
+  late MockFirebaseAuthService mockAuth;
   late FlutterwaveService service;
 
   setUp(() {
-    service = FlutterwaveService();
+    mockFunctions = MockCloudFunctionsClient();
+    mockAuth = MockFirebaseAuthService();
+    service = FlutterwaveService(functions: mockFunctions, auth: mockAuth);
   });
 
   group('FlutterwaveService construction', () {
@@ -14,166 +25,86 @@ void main() {
     });
   });
 
-  group('FlutterwaveService.initializeTransaction validation', () {
-    // Note: Since _secretKey, _publicKey, and plan IDs are compile-time
-    // constants from --dart-define, they will be empty in test environment.
-    // This tests the validation logic.
+  group('FlutterwaveService requires sign-in', () {
+    test('initializeTransaction throws without an ID token', () async {
+      when(() => mockAuth.getIdToken()).thenAnswer((_) async => null);
 
-    test('throws when secretKey is empty', () async {
-      // _secretKey is empty in test environment (no --dart-define)
-      expect(
-        () => service.initializeTransaction(
-          email: 'test@test.com',
-          userId: 'user123',
-          amount: '5000',
-          isYearly: false,
-          isNigerian: true,
+      await expectLater(
+        service.initializeTransaction(),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('cancelSubscription throws without an ID token', () async {
+      when(() => mockAuth.getIdToken()).thenAnswer((_) async => null);
+
+      await expectLater(
+        service.cancelSubscription(),
+        throwsA(isA<Exception>()),
+      );
+    });
+  });
+
+  group('FlutterwaveService.initializeTransaction', () {
+    test('calls createSubscriptionCheckout with plan options', () async {
+      when(() => mockAuth.getIdToken()).thenAnswer((_) async => 'id-token');
+      when(
+        () => mockFunctions.call(
+          'createSubscriptionCheckout',
+          data: {'isYearly': true, 'isNigerian': false},
+          idToken: 'id-token',
         ),
-        throwsA(isA<Exception>()),
+      ).thenAnswer(
+        (_) async => {
+          'authorization_url': 'https://checkout.flutterwave.com/abc',
+          'reference': 'velocity_123_456',
+        },
       );
-    });
 
-    test('error message mentions FLUTTERWAVE_SECRET_KEY', () async {
-      try {
-        await service.initializeTransaction(
-          email: 'test@test.com',
-          userId: 'user123',
-          amount: '5000',
-        );
-        fail('Should have thrown');
-      } catch (e) {
-        expect(e.toString(), contains('FLUTTERWAVE_SECRET_KEY'));
-      }
-    });
-  });
-
-  group('FlutterwaveService.verifyTransaction validation', () {
-    test('throws when secretKey is empty', () async {
-      expect(
-        () => service.verifyTransaction('ref_123'),
-        throwsA(isA<Exception>()),
+      final result = await service.initializeTransaction(
+        isYearly: true,
+        isNigerian: false,
       );
-    });
 
-    test('error message mentions SECRET_KEY', () async {
-      try {
-        await service.verifyTransaction('ref_123');
-        fail('Should have thrown');
-      } catch (e) {
-        expect(e.toString(), contains('FLUTTERWAVE_SECRET_KEY'));
-      }
+      expect(result['authorization_url'], contains('flutterwave'));
+      expect(result['reference'], startsWith('velocity_'));
+      verify(
+        () => mockFunctions.call(
+          'createSubscriptionCheckout',
+          data: {'isYearly': true, 'isNigerian': false},
+          idToken: 'id-token',
+        ),
+      ).called(1);
     });
   });
 
-  group('FlutterwaveService.cancelSubscription validation', () {
-    test('throws when secretKey is empty', () async {
-      expect(
-        () => service.cancelSubscription(subscriptionId: 'sub_123'),
-        throwsA(isA<Exception>()),
+  group('FlutterwaveService.cancelSubscription', () {
+    test('maps a successful function result', () async {
+      when(() => mockAuth.getIdToken()).thenAnswer((_) async => 'id-token');
+      when(
+        () => mockFunctions.call('cancelSubscription', idToken: 'id-token'),
+      ).thenAnswer(
+        (_) async => {'success': true, 'message': 'Subscription cancelled'},
       );
-    });
-  });
 
-  group('FlutterwaveService.getSubscriptions validation', () {
-    test('throws when secretKey is empty', () async {
-      expect(
-        () => service.getSubscriptions(email: 'test@test.com'),
-        throwsA(isA<Exception>()),
+      final result = await service.cancelSubscription();
+
+      expect(result['success'], true);
+      expect(result['message'], 'Subscription cancelled');
+    });
+
+    test('maps a failed function result', () async {
+      when(() => mockAuth.getIdToken()).thenAnswer((_) async => 'id-token');
+      when(
+        () => mockFunctions.call('cancelSubscription', idToken: 'id-token'),
+      ).thenAnswer(
+        (_) async => {'success': false, 'message': 'No subscription found'},
       );
-    });
-  });
 
-  group('FlutterwaveService plan selection logic', () {
-    String planFor({required bool isYearly, required bool isNigerian}) =>
-        isYearly
-            ? (isNigerian ? 'yearlyNgn' : 'yearlyUsd')
-            : (isNigerian ? 'monthlyNgn' : 'monthlyUsd');
+      final result = await service.cancelSubscription();
 
-    test('monthly Nigerian selects NGN monthly plan', () {
-      expect(planFor(isYearly: false, isNigerian: true), 'monthlyNgn');
-    });
-
-    test('monthly international selects USD monthly plan', () {
-      expect(planFor(isYearly: false, isNigerian: false), 'monthlyUsd');
-    });
-
-    test('yearly Nigerian selects NGN yearly plan', () {
-      expect(planFor(isYearly: true, isNigerian: true), 'yearlyNgn');
-    });
-
-    test('yearly international selects USD yearly plan', () {
-      expect(planFor(isYearly: true, isNigerian: false), 'yearlyUsd');
-    });
-  });
-
-  group('FlutterwaveService tx_ref format', () {
-    test('includes velocity prefix', () {
-      const userId = 'user123';
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final txRef = 'velocity_${userId}_$timestamp';
-      expect(txRef, startsWith('velocity_'));
-    });
-
-    test('includes userId', () {
-      const userId = 'user123';
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final txRef = 'velocity_${userId}_$timestamp';
-      expect(txRef, contains('user123'));
-    });
-
-    test('includes timestamp', () {
-      const userId = 'user123';
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final txRef = 'velocity_${userId}_$timestamp';
-      final parts = txRef.split('_');
-      expect(parts.length, 3);
-      expect(int.tryParse(parts[2]), isNotNull);
-    });
-
-    test('tx_ref format is velocity_userId_timestamp', () {
-      const userId = 'abc';
-      const txRef = 'velocity_${userId}_1234567890';
-      expect(txRef, 'velocity_abc_1234567890');
-    });
-  });
-
-  group('FlutterwaveService currency selection', () {
-    String currencyFor({required bool isNigerian}) =>
-        isNigerian ? 'NGN' : 'USD';
-
-    test('Nigerian users get NGN currency', () {
-      expect(currencyFor(isNigerian: true), 'NGN');
-    });
-
-    test('international users get USD currency', () {
-      expect(currencyFor(isNigerian: false), 'USD');
-    });
-  });
-
-  group('FlutterwaveService API URL', () {
-    test('base URL is correct', () {
-      const baseUrl = 'https://api.flutterwave.com/v3';
-      expect(baseUrl, 'https://api.flutterwave.com/v3');
-    });
-
-    test('payments endpoint', () {
-      const baseUrl = 'https://api.flutterwave.com/v3';
-      expect('$baseUrl/payments', 'https://api.flutterwave.com/v3/payments');
-    });
-
-    test('verify endpoint includes reference', () {
-      const baseUrl = 'https://api.flutterwave.com/v3';
-      const reference = 'velocity_user_123';
-      const url =
-          '$baseUrl/transactions/verify_by_reference?tx_ref=$reference';
-      expect(url, contains('tx_ref=velocity_user_123'));
-    });
-
-    test('cancel subscription endpoint includes subscriptionId', () {
-      const baseUrl = 'https://api.flutterwave.com/v3';
-      const subscriptionId = 'sub_123';
-      const url = '$baseUrl/subscriptions/$subscriptionId/cancel';
-      expect(url, contains('sub_123/cancel'));
+      expect(result['success'], false);
+      expect(result['message'], 'No subscription found');
     });
   });
 }

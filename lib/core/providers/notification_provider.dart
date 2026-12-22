@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:velocity/core/services/firebase_auth_service.dart';
 import 'package:velocity/core/services/notification_service.dart';
 import 'package:velocity/features/auth/presentation/providers/auth_provider.dart';
 import 'package:velocity/features/notifications/domain/models/app_notification.dart';
@@ -6,9 +7,11 @@ import 'package:velocity/firebase_options.dart';
 
 /// Provider for the notification service instance
 final notificationServiceProvider = Provider<NotificationService>((ref) {
+  final auth = ref.watch(firebaseAuthServiceProvider);
   final service = NotificationService(
     projectId: DefaultFirebaseOptions.currentPlatform.projectId,
     apiKey: DefaultFirebaseOptions.currentPlatform.apiKey,
+    getIdToken: auth.getIdToken,
   );
 
   // Start/stop listening based on auth state

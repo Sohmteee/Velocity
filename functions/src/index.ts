@@ -638,7 +638,7 @@ export const cancelSubscription = functions.https.onCall(
       );
     }
 
-    const userId = data.userId || context.auth.uid;
+    const userId = context.auth.uid;
 
     try {
       // Get subscription from subscriptions collection
@@ -743,5 +743,163 @@ export const cancelSubscription = functions.https.onCall(
         "Error cancelling subscription"
       );
     }
+  }
+);
+
+/**
+ * Callable function: exchange a GitHub access token for a Firebase custom
+ * token. The client then signs in to Firebase Auth with the custom token, so
+ * Firestore security rules can rely on `request.auth.uid`.
+ *
+ * The Firebase uid is the GitHub numeric user id (same id the app has always
+ * used for `users/{uid}` documents), so existing data stays addressable.
+ *
+ * The GitHub token is verified against the GitHub API - it is never trusted
+ * as an identity claim on its own.
+ */
+export const githubSignIn = functions.https.onCall(async (data) => {
+  const githubToken = data?.githubToken as string | undefined;
+  if (!githubToken) {
+    throw new functions.https.HttpsError(
+      "invalid-argument",
+      "githubToken is required"
+    );
+  }
+
+  const githubResponse = await fetch("https://api.github.com/user", {
+    headers: {
+      Authorization: `Bearer ${githubToken}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": "Velocity-App",
+    },
+  });
+
+  if (!githubResponse.ok) {
+    functions.logger.warn(
+      `githubSignIn: GitHub rejected token (${githubResponse.status})`
+    );
+    throw new functions.https.HttpsError(
+      "unauthenticated",
+      "Invalid GitHub token"
+    );
+  }
+
+  const profile = (await githubResponse.json()) as { id?: number };
+  if (!profile.id) {
+    throw new functions.https.HttpsError(
+      "unauthenticated",
+      "GitHub profile has no id"
+    );
+  }
+
+  const uid = String(profile.id);
+  const customToken = await admin.auth().createCustomToken(uid);
+  return { customToken, uid };
+});
+
+/**
+ * Callable function: create a Flutterwave subscription checkout link.
+ *
+ * The Flutterwave secret key, plan IDs and prices stay on the server. The
+ * client only says which billing period and currency it wants; the amount is
+ * looked up here and never trusted from the client.
+ */
+export const createSubscriptionCheckout = functions.https.onCall(
+  async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError(
+        "unauthenticated",
+        "Must be logged in"
+      );
+    }
+
+    const userId = context.auth.uid;
+    const isYearly = data?.isYearly === true;
+    const isNigerian = data?.isNigerian !== false;
+
+    if (!FLUTTERWAVE_SECRET_KEY) {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "Flutterwave secret key is not configured"
+      );
+    }
+
+    const planId = isYearly
+      ? isNigerian
+        ? process.env.FLUTTERWAVE_YEARLY_NGN_PLAN_ID
+        : process.env.FLUTTERWAVE_YEARLY_USD_PLAN_ID
+      : isNigerian
+      ? process.env.FLUTTERWAVE_MONTHLY_NGN_PLAN_ID
+      : process.env.FLUTTERWAVE_MONTHLY_USD_PLAN_ID;
+
+    if (!planId) {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "Flutterwave plan ID is not configured"
+      );
+    }
+
+    const pricingDoc = await db.collection("settings").doc("pricing").get();
+    const pricing = pricingDoc.data() || {};
+    const price = isYearly
+      ? isNigerian
+        ? pricing.yearly_ngn_price
+        : pricing.yearly_usd_price
+      : isNigerian
+      ? pricing.ngn_price
+      : pricing.usd_price;
+
+    if (!price) {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "Price is not configured"
+      );
+    }
+
+    const userDoc = await db.collection("users").doc(userId).get();
+    const email = userDoc.data()?.email;
+    if (!email) {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "User email not found"
+      );
+    }
+
+    const currency = isNigerian ? "NGN" : "USD";
+    const txRef = `velocity_${userId}_${Date.now()}`;
+
+    const response = await fetch("https://api.flutterwave.com/v3/payments", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${FLUTTERWAVE_SECRET_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        tx_ref: txRef,
+        amount: Number(price),
+        currency,
+        redirect_url: "https://velocity-landing.netlify.app/payment/callback",
+        payment_plan: Number(planId),
+        customer: { email },
+        customizations: {
+          title: `Velocity Pro ${isYearly ? "Yearly Plan" : "Monthly Plan"}`,
+          description: isYearly ? "Yearly Pro Plan" : "Monthly Pro Plan",
+        },
+      }),
+    });
+
+    const result = await response.json();
+    if (!response.ok || result.status !== "success") {
+      functions.logger.error("Flutterwave checkout error:", result);
+      throw new functions.https.HttpsError(
+        "internal",
+        result.message || "Failed to initialize subscription"
+      );
+    }
+
+    return {
+      authorization_url: result.data.link,
+      reference: txRef,
+    };
   }
 );
