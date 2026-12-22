@@ -10,7 +10,7 @@ may not be patched.
 Please do **not** open a public issue for security problems.
 
 Use GitHub's private vulnerability reporting: go to the **Security** tab of
-[github.com/Sohmteee/Velocity-src](https://github.com/Sohmteee/Velocity-src) and
+[github.com/Sohmteee/Velocity](https://github.com/Sohmteee/Velocity) and
 choose **Report a vulnerability**. If that is not available, contact the
 maintainer through GitHub ([@Sohmteee](https://github.com/Sohmteee)) without
 posting details publicly.

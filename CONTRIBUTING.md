@@ -15,8 +15,8 @@ project running and what to check before opening a pull request.
 1. Fork and clone the repository:
 
    ```bash
-   git clone https://github.com/<your-user>/Velocity-src.git
-   cd Velocity-src
+   git clone https://github.com/<your-user>/Velocity.git
+   cd Velocity
    ```
 
 2. Install dependencies:

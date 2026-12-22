@@ -39,7 +39,7 @@
 1. **Clone the repository:**
 
     ```bash
-    git clone https://github.com/Sohmteee/Velocity-src.git
+    git clone https://github.com/Sohmteee/Velocity.git
     cd Velocity
     ```
 
